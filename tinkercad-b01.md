@@ -70,6 +70,352 @@ Tinkercad 的元件面板可以用名稱搜尋，搜尋框輸入英文名稱最�
 
 ---
 
+## 一步一步：先接一顆，再加第二顆
+
+**這一節回答**：第一次在 Tinkercad 接馬達，要從哪裡開始？直流馬達、TT 馬達、舵機各自怎麼接、怎麼寫程式？先接一顆會動之後，加第二顆要多做什麼？
+
+> **重點**：每種馬達都分兩步：**第 1 步只接一顆**，確認接線和程式都對；**第 2 步再加第二顆**，只多接第二顆專用的線，第一顆的線完全不動。這樣出問題時，就知道一定出在新加的部分。
+
+| 示範 | 零件 | 第 1 步：一顆 | 第 2 步：兩顆 | Arduino 腳位 |
+|---|---|---|---|---|
+| [A 直流馬達](#step-dc) | DC Motor＋L293D | 正轉加速、停、反轉 | 只轉一顆、同向、一正一反、一快一慢 | D5、D7、D8 → 再加 D6、D9、D10 |
+| [B TT 馬達](#step-tt) | Hobby Gearmotor＋L293D | 把 A 的馬達換成 TT | 兩輪車：前進、原地轉 | 同 A |
+| [C 舵機角度](#step-servo) | Micro Servo | 轉到 0°、90°、180° | 兩顆鏡像擺動、各自定位 | D9 → 再加 D10 |
+| [D 舵機速度](#step-speed) | Micro Servo | 一快一慢地轉 | 兩顆用不同速度同時轉 | 同 C |
+
+A、B 用同一個電路（直流馬達和 TT 馬達只差在零件），C、D 用同一個電路。建議每組各建一個新的 Circuit。腳位和後面的[兩輪車練習](#dc)、[舵機練習](#servo)相同，做完這一節可以直接接著做。
+
+### 示範 A：直流馬達（DC Motor）
+
+**要用的零件**：Arduino Uno R3、Breadboard（麵包板）、L293D、DC Motor 兩顆（第 2 步才用第二顆）、Power Supply（設 6 V）。L293D 的腳位對照見[下一節](#dc)，這裡先照圖接。
+
+**第 1 步：一顆直流馬達。**只用 L293D 的左半邊（1 到 8 號腳）。
+
+> **圖**：示範 A 第 1 步擬真接線圖：L293D 插在麵包板中間凹槽，缺口朝左。16 號腳 VCC1 接 Arduino 5V；8 號腳 VCC2 接下方＋軌，＋軌接 Power Supply 正極；4、5 號腳與 Power Supply 負極、Arduino GND 接下方−軌；1 號腳 EN1 接 D5、2 號腳 IN1 接 D7、7 號腳 IN2 接 D8；3、6 號腳接直流馬達 1。請開啟 [tinkercad-b01.html](tinkercad-b01.html) 觀看。**怎麼看這張圖**：先找麵包板中間凹槽上的 L293D：缺口朝左，下排由左到右是 1 到 8 號腳，上排由右到左是 9 到 16 號腳，晶片上印著號碼。每支腳插在一個直排上，同一直排的 5 個孔是通的，所以線從同一直排的其他孔接出。右上方框列出每條線，Arduino 上的黃圈是要插的孔。
+
+| 從 | 接到 | 說明 |
+|---|---|---|
+| L293D | 麵包板中間凹槽 | 缺口朝左，下排是 1–8 號腳 |
+| Power Supply ＋ | 下方 ＋ 軌 | 先設成 6 V |
+| Power Supply −、Arduino GND | 下方 − 軌 | 共地 |
+| L293D 8（VCC2） | 下方 ＋ 軌 | 馬達用的電 |
+| L293D 4、5（GND） | 下方 − 軌 |   |
+| L293D 16（VCC1） | Arduino 5V | 晶片自己用的電，和 VCC2 不要接在一起 |
+| L293D 1（EN1）、2（IN1）、7（IN2） | D5、D7、D8 | EN 決定速度，IN1、IN2 決定方向 |
+| L293D 3、6（OUT1、OUT2） | 直流馬達 1 的兩端 |   |
+
+**這支程式在做什麼**：`setMotor()` 用一個數字控制馬達：正數正轉、負數反轉、0 停止，大小就是速度。主程式讓馬達從 0 慢慢加速到全速，停一下，再半速反轉。
+
+**應該看到**：馬達轉起來越來越快，停下，再往反方向轉，序列埠印出目前的動作。
+
+```cpp
+// 示範 A-1：一顆直流馬達（L293D 左半邊）
+const int EN1 = 5, IN1 = 7, IN2 = 8;   // L293D 的 1、2、7 號腳
+
+// speed：-255 ~ 255，正數正轉、負數反轉、0 停止
+void setMotor(int speed) {
+  speed = constrain(speed, -255, 255);
+  if (speed > 0)      { digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);  }
+  else if (speed < 0) { digitalWrite(IN1, LOW);  digitalWrite(IN2, HIGH); }
+  else                { digitalWrite(IN1, LOW);  digitalWrite(IN2, LOW);  }
+  analogWrite(EN1, abs(speed));          // EN 決定速度
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EN1, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  Serial.println("正轉，慢慢加速");
+  for (int s = 0; s <= 255; s += 5) { setMotor(s); delay(40); }
+  delay(1000);
+  Serial.println("停止");
+  setMotor(0);    delay(1000);
+  Serial.println("反轉，半速");
+  setMotor(-128); delay(2000);
+  Serial.println("停止");
+  setMotor(0);    delay(1000);
+}
+```
+
+**第 2 步：加第二顆直流馬達。**第 1 步的線全部保留，只加右半邊（9 到 16 號腳）的線。
+
+> **圖**：示範 A 第 2 步擬真接線圖：在第 1 步的電路上，新加 9 號腳 EN2 接 D6、10 號腳 IN3 接 D9、15 號腳 IN4 接 D10，11、14 號腳接直流馬達 2，12、13 號腳接上方−軌，並用一條線把上下兩條−軌接起來。請開啟 [tinkercad-b01.html](tinkercad-b01.html) 觀看。**怎麼看這張圖**：和第 1 步同一張電路，第 1 步的線全部不動。黃色光暈是新加的線：右半邊的 9、10、15 號腳接到 D6、D9、D10，11、14 號腳接第二顆馬達，12、13 號腳接上方的 − 軌。麵包板上下兩組電源軌內部**不相通**，所以左邊多一條黑線把上下的 − 軌接起來。
+
+| 從 | 接到 | 說明 |
+|---|---|---|
+| L293D 9（EN2）、10（IN3）、15（IN4） | D6、D9、D10 | 第二顆的速度與方向 |
+| L293D 11、14（OUT3、OUT4） | 直流馬達 2 的兩端 |   |
+| L293D 12、13（GND） | 上方 − 軌 |   |
+| 上方 − 軌 | 下方 − 軌 | 上下兩組電源軌內部不相通，一定要接 |
+
+**這支程式在做什麼**：把 A-1 的 `setMotor()` 改成多收三個參數（EN、IN 兩支腳），同一個函式就能控制任何一顆。`both()` 同時設定兩顆，並印出數值。
+
+**應該看到**：先只有第一顆轉，再只有第二顆轉，接著兩顆同向、一正一反、一快一慢，最後停下。
+
+```cpp
+// 示範 A-2：兩顆直流馬達
+const int EN1 = 5, IN1 = 7, IN2 = 8;    // 第一顆：L293D 的 1、2、7 號腳
+const int EN2 = 6, IN3 = 9, IN4 = 10;   // 第二顆：L293D 的 9、10、15 號腳
+
+// 和 A-1 一樣，只是把腳位改成參數，同一個函式就能控制任何一顆
+void setMotor(int en, int inA, int inB, int speed) {
+  speed = constrain(speed, -255, 255);
+  if (speed > 0)      { digitalWrite(inA, HIGH); digitalWrite(inB, LOW);  }
+  else if (speed < 0) { digitalWrite(inA, LOW);  digitalWrite(inB, HIGH); }
+  else                { digitalWrite(inA, LOW);  digitalWrite(inB, LOW);  }
+  analogWrite(en, abs(speed));
+}
+
+void both(const char *name, int m1, int m2, int ms) {
+  Serial.print(name); Serial.print("  馬達1="); Serial.print(m1);
+  Serial.print("  馬達2="); Serial.println(m2);
+  setMotor(EN1, IN1, IN2, m1);
+  setMotor(EN2, IN3, IN4, m2);
+  delay(ms);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EN1, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(EN2, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+}
+
+void loop() {
+  both("只轉第一顆",  200,    0, 2000);
+  both("只轉第二顆",    0,  200, 2000);
+  both("兩顆同向",    200,  200, 2000);
+  both("一正一反",    200, -200, 2000);
+  both("一快一慢",    255,  100, 2000);
+  both("停止",          0,    0, 1500);
+}
+```
+
+### 示範 B：TT 馬達（Hobby Gearmotor）
+
+Tinkercad 的 Hobby Gearmotor 就是 TT 減速馬達：裡面是一顆同樣的直流馬達，加上一組減速齒輪，所以輸出軸轉得比較慢、力氣比較大。在電路上它和 DC Motor 完全一樣，接法、程式都直接沿用示範 A。
+
+**第 1 步：一顆 TT 馬達。**把示範 A 第 1 步的 DC Motor 刪掉，換成一顆 Hobby Gearmotor，兩支腳一樣接 L293D 的 3、6 號腳，執行 A-1 程式。比較看看兩種馬達在模擬畫面上的轉動有什麼不同。
+
+**第 2 步：加第二顆，變成兩輪車。**照示範 A 第 2 步的接法，第二顆 Hobby Gearmotor 接 11、14 號腳。兩顆 TT 馬達一左一右，就是 TT 兩輪車的驅動部分。
+
+> **圖**：示範 B 第 2 步擬真接線圖：接法和示範 A 第 2 步相同，兩顆直流馬達換成兩顆 Hobby Gearmotor（TT 馬達）。請開啟 [tinkercad-b01.html](tinkercad-b01.html) 觀看。**怎麼看這張圖**：接線和示範 A 第 2 步完全相同，只是兩顆馬達換成 TT 馬達。TT 馬達 1 當左輪、TT 馬達 2 當右輪。
+
+**這支程式在做什麼**：函式和 A-2 相同，只是用「左輪、右輪」來想：兩輪同向是前進，一正一反是原地轉。
+
+**應該看到**：兩顆同向轉 → 停 → 一正一反 → 反過來 → 停。加上向左畫弧、後退的完整版本，就是下一節的[練習 1](#dc)。
+
+```cpp
+// 示範 B-2：兩顆 TT 馬達＝兩輪車（接線同示範 A 第 2 步）
+const int ENA = 5, IN1 = 7, IN2 = 8;    // 左輪
+const int ENB = 6, IN3 = 9, IN4 = 10;   // 右輪
+
+void setMotor(int en, int inA, int inB, int speed) {
+  speed = constrain(speed, -255, 255);
+  if (speed > 0)      { digitalWrite(inA, HIGH); digitalWrite(inB, LOW);  }
+  else if (speed < 0) { digitalWrite(inA, LOW);  digitalWrite(inB, HIGH); }
+  else                { digitalWrite(inA, LOW);  digitalWrite(inB, LOW);  }
+  analogWrite(en, abs(speed));
+}
+
+void drive(const char *name, int left, int right, int ms) {
+  Serial.println(name);
+  setMotor(ENA, IN1, IN2, left);
+  setMotor(ENB, IN3, IN4, right);
+  delay(ms);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+}
+
+void loop() {
+  drive("前進",      180,  180, 2000);
+  drive("停止",        0,    0, 1000);
+  drive("原地左轉", -160,  160, 1500);
+  drive("原地右轉",  160, -160, 1500);
+  drive("停止",        0,    0, 1500);
+}
+```
+
+### 示範 C：舵機角度（Micro Servo）
+
+**要用的零件**：Arduino Uno R3、Breadboard、Micro Servo 兩顆（第 2 步才用第二顆）、Power Supply（設 5 V）。
+
+**第 1 步：一顆舵機。**舵機的電由 Power Supply 經過麵包板電源軌供應，Arduino 只送訊號。
+
+> **圖**：示範 C 第 1 步擬真接線圖：Power Supply 設 5 V，正負極接麵包板＋軌與−軌；舵機 1 紅線接＋軌、棕線接−軌、橘線接 Arduino ~9；Arduino GND 接−軌。請開啟 [tinkercad-b01.html](tinkercad-b01.html) 觀看。**怎麼看這張圖**：舵機的三條線先插進 Power Supply 供電的麵包板電源軌：紅線接 ＋ 軌、棕線接 − 軌；只有橘色訊號線接到 Arduino 的 ~9。Arduino 的 GND 也接到 − 軌，讓訊號有共同的零點。
+
+| 從 | 接到 | 說明 |
+|---|---|---|
+| Power Supply ＋、− | 麵包板 ＋ 軌、− 軌 | 先設成 5 V |
+| Arduino GND | − 軌 | 共地 |
+| 舵機 1 紅線、棕線 | ＋ 軌、− 軌 | 不接 Arduino 的 5V |
+| 舵機 1 橘線 | D9（~9） | 程式寫 `attach(9)` |
+
+**這支程式在做什麼**：`write(角度)` 只是告訴舵機「去這個角度」，舵機內部會自己用最快的速度轉過去並停住。程式依序給 0°、90°、180°、90°，每個角度停 1 秒。
+
+**應該看到**：擺臂在三個位置之間跳動，序列埠印出角度。
+
+```cpp
+// 示範 C-1：一顆舵機轉到指定角度
+#include <Servo.h>
+
+Servo s1;
+const int ANGLES[] = {0, 90, 180, 90};   // 依序轉到這些角度
+
+void setup() {
+  Serial.begin(9600);
+  s1.attach(9);                          // 橘線接 ~9
+}
+
+void loop() {
+  for (int i = 0; i < 4; i++) {
+    Serial.print("角度 "); Serial.println(ANGLES[i]);
+    s1.write(ANGLES[i]);                 // 只給目標，舵機自己轉過去並停住
+    delay(1000);
+  }
+}
+```
+
+**第 2 步：加第二顆舵機。**第二顆的紅、棕線一樣插電源軌，橘線接 D10（~10）。
+
+> **圖**：示範 C 第 2 步擬真接線圖：在第 1 步的電路上，新加舵機 2：紅線接＋軌、棕線接−軌、橘線接 Arduino ~10。請開啟 [tinkercad-b01.html](tinkercad-b01.html) 觀看。**怎麼看這張圖**：第 1 步的線不動，第二顆舵機的紅、棕線一樣插電源軌，橘線接 ~10（黃色光暈）。兩顆舵機共用同一個 Power Supply，所以電源要撐得住兩顆一起動。
+
+| 從 | 接到 | 說明 |
+|---|---|---|
+| 舵機 2 紅線、棕線 | ＋ 軌、− 軌 | 和舵機 1 共用電源 |
+| 舵機 2 橘線 | D10（~10） | 程式寫 `attach(10)` |
+
+**這支程式在做什麼**：每顆舵機各有一個 `Servo` 物件。先讓兩顆鏡像擺動（一顆 a 度、另一顆 180 − a 度），再讓兩顆各自轉到不同角度。
+
+**應該看到**：兩支擺臂像兩扇門一樣同時打開、關上，接著停在 30° 和 120°。
+
+注意：`Servo` 程式庫在 Uno 上會佔用一個計時器，用了它之後，D9、D10 就不能再用 `analogWrite()` 調速。所以舵機接 D9、D10，直流馬達的 EN 用 D5、D6。
+
+```cpp
+// 示範 C-2：兩顆舵機
+#include <Servo.h>
+
+Servo s1, s2;
+
+void setup() {
+  Serial.begin(9600);
+  s1.attach(9);                          // 舵機 1：橘線接 ~9
+  s2.attach(10);                         // 舵機 2：橘線接 ~10
+}
+
+void loop() {
+  // 1. 鏡像：一顆轉到 a 度，另一顆轉到 180 - a 度，像兩扇門同時開關
+  for (int a = 0; a <= 180; a += 45) {
+    Serial.print("舵機1="); Serial.print(a);
+    Serial.print("  舵機2="); Serial.println(180 - a);
+    s1.write(a);
+    s2.write(180 - a);
+    delay(800);
+  }
+  // 2. 各自獨立：兩顆轉到不同的角度
+  Serial.println("舵機1=30  舵機2=120");
+  s1.write(30);  s2.write(120);  delay(1500);
+}
+```
+
+### 示範 D：舵機速度
+
+> **重點**：舵機沒有「速度」這個命令：`write()` 一給新角度，它就用最快的速度衝過去。要讓它慢慢轉，就把一次大的轉動拆成很多個 1° 的小步，每步之間等一下：**每步等得越久，轉得越慢**。
+
+**第 1 步：一顆舵機變速。**接線同示範 C 第 1 步。
+
+**這支程式在做什麼**：`moveSlow(目標, 每度毫秒)` 每次只轉 1°，再等指定的毫秒數。算一次：每度 5 ms，轉 180° 約 180 × 5 = 900 ms；每度 20 ms 約 3.6 秒。
+
+**應該看到**：擺臂快速轉到 180°，再慢慢轉回 0°。如果「快」那一段看起來沒有更快，是因為已經到了舵機本身的最高速度，等待時間再短也不會更快。
+
+```cpp
+// 示範 D-1：控制一顆舵機的轉動速度
+#include <Servo.h>
+
+Servo s1;
+int pos = 0;                             // 現在的角度
+
+// 一次只轉 1°，每轉 1° 等 msPerDeg 毫秒；等得越久轉得越慢
+void moveSlow(int target, int msPerDeg) {
+  while (pos != target) {
+    pos += (target > pos) ? 1 : -1;
+    s1.write(pos);
+    delay(msPerDeg);
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  s1.attach(9);
+  s1.write(pos);
+  delay(500);
+}
+
+void loop() {
+  Serial.println("快：每度 5 ms，180° 約 0.9 秒");
+  moveSlow(180, 5);
+  delay(500);
+  Serial.println("慢：每度 20 ms，180° 約 3.6 秒");
+  moveSlow(0, 20);
+  delay(500);
+}
+```
+
+**第 2 步：兩顆舵機用不同速度同時轉。**接線同示範 C 第 2 步。
+
+如果直接呼叫兩次 `moveSlow()`，兩顆只會輪流轉，因為 `delay()` 等待的時候整個程式都停住。改用 `millis()`（開機到現在的毫秒數）：每次 `loop()` 都檢查每一顆「離上一步過了多久」，時間到的那一顆才走 1°，然後馬上去檢查下一顆，程式從不停下來等。
+
+**應該看到**：兩顆從 0° 同時出發。舵機 1 每度 10 ms，約 1.8 秒走完 180°；舵機 2 每度 30 ms，約 5.4 秒。舵機 1 來回擺了大約三趟，舵機 2 才走完一趟，序列埠印出每次掉頭。實體舵機的版本見 [MG996R 講義的程式 4](mg996r-servo-b01.html#code)。
+
+```cpp
+// 示範 D-2：兩顆舵機用不同速度同時轉
+#include <Servo.h>
+
+Servo sv[2];
+const int PIN[2]        = {9, 10};
+const int MS_PER_DEG[2] = {10, 30};      // 舵機 1 每度 10 ms（快），舵機 2 每度 30 ms（慢）
+int pos[2]    = {0, 0};                  // 現在的角度
+int target[2] = {180, 180};              // 要去的角度
+unsigned long last[2] = {0, 0};          // 上一次走一步的時間
+
+void setup() {
+  Serial.begin(9600);
+  for (int i = 0; i < 2; i++) {
+    sv[i].attach(PIN[i]);
+    sv[i].write(pos[i]);
+  }
+}
+
+void loop() {
+  unsigned long now = millis();
+  for (int i = 0; i < 2; i++) {
+    if (now - last[i] < (unsigned long)MS_PER_DEG[i]) continue;  // 這顆還沒到時間
+    last[i] = now;
+    if (pos[i] == target[i]) {                                   // 到終點就掉頭
+      target[i] = (target[i] == 180) ? 0 : 180;
+      Serial.print("舵機"); Serial.print(i + 1);
+      Serial.print(" 掉頭，下一個目標 "); Serial.println(target[i]);
+    }
+    pos[i] += (target[i] > pos[i]) ? 1 : -1;
+    sv[i].write(pos[i]);
+  }
+}
+```
+
+**重點回顧**
+
+- 先接一顆、確認會動，再加第二顆；第二顆只加新的線，第一顆的線不動。
+- 直流馬達和 TT 馬達的接法、程式相同；L293D 左半邊控制第一顆，右半邊控制第二顆。麵包板上下兩組電源軌要用線接起來。
+- 舵機的電來自 Power Supply，Arduino 只送訊號；第二顆舵機只多一條訊號線。
+- 舵機速度靠「每次 1°、每步等一下」；兩顆不同速度要用 `millis()`，不能用 `delay()`。
+
+---
+
 ## 直流馬達與 TT 馬達：用 L293D 代替 L298N
 
 **這一節回答**：Tinkercad 沒有 L298N 模組，要怎麼照教材的接法和程式來練習？答案是改用 L293D 晶片，它的控制方法和 L298N 一樣。
