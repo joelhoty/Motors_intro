@@ -1,0 +1,635 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>有刷直流馬達實驗台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版面：單欄講義。每節先說明，再接一個「實驗面板」（畫布＋控制），面板是頁面上唯一有框的物件。 */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --plot:#f6f8fa; --ink:#17212b; --muted:#56636f; --line:#cdd5dc;
+  --copper:#b55d1c; --north:#c5352d; --south:#235fb4; --steel:#8793a0; --good:#1c8757;
+  --font-body:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-block:40px 72px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:56px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.2;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:25px;line-height:1.3;margin:0;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:0;font-weight:700}
+p{margin:0}
+.lead{font-size:18px;color:var(--muted);max-width:40em}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+a{color:var(--copper);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:20px}
+.prose{display:flex;flex-direction:column;gap:14px;max-width:42em}
+.prose ul{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+.eq{font-family:var(--font-mono);font-size:14px;background:var(--plot);border-left:3px solid var(--copper);padding:10px 14px;overflow-x:auto;white-space:pre;line-height:1.7}
+code{font-family:var(--font-mono);font-size:.9em}
+
+.bench{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px;
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.bench>div{min-width:0;display:flex;flex-direction:column;gap:14px}
+.bench-title{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline;
+  border-bottom:1px solid var(--line);padding-bottom:10px}
+.bench-title span{font-size:13px;color:var(--muted)}
+@media (max-width:780px){ .bench{grid-template-columns:minmax(0,1fr);padding:16px} }
+canvas{display:block;width:100%;height:auto;max-width:100%}
+.sq{aspect-ratio:1/1;max-width:460px;margin:0 auto}
+.r52{aspect-ratio:5/2}.r31{aspect-ratio:3/1}.r54{aspect-ratio:5/4;max-width:460px;margin:0 auto}.r41{aspect-ratio:4/1}.r21{aspect-ratio:2/1}
+.cap{font-size:13px;color:var(--muted);line-height:1.6}
+
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl-h{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.ctl-h output{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--copper);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--copper);margin:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--plot);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer;line-height:1.4}
+button:hover{border-color:var(--steel)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px 16px;margin:0;border-top:1px solid var(--line);padding-top:12px}
+.read div{display:flex;flex-direction:column;min-width:0}
+.read dt{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.read dd{margin:0;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.status{font-size:14px;min-height:3.2em;border-left:3px solid var(--copper);padding-left:10px}
+
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14.5px;width:100%;min-width:480px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+tbody th{white-space:nowrap}
+td.m{font-family:var(--font-mono);white-space:nowrap}
+.bd{overflow-x:auto}
+.bd svg{min-width:640px;width:100%;height:auto;display:block}
+.bd rect,.bd circle{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.bd path.w{fill:none;stroke:var(--ink);stroke-width:1.5}
+.bd marker path{fill:var(--ink)}
+.bd text{fill:var(--ink);font-family:var(--font-body);font-size:14px}
+.bd text.s{fill:var(--muted);font-size:12px}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">馬達的類型與驅動 · 直流馬達</div>
+  <h1>有刷直流馬達</h1>
+  <p class="lead">從剖面結構看它為什麼會轉，用模型模擬它怎麼加速，再看 H 橋與 PWM 如何驅動、編碼器與 PID 如何把轉速控制住。</p>
+  <nav aria-label="章節">
+    <a href="#compare">四種馬達的差異</a><a href="#structure">結構與原理</a><a href="#dynamics">馬達特性</a><a href="#drive">驅動</a><a href="#control">閉迴路控制</a><a href="#arduino">Arduino 規劃</a>
+  </nav>
+</header>
+
+<!-- ============ 0 比較 ============ -->
+<section id="compare">
+  <h2>四種馬達的差異</h2>
+  <div class="prose">
+    <p>這個主題的四種馬達其實在同一條演進路線上。直流馬達是基礎，通電就轉。TT 馬達是直流馬達加上減速齒輪箱。伺服馬達再加上角度感測器與控制電路，內建閉迴路。步進馬達則是另一種原理：沒有電刷，靠依序切換線圈一步一步走。</p>
+  </div>
+  <div class="tbl"><table style="min-width:820px">
+    <thead><tr><th></th><th>直流馬達</th><th>TT 馬達</th><th>步進馬達</th><th>伺服馬達（RC 舵機）</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">本質</th><td>有刷直流馬達本體</td><td>直流馬達＋塑膠減速箱</td><td>多相線圈＋齒狀轉子，無電刷</td><td>直流馬達＋減速箱＋電位器＋控制板</td></tr>
+      <tr><th scope="row">你下的命令</th><td>電壓（PWM）與方向</td><td>電壓（PWM）與方向</td><td>走幾步、每步間隔多久</td><td>目標角度（脈波寬度）</td></tr>
+      <tr><th scope="row">直接控制的量</th><td>轉速，開迴路不精確</td><td>轉速，開迴路不精確</td><td>位置與轉速，開迴路但精確</td><td>角度，內建閉迴路</td></tr>
+      <tr><th scope="row">連續旋轉</th><td>可以</td><td>可以</td><td>可以</td><td>一般只有 0–180°</td></tr>
+      <tr><th scope="row">典型轉速</th><td>數千到上萬 rpm</td><td>約 100–300 rpm</td><td>0 到數百 rpm</td><td>約 0.1–0.2 秒轉 60°</td></tr>
+      <tr><th scope="row">轉矩特性</th><td>小，隨轉速線性下降</td><td>放大約減速比倍</td><td>低速大，高速急遽下降</td><td>大，能出力保持角度</td></tr>
+      <tr><th scope="row">停止時保持位置</th><td>不能</td><td>只靠齒輪摩擦</td><td>能，通電保持</td><td>能，持續修正</td></tr>
+      <tr><th scope="row">位置回授</th><td>無，要外加編碼器</td><td>無，要外加編碼器</td><td>不需要，數步數即可</td><td>內建電位器</td></tr>
+      <tr><th scope="row">驅動電路</th><td>電晶體或 H 橋</td><td>H 橋</td><td>專用驅動器（ULN2003、A4988）</td><td>不需要，訊號線直接接腳位</td></tr>
+      <tr><th scope="row">Arduino 寫法</th><td class="m">analogWrite</td><td class="m">analogWrite</td><td class="m">Stepper / STEP·DIR</td><td class="m">Servo.write(角度)</td></tr>
+      <tr><th scope="row">主要弱點</th><td>電刷磨耗、轉速隨負載變動</td><td>齒輪背隙、左右輪不一致</td><td>會失步、共振、停著也發熱</td><td>角度有限、堵住會過熱</td></tr>
+      <tr><th scope="row">常見用途</th><td>風扇、泵浦、電動工具</td><td>自走車輪子</td><td>3D 列印機、CNC、雲台</td><td>機械手臂關節、舵、夾爪</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>三個容易混淆的地方：</p>
+    <ul>
+      <li>PWM 在直流馬達上是功率，佔空比決定平均電壓。在伺服馬達上是訊號，50 Hz 週期中 1–2 ms 的脈波寬度代表目標角度。</li>
+      <li>步進馬達的開迴路是準的，每個脈波對應固定角度，只要不失步就知道位置。直流馬達的開迴路只是給電壓，轉了多少完全不知道。</li>
+      <li>伺服馬達裡面就是一顆直流馬達加上這一頁最後介紹的閉迴路控制，只是廠商已經做好。所以先把直流馬達弄懂，其他三種都會容易很多。</li>
+    </ul>
+    <p>以下各節只談直流馬達本體。</p>
+  </div>
+</section>
+
+<!-- ============ 1 結構 ============ -->
+<section id="structure">
+  <h2>結構與原理</h2>
+  <div class="prose">
+    <p>把馬達垂直於轉軸切開，從出力軸端看進去：最外圈是鋼製機殼，內側貼著一對弧形永久磁鐵，中間是繞著線圈、會旋轉的電樞。電樞後端有一圈分段的銅環叫換向器，兩個固定不動的電刷壓在上面，把電流送進旋轉中的線圈。</p>
+    <p>通電的導線在磁場中會受力，大小是 <code>F = B·I·L</code>，方向用佛萊明左手定則判斷。線圈兩側電流方向相反，受力一上一下，形成轉矩。</p>
+    <p>線圈轉過半圈後，如果電流方向不變，轉矩就會反過來把它拉回去。換向器的工作就是在這個時刻把線圈電流對調，所以不管哪一條導線轉到 S 極那一側，電流方向永遠相同，轉矩方向保持不變。</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-title"><h3>剖面動畫</h3><span>從出力軸端觀看 · 慢動作</span></div>
+    <div>
+      <canvas id="cv1" class="sq" role="img" aria-label="直流馬達剖面：機殼、N 極與 S 極磁鐵、電樞線圈、換向器與電刷"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--north)"></i>N 極</span>
+        <span><i style="background:var(--south)"></i>S 極</span>
+        <span><i style="background:var(--steel)"></i>機殼與鐵芯</span>
+        <span><i style="background:var(--copper)"></i>線圈、換向器</span>
+        <span><i style="background:var(--ink)"></i>電刷</span>
+        <span>⊙ 電流流出紙面　⊗ 流入紙面</span>
+      </div>
+      <p class="cap">換向器與電刷實際位於轉子後端，圖中疊畫在中心以便對照。</p>
+    </div>
+    <div>
+      <div class="ctl"><div class="ctl-h"><span>轉子型式</span></div>
+        <div class="seg" id="s1-mode"><button data-v="1" aria-pressed="false">單線圈</button><button data-v="3" aria-pressed="true">三極電樞</button></div></div>
+      <div class="ctl"><div class="ctl-h"><span>電源極性</span></div>
+        <div class="seg" id="s1-dir"><button data-v="1" aria-pressed="true">右刷接正</button><button data-v="-1" aria-pressed="false">右刷接負</button></div></div>
+      <div class="ctl"><div class="ctl-h"><label for="s1-ang">轉子角度</label><output id="s1-ang-o"></output></div>
+        <input type="range" id="s1-ang" min="0" max="359" step="1" value="20"></div>
+      <div class="ctl"><div class="ctl-h"><label for="s1-spd">動畫速度</label><output id="s1-spd-o"></output></div>
+        <input type="range" id="s1-spd" min="0.05" max="1" step="0.05" value="0.2"></div>
+      <div class="seg"><button id="s1-play" aria-pressed="true">播放中</button></div>
+      <div class="ctl"><div class="ctl-h"><span>一圈內的力矩變化</span></div>
+        <canvas id="cv1b" class="r31" role="img" aria-label="轉子轉一圈的相對力矩曲線"></canvas></div>
+      <dl class="read">
+        <div><dt>轉向</dt><dd id="s1-rot">–</dd></div>
+        <div><dt>目前力矩</dt><dd id="s1-tq">–</dd></div>
+        <div><dt>線圈電流</dt><dd id="s1-coil" style="font-size:13px">–</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>拖動角度滑桿可以逐度觀察換向。單線圈每半圈會經過一次力矩為零的位置，停在那裡通電也不會轉。三極電樞的三組線圈以三角形方式接在三片換向片之間，任何角度都至少有兩組在出力，力矩最低只掉到峰值的四分之三左右，所以小型馬達幾乎都用三極以上的奇數極。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>部件</th><th>常見材料</th><th>功能</th></tr></thead>
+    <tbody>
+      <tr><td>機殼（軛鐵）</td><td>低碳鋼</td><td>固定磁鐵，也是磁力線的回路</td></tr>
+      <tr><td>定子磁鐵</td><td>鐵氧體、釹鐵硼</td><td>在氣隙中建立固定磁場</td></tr>
+      <tr><td>電樞鐵芯</td><td>矽鋼片疊壓</td><td>導磁並支撐線圈，薄片可降低渦電流損失</td></tr>
+      <tr><td>電樞線圈</td><td>漆包銅線</td><td>通電後成為電磁鐵，產生轉矩</td></tr>
+      <tr><td>換向器</td><td>銅片與絕緣隔片</td><td>隨轉子旋轉，在適當角度切換線圈電流方向</td></tr>
+      <tr><td>電刷</td><td>石墨或貴金屬片</td><td>固定不動，把電流送進旋轉的換向器；會磨耗</td></tr>
+    </tbody></table></div>
+</section>
+
+<!-- ============ 2 動態 ============ -->
+<section id="dynamics">
+  <h2>馬達特性與動態模擬</h2>
+  <div class="prose">
+    <p>馬達一轉起來，線圈切割磁力線就會感應出與外加電壓反向的電壓，稱為反電動勢，大小與轉速成正比。整顆馬達可以用一條電路方程式加一條運動方程式描述：</p>
+    <div class="eq">電路  V = R·i + L·di/dt + Ke·ω
+運動  J·dω/dt = Kt·i − b·ω − T負載 − T摩擦</div>
+    <p>下面的模擬每 0.1 ms 對這兩條式子積分一次。示範馬達的參數：12 V、R = 4 Ω、L = 3 mH、Kt = Ke = 0.02、J = 2×10⁻⁵ kg·m²。</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-title"><h3>啟動與負載實驗</h3><span>即時模擬 · 圖表顯示最近 6 秒</span></div>
+    <div>
+      <canvas id="cv2a" class="r52" role="img" aria-label="轉速隨時間變化"></canvas>
+      <canvas id="cv2b" class="r52" role="img" aria-label="電流隨時間變化"></canvas>
+    </div>
+    <div>
+      <div class="ctl"><div class="ctl-h"><label for="s2-v">端電壓</label><output id="s2-v-o"></output></div>
+        <input type="range" id="s2-v" min="-12" max="12" step="0.5" value="0">
+        <div class="seg" id="s2-jump"><button data-v="0">0 V</button><button data-v="6">6 V</button><button data-v="12">12 V</button><button data-v="-12">−12 V</button></div></div>
+      <div class="ctl"><div class="ctl-h"><label for="s2-load">負載轉矩</label><output id="s2-load-o"></output></div>
+        <input type="range" id="s2-load" min="0" max="60" step="1" value="0"></div>
+      <div class="ctl"><div class="ctl-h"><span>轉速—轉矩特性與工作點</span></div>
+        <canvas id="cv2c" class="r21" role="img" aria-label="轉速對轉矩特性線與目前工作點"></canvas></div>
+      <dl class="read">
+        <div><dt>轉速</dt><dd id="s2-n">–</dd></div>
+        <div><dt>電流</dt><dd id="s2-i">–</dd></div>
+        <div><dt>反電動勢</dt><dd id="s2-e">–</dd></div>
+        <div><dt>輸入功率</dt><dd id="s2-pin">–</dd></div>
+        <div><dt>輸出功率</dt><dd id="s2-pout">–</dd></div>
+        <div><dt>效率</dt><dd id="s2-eff">–</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>幾個值得試的操作：</p>
+    <ul>
+      <li>按「12 V」：電流瞬間衝到接近 3 A，隨著轉速上升、反電動勢變大，電流才降下來。啟動電流等於堵轉電流，驅動器要依這個數字挑選。</li>
+      <li>轉起來後慢慢加負載：轉速沿著特性線下降，電流上升。每增加 10 mN·m 約掉 870 rpm。</li>
+      <li>負載加到超過堵轉轉矩（12 V 時約 58 mN·m）：馬達停住，輸入功率全部變成熱。</li>
+      <li>從 12 V 直接切到 −12 V：反電動勢與電源同向相加，電流瞬間接近兩倍堵轉電流，實務上要避免直接反接。</li>
+    </ul>
+    <p>電流跟上電壓的時間常數是 L/R = 0.75 ms，轉速跟上電壓的時間常數約 0.18 s，兩者差了兩百多倍。這個差距是 PWM 能用來調速的原因。</p>
+  </div>
+</section>
+
+<!-- ============ 3 驅動 ============ -->
+<section id="drive">
+  <h2>驅動：H 橋與 PWM</h2>
+  <div class="prose">
+    <p>微控制器的腳位只能提供約 20 mA，馬達啟動卻要 3 A，所以中間一定要有驅動電路。要能正反轉，就用四個開關排成 H 形，把馬達兩端分別接到電源或接地。上下兩個開關不可同時導通，否則電源直接短路。</p>
+    <p>調速靠 PWM：以固定頻率快速開關，改變導通時間的比例。馬達的電感會把方波電壓平滑成帶漣波的電流，轉子只感受到平均電壓 <code>D × Vs</code>。Arduino 的 <code>analogWrite()</code> 用 0–255 表示佔空比。</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-title"><h3>H 橋與 PWM 實驗</h3><span>開關動作為慢動作示意，波形為實際比例</span></div>
+    <div>
+      <canvas id="cv3a" class="r54" role="img" aria-label="H 橋電路與目前的電流路徑"></canvas>
+      <p class="status" id="s3-status"></p>
+      <canvas id="cv3d" class="r52" role="img" aria-label="轉速隨時間變化"></canvas>
+    </div>
+    <div>
+      <div class="ctl"><div class="ctl-h"><span>動作</span></div>
+        <div class="seg" id="s3-mode"><button data-v="fwd" aria-pressed="true">正轉</button><button data-v="rev" aria-pressed="false">反轉</button><button data-v="brake" aria-pressed="false">煞車</button><button data-v="coast" aria-pressed="false">滑行</button></div></div>
+      <div class="ctl"><div class="ctl-h"><label for="s3-duty">PWM（analogWrite 值）</label><output id="s3-duty-o"></output></div>
+        <input type="range" id="s3-duty" min="0" max="255" step="1" value="160"></div>
+      <div class="ctl"><div class="ctl-h"><span>PWM 頻率</span></div>
+        <div class="seg" id="s3-freq"><button data-v="490" aria-pressed="true">490 Hz</button><button data-v="3900" aria-pressed="false">3.9 kHz</button><button data-v="31000" aria-pressed="false">31 kHz</button></div></div>
+      <canvas id="cv3b" class="r52" role="img" aria-label="四個 PWM 週期的馬達端電壓"></canvas>
+      <canvas id="cv3c" class="r52" role="img" aria-label="四個 PWM 週期的馬達電流"></canvas>
+      <dl class="read">
+        <div><dt>平均電壓</dt><dd id="s3-v">–</dd></div>
+        <div><dt>轉速</dt><dd id="s3-n">–</dd></div>
+        <div><dt>平均電流</dt><dd id="s3-i">–</dd></div>
+        <div><dt>電流漣波</dt><dd id="s3-rip">–</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="prose">
+    <ul>
+      <li>切換三種 PWM 頻率：490 Hz 是 Arduino Uno 的預設值，週期比 L/R 還長，電流漣波很大；頻率越高，電流越平直。</li>
+      <li>把 PWM 慢慢降到 10 以下：平均轉矩輸給靜摩擦，馬達不轉。這段死區在開迴路控制時要自己補償。</li>
+      <li>全速時分別按「煞車」和「滑行」：煞車把馬達兩端短路，反電動勢產生反向電流，約 0.5 秒停止；滑行沒有電流，只靠摩擦，要 2 秒以上。</li>
+    </ul>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>IN1</th><th>IN2</th><th>PWM</th><th>導通的開關</th><th>動作</th></tr></thead>
+    <tbody>
+      <tr><td class="m">H</td><td class="m">L</td><td>佔空比</td><td class="m">Q1 + Q4</td><td>正轉</td></tr>
+      <tr><td class="m">L</td><td class="m">H</td><td>佔空比</td><td class="m">Q3 + Q2</td><td>反轉</td></tr>
+      <tr><td class="m">H</td><td class="m">H</td><td>不影響</td><td class="m">Q2 + Q4</td><td>短路煞車</td></tr>
+      <tr><td class="m">L</td><td class="m">L</td><td>不影響</td><td class="m">全部斷開</td><td>滑行</td></tr>
+    </tbody></table></div>
+  <p class="cap">腳位邏輯以 TB6612FNG 為例。L298N 的 PWM 接在 ENA/ENB，IN1 = IN2 且 EN 為高時是煞車，EN 為低時是滑行；它用雙極性電晶體，會吃掉約 2 V 的壓降。</p>
+</section>
+
+<!-- ============ 4 控制 ============ -->
+<section id="control">
+  <h2>閉迴路控制：編碼器與 PID</h2>
+  <div class="prose">
+    <p>只給固定的 PWM 值叫開迴路，轉速會隨負載與電池電壓改變。要把轉速控制住，就得量測它，再依誤差調整 PWM。</p>
+    <p>量測靠裝在馬達尾端的增量式編碼器。它輸出相位差 90° 的 A、B 兩相方波：數脈波得到轉了多少，比較誰先變化得到轉向。常見的霍爾編碼器每轉 11 個脈波，A、B 的上下緣都計數就是每轉 44 個計數。</p>
+  </div>
+  <div class="bd"><svg viewBox="0 0 720 170" role="img" aria-label="速度閉迴路方塊圖">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+    <text x="8" y="44">目標轉速</text>
+    <path class="w" d="M78 50H117" marker-end="url(#ah)"/>
+    <circle cx="130" cy="50" r="12"/><text x="112" y="40" class="s">＋</text><text x="112" y="76" class="s">−</text>
+    <path class="w" d="M142 50H189" marker-end="url(#ah)"/><text x="148" y="42" class="s">誤差</text>
+    <rect x="190" y="28" width="110" height="44"/><text x="245" y="55" text-anchor="middle">PID 控制器</text>
+    <path class="w" d="M300 50H349" marker-end="url(#ah)"/><text x="304" y="42" class="s">0–255</text>
+    <rect x="350" y="28" width="110" height="44"/><text x="405" y="55" text-anchor="middle">PWM＋H 橋</text>
+    <path class="w" d="M460 50H509" marker-end="url(#ah)"/><text x="468" y="42" class="s">電壓</text>
+    <rect x="510" y="28" width="90" height="44"/><text x="555" y="55" text-anchor="middle">直流馬達</text>
+    <path class="w" d="M600 50H700" marker-end="url(#ah)"/><text x="648" y="42" class="s">實際轉速</text>
+    <path class="w" d="M640 50V130H461" marker-end="url(#ah)"/>
+    <rect x="350" y="108" width="110" height="44"/><text x="405" y="135" text-anchor="middle">編碼器測速</text>
+    <path class="w" d="M350 130H130V63" marker-end="url(#ah)"/><text x="180" y="122" class="s">量測轉速</text>
+  </svg></div>
+  <div class="prose">
+    <div class="eq">e   = 目標轉速 − 量測轉速
+u   = Kp·e + Ki·∫e dt − Kd·d(量測轉速)/dt
+PWM = 限制在 −255 ~ 255 的 u</div>
+    <p>比例項讓反應變快，積分項累積誤差、把負載造成的落差補回來，微分項抑制過衝但會放大量測雜訊。速度控制通常只用 P 和 I。</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-title"><h3>速度控制實驗</h3><span>取樣週期 20 ms · 編碼器每轉 44 計數</span></div>
+    <div>
+      <canvas id="cv4a" class="r52" role="img" aria-label="目標轉速與量測轉速"></canvas>
+      <canvas id="cv4b" class="r52" role="img" aria-label="控制器輸出的 PWM 值"></canvas>
+      <canvas id="cv4c" class="r41" role="img" aria-label="編碼器 A 相與 B 相波形"></canvas>
+      <p class="cap">編碼器波形為慢動作。反轉時 B 相會變成領先 A 相。</p>
+    </div>
+    <div>
+      <div class="ctl"><div class="ctl-h"><span>控制方式</span></div>
+        <div class="seg" id="s4-loop"><button data-v="open" aria-pressed="false">開迴路</button><button data-v="closed" aria-pressed="true">閉迴路 PID</button></div></div>
+      <div class="ctl"><div class="ctl-h"><label for="s4-sp">目標轉速</label><output id="s4-sp-o"></output></div>
+        <input type="range" id="s4-sp" min="0" max="4500" step="100" value="2500"></div>
+      <div class="seg"><button id="s4-step">目標 1000 ↔ 3000</button><button id="s4-load" aria-pressed="false">加上負載 15 mN·m</button></div>
+      <div class="ctl"><div class="ctl-h"><label for="s4-kp">Kp</label><output id="s4-kp-o"></output></div>
+        <input type="range" id="s4-kp" min="0" max="1" step="0.01" value="0.15"></div>
+      <div class="ctl"><div class="ctl-h"><label for="s4-ki">Ki</label><output id="s4-ki-o"></output></div>
+        <input type="range" id="s4-ki" min="0" max="5" step="0.1" value="1.5"></div>
+      <div class="ctl"><div class="ctl-h"><label for="s4-kd">Kd</label><output id="s4-kd-o"></output></div>
+        <input type="range" id="s4-kd" min="0" max="0.02" step="0.001" value="0"></div>
+      <dl class="read">
+        <div><dt>量測轉速</dt><dd id="s4-n">–</dd></div>
+        <div><dt>誤差</dt><dd id="s4-e">–</dd></div>
+        <div><dt>PWM 輸出</dt><dd id="s4-u">–</dd></div>
+        <div><dt>編碼器計數</dt><dd id="s4-c">–</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="prose">
+    <ul>
+      <li>切到開迴路後按「加上負載」：轉速掉一千多 rpm 而且不會回來。切回閉迴路再試一次，積分項會把 PWM 往上推，轉速回到目標。</li>
+      <li>Ki 設為 0：只剩比例控制，轉速永遠差目標一截，這就是穩態誤差。</li>
+      <li>Kp 往 1 的方向調大：迴路增益過高，加上 20 ms 的取樣延遲，轉速開始明顯震盪。</li>
+      <li>Kd 稍微加大：PWM 曲線變得毛躁。量測轉速的解析度只有 68 rpm（差一個計數），微分會把這個階梯放大。</li>
+      <li>目標設到 4500 再加負載：PWM 頂到 255 就上不去了。輸出飽和時要停止累積積分，否則之後會大幅過衝，模擬中已加入這個保護。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 5 Arduino ============ -->
+<section id="arduino">
+  <h2>接下來：Arduino C 示範</h2>
+  <div class="prose"><p>這一頁的每個操作在 Arduino 上都有直接對應的寫法，後續的示範程式會依下表逐一實作。</p></div>
+  <div class="tbl"><table>
+    <thead><tr><th>本頁的元素</th><th>Arduino 上的對應</th><th>預計示範</th></tr></thead>
+    <tbody>
+      <tr><td>PWM 滑桿 0–255</td><td class="m">analogWrite(PWM, value)</td><td>電位器調速、緩啟動</td></tr>
+      <tr><td>正轉、反轉、煞車、滑行</td><td class="m">digitalWrite(IN1 / IN2, …)</td><td>H 橋四種狀態</td></tr>
+      <tr><td>編碼器計數與轉向</td><td class="m">attachInterrupt(…)</td><td>中斷計數，Uno 使用 D2、D3</td></tr>
+      <tr><td>取樣週期 20 ms</td><td class="m">millis()</td><td>固定週期計算 rpm</td></tr>
+      <tr><td>Kp、Ki、Kd 與限幅</td><td class="m">float 運算＋constrain()</td><td>PI 速度控制、位置控制</td></tr>
+    </tbody></table></div>
+</section>
+
+<footer>模擬採用集總參數模型，未包含磁飽和、電樞反應與溫升。數值用於理解趨勢，實際馬達請以規格書與量測為準。</footer>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2, RAD=Math.PI/180;
+const MONO='"JetBrains Mono",Consolas,monospace', SANS='"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+const C={};
+function readTheme(){const s=getComputedStyle(document.documentElement);
+  ['bg','panel','plot','ink','muted','line','copper','north','south','steel','good'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim());}
+readTheme();
+function prep(cv){const d=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  const W=Math.max(1,Math.round(w*d)),H=Math.max(1,Math.round(h*d));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.setLineDash([]);g.globalAlpha=1;return [g,w,h];}
+const val=id=>+$(id).value;
+const set=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t;};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const num=(v,d)=>(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d).replace('-','−');
+function slider(id,fmt){const el=$(id),out=$(id+'-o');const f=()=>{out.textContent=fmt(+el.value);};el.addEventListener('input',f);f();return el;}
+function seg(id,on){const bs=[...$(id).querySelectorAll('button')];
+  const pick=v=>{bs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(v))));on(v);};
+  bs.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.v)));return pick;}
+function seg0(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
+
+/* ---------- 通用折線圖 ---------- */
+function plot(cv,o){const [g,w,h]=prep(cv);const L=46,R=10,T=24,B=o.xlabel?20:8,pw=w-L-R,ph=h-T-B;
+  g.fillStyle=C.plot;g.fillRect(L,T,pw,ph);
+  const Y=v=>T+ph*(1-(clamp(v,o.ymin,o.ymax)-o.ymin)/(o.ymax-o.ymin));
+  g.font='11px '+MONO;g.textBaseline='middle';g.textAlign='right';g.lineWidth=1;
+  (o.ticks||[]).forEach(t=>{g.strokeStyle=C.line;g.setLineDash(t===0?[]:[2,3]);seg0(g,L,Y(t),L+pw,Y(t));g.fillStyle=C.muted;g.fillText(o.fmt?o.fmt(t):String(t),L-6,Y(t));});
+  g.setLineDash([]);
+  let lx=L;g.textAlign='left';g.font='12px '+SANS;
+  o.traces.forEach(tr=>{const n=tr.d.length;g.strokeStyle=C[tr.c];g.lineWidth=tr.w||1.8;g.setLineDash(tr.dash||[]);g.lineJoin='round';
+    g.beginPath();for(let k=0;k<n;k++){const x=L+pw*k/(n-1),y=Y(tr.d[k]);k?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+    seg0(g,lx,12,lx+16,12);g.setLineDash([]);g.fillStyle=C.ink;g.fillText(tr.label,lx+21,12);lx+=g.measureText(tr.label).width+38;});
+  if(o.xlabel){g.fillStyle=C.muted;g.textAlign='right';g.font='11px '+SANS;g.fillText(o.xlabel,L+pw,h-9);}
+}
+const NS=300, buf=()=>new Array(NS).fill(0), push=(a,v)=>{a.push(v);a.shift();};
+
+/* ---------- 馬達模型 ---------- */
+const P={R:4,L:3e-3,K:0.02,J:2e-5,b:1e-5,Tf:2e-3,Vs:12};
+const DEN=P.K*P.K+P.b*P.R, rpm=w=>w*60/TAU, N0=rpm((P.K*P.Vs-P.Tf*P.R)/DEN);
+class Motor{constructor(){this.i=0;this.w=0;}
+  step(v,Tl,dt,open){
+    if(open)this.i=0;else this.i+=(v-P.R*this.i-P.K*this.w)/P.L*dt;
+    const Te=P.K*this.i-P.b*this.w,Tp=P.Tf+Tl;
+    if(this.w===0){if(Math.abs(Te)>Tp)this.w+=(Te-Math.sign(Te)*Tp)/P.J*dt;}
+    else{const w0=this.w,wn=w0+(Te-Math.sign(w0)*Tp)/P.J*dt;this.w=(w0*wn<0)?0:wn;}
+  }}
+const H=1e-4;
+function run(m,dt,fn){const n=Math.max(1,Math.round(dt/H)),h=dt/n;for(let k=0;k<n;k++)fn(h);}
+
+/*PURE*/
+/* ---------- 1 剖面：換向邏輯 ---------- */
+const SEG_HALF=54,BRUSH_HALF=8,GAP1=6;
+const wrap180=d=>((d+180)%360+360)%360-180;
+function coils3(th,delta){const Pt=[null,null,null];
+  for(let j=0;j<3;j++){const c=th+delta+120*j;
+    if(Math.abs(wrap180(c))<SEG_HALF+BRUSH_HALF)Pt[j]=1;else if(Math.abs(wrap180(c-180))<SEG_HALF+BRUSH_HALF)Pt[j]=0;}
+  for(let j=0;j<3;j++)if(Pt[j]===null)Pt[j]=(Pt[(j+1)%3]+Pt[(j+2)%3])/2;
+  return [0,1,2].map(i=>Pt[i]-Pt[(i+1)%3]);}
+function torque3(th,delta){const I=coils3(th,delta);let t=0;for(let i=0;i<3;i++)t-=I[i]*Math.sin((th+120*i)*RAD);return t;}
+let DELTA=0;{let best=-1e9;for(let d=0;d<360;d++){let s=0;for(let a=0;a<360;a+=2)s+=torque3(a,d);if(s>best+1e-9){best=s;DELTA=d;}}}
+const coil1=th=>{const c=Math.cos(th*RAD);return Math.abs(c)<Math.sin(GAP1*RAD)?0:Math.sign(c);};
+const curve={'1':[],'3':[]};
+for(let a=0;a<360;a++){curve['1'].push(coil1(a)?Math.abs(Math.cos(a*RAD)):0);curve['3'].push(torque3(a,DELTA));}
+{const mx=Math.max(...curve['3']);curve['3']=curve['3'].map(v=>v/mx);}
+/*END*/
+
+const S1={th:20,dir:1,mode:'3',play:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+seg('s1-mode',v=>S1.mode=v);seg('s1-dir',v=>S1.dir=+v);
+slider('s1-spd',v=>v.toFixed(2)+' 圈/秒');
+const angEl=slider('s1-ang',v=>v.toFixed(0)+'°');
+angEl.addEventListener('input',()=>{S1.th=+angEl.value;setPlay(false);});
+function setPlay(p){S1.play=p;const b=$('s1-play');b.setAttribute('aria-pressed',String(p));b.textContent=p?'播放中':'已暫停';}
+$('s1-play').addEventListener('click',()=>setPlay(!S1.play));setPlay(S1.play);
+
+function mark(g,x,y,r,out){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=C.panel;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.2;g.stroke();
+  if(out){g.beginPath();g.arc(x,y,r*0.35,0,TAU);g.fillStyle=C.ink;g.fill();}
+  else{const k=r*0.58;g.beginPath();g.moveTo(x-k,y-k);g.lineTo(x+k,y+k);g.moveTo(x+k,y-k);g.lineTo(x-k,y+k);g.stroke();}}
+function arrow(g,x1,y1,x2,y2,hs){const a=Math.atan2(y2-y1,x2-x1);seg0(g,x1,y1,x2,y2);
+  g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-hs*Math.cos(a-0.45),y2-hs*Math.sin(a-0.45));g.lineTo(x2-hs*Math.cos(a+0.45),y2-hs*Math.sin(a+0.45));g.closePath();g.fill();}
+
+function drawXsec(){
+  const [g,w,h]=prep($('cv1'));const s=Math.min(w,h)/2/1.04;g.save();g.translate(w/2,h/2);
+  const R=x=>x*s;
+  const sector=(r1,r2,a1,a2)=>{g.beginPath();g.arc(0,0,R(r2),-a1,-a2,true);g.arc(0,0,R(r1),-a2,-a1,false);g.closePath();};
+  const th=S1.th,dir=S1.dir;
+  // 機殼與磁鐵
+  sector(0.93,1,0,TAU);g.fillStyle=C.steel;g.fill();
+  sector(0.72,0.93,118*RAD,242*RAD);g.fillStyle=C.north;g.fill();
+  sector(0.72,0.93,-62*RAD,62*RAD);g.fillStyle=C.south;g.fill();
+  g.fillStyle='#fff';g.font='700 '+R(0.13)+'px '+MONO;g.textAlign='center';g.textBaseline='middle';
+  g.fillText('N',R(-0.825),0);g.fillText('S',R(0.825),0);
+  // 磁力線
+  g.strokeStyle=C.muted;g.fillStyle=C.muted;g.lineWidth=1;g.globalAlpha=0.45;
+  [-0.5,-0.25,0,0.25,0.5].forEach(y=>{const x=Math.sqrt(0.7*0.7-y*y);g.setLineDash([4,4]);seg0(g,R(-x),R(y),R(x),R(y));g.setLineDash([]);
+    arrow(g,R(-x*0.75),R(y),R(-x*0.75)+R(0.06),R(y),R(0.035));arrow(g,R(x*0.75)-R(0.06),R(y),R(x*0.75),R(y),R(0.035));});
+  g.globalAlpha=1;
+  let segCenters,segHalf;
+  if(S1.mode==='3'){
+    const I=coils3(th,DELTA).map(v=>v*dir);
+    for(let i=0;i<3;i++){const ph=(th+120*i)*RAD,a=Math.abs(I[i]);
+      g.save();g.rotate(-ph);
+      g.fillStyle=C.steel;g.fillRect(R(0.2),R(-0.085),R(0.34),R(0.17));
+      sector(0.52,0.67,-44*RAD,44*RAD);g.fillStyle=C.steel;g.fill();
+      if(a>0){g.globalAlpha=0.35+0.6*a;g.fillStyle=I[i]>0?C.north:C.south;g.fill();g.globalAlpha=1;}
+      g.globalAlpha=a>0?0.55+0.45*a:0.3;g.fillStyle=C.copper;
+      g.fillRect(R(0.27),R(0.085),R(0.23),R(0.1));g.fillRect(R(0.27),R(-0.185),R(0.23),R(0.1));g.globalAlpha=1;
+      if(a>0){mark(g,R(0.385),R(-0.135),R(0.04),I[i]>0);mark(g,R(0.385),R(0.135),R(0.04),I[i]<0);}
+      g.restore();
+      if(a>0){g.fillStyle='#fff';g.font='700 '+R(0.09)+'px '+MONO;g.fillText(I[i]>0?'N':'S',R(0.595*Math.cos(ph)),R(-0.595*Math.sin(ph)));}
+    }
+    g.beginPath();g.arc(0,0,R(0.27),0,TAU);g.fillStyle=C.steel;g.fill();
+    segCenters=[0,1,2].map(j=>th+DELTA+120*j);segHalf=SEG_HALF;
+  }else{
+    g.beginPath();g.arc(0,0,R(0.62),0,TAU);g.globalAlpha=0.55;g.fillStyle=C.panel;g.fill();g.globalAlpha=1;g.strokeStyle=C.steel;g.lineWidth=2;g.stroke();
+    const sa=coil1(th)*dir,t=th*RAD,cx=R(0.5*Math.cos(t)),cy=R(-0.5*Math.sin(t));
+    g.strokeStyle=C.copper;g.lineWidth=2;g.setLineDash([5,4]);seg0(g,cx,cy,-cx,-cy);g.setLineDash([]);
+    [[cx,cy,sa],[-cx,-cy,-sa]].forEach(([x,y,sg])=>{
+      g.beginPath();g.arc(x,y,R(0.075),0,TAU);g.fillStyle=C.copper;g.fill();
+      if(sg){mark(g,x,y,R(0.045),sg>0);g.strokeStyle=C.good;g.fillStyle=C.good;g.lineWidth=2.5;
+        const d=-sg*R(0.1),e=-sg*R(0.3);arrow(g,x,y+d,x,y+e,R(0.05));
+        g.font='700 '+R(0.075)+'px '+MONO;g.fillText('F',x+R(0.07),y+e);}
+    });
+    g.beginPath();g.arc(0,0,R(0.25),0,TAU);g.fillStyle=C.panel;g.fill();
+    segCenters=[th,th+180];segHalf=80;
+  }
+  // 換向器、轉軸、電刷
+  segCenters.forEach(c=>{sector(0.11,0.2,(c-segHalf)*RAD,(c+segHalf)*RAD);g.fillStyle=C.copper;g.fill();});
+  g.beginPath();g.arc(0,0,R(0.07),0,TAU);g.fillStyle=C.muted;g.fill();
+  g.fillStyle=C.ink;g.fillRect(R(0.2),R(-0.045),R(0.13),R(0.09));g.fillRect(R(-0.33),R(-0.045),R(0.13),R(0.09));
+  [[0.41,dir>0?'+':'−'],[-0.41,dir>0?'−':'+']].forEach(([x,t])=>{g.beginPath();g.arc(R(x),0,R(0.055),0,TAU);g.fillStyle=C.panel;g.fill();
+    g.strokeStyle=C.ink;g.lineWidth=1;g.stroke();g.fillStyle=C.ink;g.font='700 '+R(0.085)+'px '+MONO;g.fillText(t,R(x),R(0.005));});
+  g.restore();
+}
+function drawRipple(){const cv=$('cv1b');const [g,w,h]=prep(cv);const L=34,R=8,T=8,B=20,pw=w-L-R,ph=h-T-B;
+  g.fillStyle=C.plot;g.fillRect(L,T,pw,ph);const d=curve[S1.mode],Y=v=>T+ph*(1-v/1.1),X=a=>L+pw*a/360;
+  g.font='11px '+MONO;g.fillStyle=C.muted;g.strokeStyle=C.line;g.lineWidth=1;
+  g.textAlign='right';g.textBaseline='middle';[0,0.5,1].forEach(t=>{g.setLineDash(t?[2,3]:[]);seg0(g,L,Y(t),L+pw,Y(t));g.fillText(t*100+'%',L-5,Y(t));});
+  g.setLineDash([]);g.textAlign='center';g.textBaseline='top';[0,90,180,270,360].forEach(a=>g.fillText(a+'°',clamp(X(a),L+8,L+pw-12),T+ph+5));
+  g.strokeStyle=C.copper;g.lineWidth=1.8;g.beginPath();for(let a=0;a<=360;a++){const y=Y(d[a%360]);a?g.lineTo(X(a),y):g.moveTo(X(a),y);}g.stroke();
+  const a=((S1.th%360)+360)%360,v=d[Math.floor(a)%360];
+  g.strokeStyle=C.ink;g.lineWidth=1;seg0(g,X(a),T,X(a),T+ph);g.beginPath();g.arc(X(a),Y(v),4,0,TAU);g.fillStyle=C.copper;g.fill();g.strokeStyle=C.panel;g.lineWidth=1.5;g.stroke();
+  return v;}
+function step1(dt){
+  if(S1.play){S1.th=((S1.th+S1.dir*val('s1-spd')*360*dt)%360+360)%360;angEl.value=Math.floor(S1.th);$('s1-ang-o').textContent=Math.floor(S1.th)+'°';}
+  drawXsec();const v=drawRipple();
+  set('s1-rot',S1.dir>0?'逆時針':'順時針');set('s1-tq',Math.round(v*100)+'%');
+  if(S1.mode==='3'){const I=coils3(S1.th,DELTA).map(x=>x*S1.dir);set('s1-coil',I.map((x,i)=>'L'+(i+1)+' '+(x>0?'+':x<0?'−':' ')+Math.abs(x).toFixed(1)).join('  '));}
+  else set('s1-coil',coil1(S1.th)?'導通':'換向中（電流為零）');
+}
+
+/* ---------- 2 動態 ---------- */
+const m2=new Motor(),b2n=buf(),b2i=buf();
+slider('s2-v',v=>num(v,1)+' V');slider('s2-load',v=>v.toFixed(0)+' mN·m');
+$('s2-jump').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const e=$('s2-v');e.value=b.dataset.v;e.dispatchEvent(new Event('input'));}));
+function drawTN(){const [g,w,h]=prep($('cv2c'));const L=46,R=12,T=10,B=34,pw=w-L-R,ph=h-T-B;
+  g.fillStyle=C.plot;g.fillRect(L,T,pw,ph);const X=t=>L+pw*t/60,Y=n=>T+ph*(1-n/6000);
+  g.font='11px '+MONO;g.fillStyle=C.muted;g.strokeStyle=C.line;g.lineWidth=1;g.setLineDash([2,3]);
+  g.textAlign='right';g.textBaseline='middle';[0,2000,4000,6000].forEach(n=>{seg0(g,L,Y(n),L+pw,Y(n));g.fillText(String(n),L-6,Y(n));});
+  g.textAlign='center';g.textBaseline='top';[0,20,40,60].forEach(t=>{seg0(g,X(t),T,X(t),T+ph);g.fillText(String(t),X(t),T+ph+4);});
+  g.font='11px '+SANS;g.fillText('負載轉矩 mN·m　·　縱軸 rpm',L+pw/2,T+ph+18);
+  const ln=(V,col,dash,lw)=>{const n0=rpm((P.K*V-P.Tf*P.R)/DEN),ts=(P.K*V/P.R-P.Tf)*1000;if(n0<=0)return;
+    g.strokeStyle=col;g.lineWidth=lw;g.setLineDash(dash);seg0(g,X(0),Y(n0),X(Math.min(ts,60)),Y(ts>60?n0*(1-60/ts):0));};
+  ln(12,C.steel,[4,4],1.2);const V=Math.abs(val('s2-v'));ln(V,C.copper,[],2);g.setLineDash([]);
+  g.beginPath();g.arc(X(val('s2-load')),Y(Math.abs(rpm(m2.w))),5,0,TAU);g.fillStyle=C.ink;g.fill();g.strokeStyle=C.panel;g.lineWidth=2;g.stroke();
+}
+function step2(dt){const v=val('s2-v'),Tl=val('s2-load')/1000;run(m2,dt,h=>m2.step(v,Tl,h,false));}
+function draw2(){
+  plot($('cv2a'),{ymin:-6000,ymax:6000,ticks:[-6000,-3000,0,3000,6000],traces:[{d:b2n,c:'copper',label:'轉速 rpm'}]});
+  plot($('cv2b'),{ymin:-6.5,ymax:6.5,ticks:[-6,-3,0,3,6],traces:[{d:b2i,c:'south',label:'電流 A'}],xlabel:'最近 6 秒'});
+  drawTN();}
+function read2(){const v=val('s2-v'),Tl=val('s2-load')/1000,pin=v*m2.i,pout=Tl*Math.abs(m2.w);
+  set('s2-n',num(rpm(m2.w),0)+' rpm');set('s2-i',num(m2.i,2)+' A');set('s2-e',num(P.K*m2.w,2)+' V');
+  set('s2-pin',num(pin,1)+' W');set('s2-pout',num(pout,1)+' W');set('s2-eff',pin>0.05?num(100*clamp(pout/pin,0,1),0)+'%':'–');}
+
+/* ---------- 3 驅動 ---------- */
+const m3=new Motor(),b3n=buf(),HB={mode:'fwd',dir:1,f:490,ph:0,spin:0};
+seg('s3-mode',v=>{HB.mode=v;if(v==='fwd')HB.dir=1;if(v==='rev')HB.dir=-1;});seg('s3-freq',v=>HB.f=+v);
+slider('s3-duty',v=>v.toFixed(0)+'　'+Math.round(v/2.55)+'%');
+const PATH={srcF:[[[12,10],[25,10],[25,40],[42,40]],[[58,40],[75,40],[75,70],[12,70]]],
+  srcR:[[[12,10],[75,10],[75,40],[58,40]],[[42,40],[25,40],[25,70],[12,70]]],
+  loopF:[[[25,70],[25,40],[42,40]],[[58,40],[75,40],[75,70],[25,70]]],
+  loopR:[[[75,70],[75,40],[58,40]],[[42,40],[25,40],[25,70],[75,70]]]};
+function hbState(){const D=val('s3-duty')/255,on=HB.ph<D,loop=m3.i>0.02?'loopF':m3.i<-0.02?'loopR':null;
+  if(HB.mode==='coast')return{sw:[0,0,0,0],path:null,txt:'滑行：四個開關全部斷開，沒有電流，馬達靠慣性轉動、靠摩擦慢慢停下。'};
+  if(HB.mode==='brake')return{sw:[0,1,0,1],path:loop,txt:'煞車：Q2、Q4 導通把馬達兩端短路，反電動勢推動反向電流，動能在線圈電阻上變成熱。'};
+  if(HB.mode==='fwd')return on?{sw:[1,0,0,1],path:'srcF',txt:'PWM 導通：+Vs → Q1 → 馬達（左到右）→ Q4 → GND。'}
+    :{sw:[0,1,0,1],path:loop,txt:'PWM 關斷：Q1 斷開，電感讓電流經 Q2、Q4 繼續流動（續流），電流逐漸衰減。'};
+  return on?{sw:[0,1,1,0],path:'srcR',txt:'PWM 導通：+Vs → Q3 → 馬達（右到左）→ Q2 → GND。'}
+    :{sw:[0,1,0,1],path:loop,txt:'PWM 關斷：Q3 斷開，電感讓電流經 Q4、Q2 繼續流動（續流），電流逐漸衰減。'};}
+function drawHB(t){const [g,w,h]=prep($('cv3a'));const k=w/100,st=hbState();
+  g.save();g.scale(k,k);g.lineCap='round';g.lineJoin='round';
+  g.strokeStyle=C.steel;g.lineWidth=0.7;
+  seg0(g,12,10,75,10);seg0(g,12,70,75,70);seg0(g,25,40,42,40);seg0(g,58,40,75,40);
+  const sw=(x,y1,y2,closed,name,side)=>{g.strokeStyle=C.steel;g.lineWidth=0.7;const ya=y1+9,yb=y2-9;seg0(g,x,y1,x,ya);seg0(g,x,yb,x,y2);
+    g.strokeStyle=closed?C.copper:C.muted;g.lineWidth=1.1;closed?seg0(g,x,ya,x,yb):seg0(g,x,yb,x-side*6,ya+1.5);
+    g.fillStyle=C.ink;[ya,yb].forEach(y=>{g.beginPath();g.arc(x,y,1.1,0,TAU);g.fill();});
+    g.font='600 4px '+MONO;g.textAlign=side<0?'right':'left';g.textBaseline='middle';g.fillStyle=closed?C.copper:C.muted;
+    g.fillText(name,x+side*4,(y1+y2)/2-2.5);g.font='3px '+MONO;g.fillText(closed?'ON':'OFF',x+side*4,(y1+y2)/2+2.5);};
+  sw(25,10,40,st.sw[0],'Q1',-1);sw(25,40,70,st.sw[1],'Q2',-1);sw(75,10,40,st.sw[2],'Q3',1);sw(75,40,70,st.sw[3],'Q4',1);
+  if(st.path){g.strokeStyle=C.copper;g.lineWidth=1.5;g.setLineDash([2.5,2.5]);g.lineDashOffset=-t*14;
+    PATH[st.path].forEach(pl=>{g.beginPath();pl.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();});g.setLineDash([]);g.lineDashOffset=0;}
+  g.beginPath();g.arc(50,40,8,0,TAU);g.fillStyle=C.panel;g.fill();g.strokeStyle=C.ink;g.lineWidth=0.8;g.stroke();
+  g.strokeStyle=C.line;g.lineWidth=0.8;seg0(g,50+6.5*Math.cos(HB.spin),40-6.5*Math.sin(HB.spin),50-6.5*Math.cos(HB.spin),40+6.5*Math.sin(HB.spin));
+  g.fillStyle=C.ink;g.font='700 6px '+MONO;g.textAlign='center';g.textBaseline='middle';g.fillText('M',50,40.3);
+  g.font='600 4px '+MONO;g.textAlign='left';g.fillText('+Vs',1,10);g.fillText('GND',1,70);
+  g.restore();set('s3-status',st.txt);}
+let rip={v:[],i:[],avg:0,pp:0,iavg:0};
+function ripple(){const N=100,D=val('s3-duty')/255,vs=[],is=[];
+  if(HB.mode==='brake'||HB.mode==='coast'){for(let k=0;k<4*N;k++){vs.push(0);is.push(m3.i*HB.dir);}rip={v:vs,i:is,avg:0,pp:0,iavg:m3.i*HB.dir};return;}
+  const T=1/HB.f,dt=T/N,settle=Math.max(6,Math.ceil(0.004/T)),e=P.K*m3.w*HB.dir;let i=m3.i*HB.dir;
+  for(let p=0;p<settle+4;p++)for(let k=0;k<N;k++){const v=(k<D*N)?P.Vs:0;i+=(v-P.R*i-e)/P.L*dt;if(p>=settle){vs.push(v);is.push(i);}}
+  rip={v:vs,i:is,avg:D*P.Vs,pp:Math.max(...is)-Math.min(...is),iavg:is.reduce((a,b)=>a+b,0)/is.length};}
+function step3(dt){const D=val('s3-duty')/255;HB.ph=(HB.ph+dt*0.8)%1;
+  const v=HB.mode==='fwd'?D*P.Vs:HB.mode==='rev'?-D*P.Vs:0,open=HB.mode==='coast';
+  run(m3,dt,h=>m3.step(v,0,h,open));HB.spin+=m3.w*dt*0.012;}
+function draw3(t){drawHB(t);ripple();const ms=4000/HB.f;
+  plot($('cv3b'),{ymin:-1.5,ymax:14,ticks:[0,6,12],traces:[{d:rip.v,c:'copper',label:'馬達端電壓 V'},{d:rip.v.map(()=>rip.avg),c:'ink',dash:[4,3],w:1.2,label:'平均'}]});
+  plot($('cv3c'),{ymin:-3.5,ymax:3.5,ticks:[-3,0,3],traces:[{d:rip.i,c:'south',label:'馬達電流 A（驅動方向為正）'}],xlabel:'4 個 PWM 週期，共 '+(ms<1?ms.toFixed(2):ms.toFixed(1))+' ms'});
+  plot($('cv3d'),{ymin:-6000,ymax:6000,ticks:[-6000,0,6000],traces:[{d:b3n,c:'copper',label:'轉速 rpm'}],xlabel:'最近 6 秒'});}
+function read3(){set('s3-v',num((HB.mode==='rev'?-1:1)*rip.avg,1)+' V');set('s3-n',num(rpm(m3.w),0)+' rpm');
+  set('s3-i',num(rip.iavg,2)+' A');set('s3-rip',num(rip.pp,2)+' A');}
+
+/* ---------- 4 控制 ---------- */
+const m4=new Motor(),b4sp=buf(),b4n=buf(),b4u=buf();
+const CT={closed:true,load:false,th:0,slow:0,acc:0,last:0,meas:0,prev:0,integ:0,pwm:0,err:0};
+const CPR=44,TS=0.02;
+seg('s4-loop',v=>{const c=v==='closed';if(c&&!CT.closed)CT.integ=CT.pwm;CT.closed=c;});
+slider('s4-sp',v=>v.toFixed(0)+' rpm');slider('s4-kp',v=>v.toFixed(2));slider('s4-ki',v=>v.toFixed(1));slider('s4-kd',v=>v.toFixed(3));
+$('s4-step').addEventListener('click',()=>{const e=$('s4-sp');e.value=(+e.value===3000)?1000:3000;e.dispatchEvent(new Event('input'));});
+$('s4-load').addEventListener('click',()=>{CT.load=!CT.load;$('s4-load').setAttribute('aria-pressed',String(CT.load));});
+function controlTick(){const cnt=Math.floor(CT.th*CPR/TAU);CT.meas=(cnt-CT.last)/CPR/TS*60;CT.last=cnt;
+  const sp=val('s4-sp');CT.err=sp-CT.meas;let u;
+  if(CT.closed){const Kp=val('s4-kp'),Ki=val('s4-ki'),Kd=val('s4-kd'),d=-(CT.meas-CT.prev)/TS,di=Ki*CT.err*TS;
+    CT.integ+=di;u=Kp*CT.err+CT.integ+Kd*d;
+    if(u>255){if(di>0)CT.integ-=di;u=255;}else if(u<-255){if(di<0)CT.integ-=di;u=-255;}
+  }else{u=clamp(sp/N0*255,-255,255);CT.integ=0;}
+  CT.prev=CT.meas;CT.pwm=Math.round(u);}
+function step4(dt){const Tl=CT.load?0.015:0;
+  run(m4,dt,h=>{CT.acc+=h;if(CT.acc>=TS){CT.acc-=TS;controlTick();}m4.step(CT.pwm/255*P.Vs,Tl,h,false);CT.th+=m4.w*h;});
+  CT.slow+=m4.w*dt/150;}
+function draw4(){
+  plot($('cv4a'),{ymin:-200,ymax:5200,ticks:[0,1000,2000,3000,4000,5000],traces:[{d:b4sp,c:'ink',dash:[4,3],w:1.2,label:'目標'},{d:b4n,c:'copper',label:'量測轉速 rpm'}]});
+  plot($('cv4b'),{ymin:-270,ymax:270,ticks:[-255,0,255],traces:[{d:b4u,c:'good',label:'PWM 輸出'}],xlabel:'最近 6 秒'});
+  const A=[],B=[],n=240,win=3*TAU/11;
+  for(let k=0;k<n;k++){const a=(CT.slow-(1-k/(n-1))*win)*11/TAU,fa=a-Math.floor(a),fb=(a-0.25)-Math.floor(a-0.25);A.push(fa<0.5?4.1:2.7);B.push(fb<0.5?1.9:0.5);}
+  plot($('cv4c'),{ymin:0,ymax:4.6,ticks:[],traces:[{d:A,c:'copper',label:'A 相'},{d:B,c:'south',label:'B 相'}]});}
+function read4(){set('s4-n',num(CT.meas,0)+' rpm');set('s4-e',num(CT.err,0)+' rpm');set('s4-u',String(CT.pwm).replace('-','−'));set('s4-c',String(CT.last));}
+
+/* ---------- 主迴圈 ---------- */
+let last=performance.now(),frameN=0,samp=0,tAll=0;
+function frame(now){const dt=clamp((now-last)/1000,0.001,0.05);last=now;frameN++;tAll+=dt;
+  if(frameN%30===0)readTheme();
+  step1(dt);step2(dt);step3(dt);step4(dt);
+  samp+=dt;while(samp>=0.02){samp-=0.02;push(b2n,rpm(m2.w));push(b2i,m2.i);push(b3n,rpm(m3.w));push(b4sp,val('s4-sp'));push(b4n,CT.meas);push(b4u,CT.pwm);}
+  draw2();draw3(tAll);draw4();
+  if(frameN%6===0){read2();read3();read4();}
+  requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+})();
+</script>

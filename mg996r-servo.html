@@ -1,0 +1,971 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>MG996R 伺服馬達實作</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版面：單欄實作講義。認識零件 → 供電 → 接線 → 控制器 → 六支程式（角度、校正、速度、平滑、多顆）→ 排錯。 */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --plot:#f6f8fa; --ink:#17212b; --muted:#56636f; --line:#cdd5dc;
+  --copper:#b55d1c; --north:#c5352d; --south:#235fb4; --steel:#8793a0; --good:#1c8757;
+  --font-body:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding-block:40px 72px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:52px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.2;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:25px;line-height:1.3;margin:0;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:8px 0 0;font-weight:700}
+p{margin:0}
+.lead{font-size:18px;color:var(--muted);max-width:40em}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+a{color:var(--copper);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:18px}
+.prose{display:flex;flex-direction:column;gap:14px;max-width:42em}
+.prose ul,.prose ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
+code{font-family:var(--font-mono);font-size:.9em}
+.key{border-left:4px solid var(--copper);background:var(--panel);padding:12px 18px;font-size:17px;line-height:1.7;max-width:44em;margin:0}
+.warn{border-left:4px solid var(--north);background:var(--panel);padding:12px 18px;max-width:44em;margin:0}
+.term{font-weight:700;color:var(--copper)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14.5px;width:100%;min-width:620px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+tbody th{white-space:nowrap;color:var(--ink);font-size:14.5px;font-weight:700;letter-spacing:0}
+td.m{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.code{font-variant-ligatures:none;font-family:var(--font-mono);font-size:13px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--copper);padding:12px 14px;margin:0;overflow-x:auto;white-space:pre;tab-size:2}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:760px;height:auto}
+.fig text{font-family:var(--font-body);font-size:13px;fill:var(--ink)}
+.fig text.s{font-size:11.5px;fill:var(--muted)}
+.fig text.p{font-family:var(--font-mono);font-size:11px}
+.fig text.t{font-size:15px;font-weight:700}
+.fig .box{fill:var(--plot);stroke:var(--ink);stroke-width:1.5}
+.fig .w{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.fig .red{stroke:var(--north)}.fig .blk{stroke:var(--ink)}.fig .sig{stroke:var(--copper)}.fig .i2c{stroke:var(--south)}.fig .v5{stroke:var(--good)}
+.fig .dot{fill:var(--ink)}
+.fig .pulse{fill:none;stroke:var(--copper);stroke-width:2}
+.fig .ax{stroke:var(--line);stroke-width:1}
+.fig.real{background:#eef0f2;border-color:#cfd5db}
+.fig.real svg{min-width:780px}
+.fig.real text{fill:#17212b;font-size:12.5px}
+.fig.real text.s{fill:#4d5965;font-size:11.5px}
+.fig.real text.w{fill:#ffffff;font-family:var(--font-mono);font-size:9px}
+.fig.real text.wb{fill:#ffffff;font-weight:700;font-size:15px}
+.fig.real .jw{fill:none;stroke-width:4.5;stroke-linecap:round}
+.fig.real .lead{fill:none;stroke-width:3;stroke-linecap:round}
+.fig.real .cap{font-size:13px;color:#4d5965;margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}
+.gloss{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0;font-size:15px;line-height:1.7;border-top:1px solid var(--line);padding-top:12px}
+.gloss dt{font-weight:700;max-width:11em}
+.gloss dd{margin:0}
+@media (max-width:560px){ .gloss{grid-template-columns:minmax(0,1fr);gap:2px} .gloss dt{max-width:none;margin-top:10px} }
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">馬達的類型與驅動 · 伺服馬達實作</div>
+  <h1>MG996R 伺服馬達的 Arduino 實作</h1>
+  <p class="lead">從認識這顆舵機、正確供電與接線開始，逐步做到指定角度、控制轉動速度、平滑運動，最後用控制板同時驅動多顆。</p>
+  <nav aria-label="章節">
+    <a href="#about">認識 MG996R</a><a href="#signal">控制訊號</a><a href="#bom">材料清單</a><a href="#power">供電</a><a href="#wiring">接線</a><a href="#controller">控制器</a><a href="#code">程式</a><a href="#continuous">360° 版</a><a href="#debug">排錯</a><a href="#terms">名詞</a>
+  </nav>
+</header>
+
+<section id="about">
+  <h2>認識 MG996R</h2>
+  <p class="key">MG996R 是一顆金屬齒輪的標準尺寸舵機。你告訴它角度，它自己轉過去並用力維持在那裡。力氣約是 SG90 的五倍，耗電也大得多，供電是這顆舵機最需要注意的地方。</p>
+  <div class="prose">
+    <p>伺服馬達（舵機）的構造與閉迴路原理，在<a href="https://claude.ai/artifact/SYDxf4HMuPHtGMJE1Bxcs3">馬達總覽頁</a>的「RC 舵機」一節有動態模擬。簡單複習：盒子裡有一顆直流馬達、一組減速齒輪、一個量角度的電位器，以及一塊控制板。控制板不斷比較「你要的角度」和「現在的角度」，有差距就驅動馬達去修正。</p>
+    <p>型號裡的 MG 是 Metal Gear，表示齒輪是金屬的，比塑膠齒輪耐衝擊。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>項目</th><th>典型值</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">工作電壓</th><td class="n">4.8–7.2 V</td><td>常用 5 V 或 6 V。電壓越高，力氣越大、速度越快</td></tr>
+      <tr><th scope="row">堵轉轉矩</th><td class="n">約 9.4 kg·cm（4.8 V）<br>約 11 kg·cm（6 V）</td><td>卡住不動時的最大力氣。實際使用抓它的一半以下</td></tr>
+      <tr><th scope="row">轉動速度</th><td class="n">約 0.17 秒／60°（4.8 V）<br>約 0.14 秒／60°（6 V）</td><td>沒有負載時的最快速度，換算約每秒 350–430°</td></tr>
+      <tr><th scope="row">轉動範圍</th><td class="n">約 120–180°</td><td>各家製造的差異很大，要自己量，見程式 2</td></tr>
+      <tr><th scope="row">待機電流</th><td class="n">約 10 mA</td><td>停在定位、沒有外力時</td></tr>
+      <tr><th scope="row">運轉電流</th><td class="n">約 0.5–0.9 A</td><td>轉動中</td></tr>
+      <tr><th scope="row">堵轉電流</th><td class="n">約 2.5 A（6 V）</td><td>被卡住或啟動的瞬間。選電源要看這個數字</td></tr>
+      <tr><th scope="row">重量與尺寸</th><td class="n">約 55 g，40 × 20 × 43 mm</td><td>標準尺寸舵機</td></tr>
+      <tr><th scope="row">引線</th><td>棕、紅、橘三條</td><td>棕是接地、紅是電源、橘是訊號</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>市面上的 MG996R 大多是相容品，上表是常見的標示值，實際的轉矩、速度與角度範圍會有出入。</p>
+    <h3>轉矩的單位怎麼讀</h3>
+    <p>11 kg·cm 的意思是：在離轉軸 1 公分的地方，它能撐住 11 公斤。力臂越長，能撐的重量越小。裝上 10 公分長的手臂，末端就只能撐 1.1 公斤，而且這是卡住不動時的極限。舵機長時間在接近極限的負載下工作會過熱，設計時把負載抓在堵轉轉矩的三分之一到一半。</p>
+  </div>
+</section>
+
+<section id="signal">
+  <h2>控制訊號：脈波寬度代表角度</h2>
+  <div class="prose">
+    <p>訊號線上每 20 毫秒送一個脈波。舵機看的是這個脈波「高電位維持了多久」，稱為<b class="term">脈波寬度</b>，單位常用微秒（µs，1 毫秒 = 1000 微秒）。脈波越寬，角度越大。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 250" role="img" aria-label="三種脈波寬度對應三個角度：約 600 微秒是 0 度，1500 微秒是 90 度，約 2400 微秒是 180 度">
+      <g>
+        <line class="ax" x1="60" y1="70" x2="860" y2="70"/><line class="ax" x1="60" y1="140" x2="860" y2="140"/><line class="ax" x1="60" y1="210" x2="860" y2="210"/>
+        <path class="pulse" d="M60 70V35H84V70H460V35H484V70H860"/>
+        <path class="pulse" d="M60 140V105H120V140H460V105H520V140H860"/>
+        <path class="pulse" d="M60 210V175H156V210H460V175H556V210H860"/>
+        <text x="100" y="30">約 600 µs</text><text x="136" y="100">1500 µs</text><text x="172" y="170">約 2400 µs</text>
+        <text class="t" x="640" y="58">0°</text><text class="t" x="640" y="128">90°（中點）</text><text class="t" x="640" y="198">180°</text>
+        <text class="s" x="60" y="236">←　一個週期 20 毫秒（每秒 50 次）　→</text><text class="s" x="460" y="236">下一個週期</text>
+      </g>
+    </svg>
+  </div>
+  <div class="prose">
+    <p>圖中的脈波為了看得清楚畫得比實際寬。實際上 1500 微秒只佔 20 毫秒的 7.5%。</p>
+    <p>這個脈波是命令，不是電力。舵機轉動用的電由紅線另外供應，所以訊號線可以直接接 Arduino 的腳位，電源線卻不行，原因見「供電」一節。</p>
+    <p>在 Arduino 上不需要自己產生脈波，內建的 <code>Servo</code> 程式庫會處理。它提供兩種寫法：</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>寫法</th><th>參數</th><th>特點</th></tr></thead>
+    <tbody>
+      <tr><td class="m">servo.write(角度)</td><td>0–180 的整數</td><td>最簡單。程式庫用預設的對照（544–2400 µs）換算成脈波寬度，不一定符合你這顆舵機的實際範圍</td></tr>
+      <tr><td class="m">servo.writeMicroseconds(微秒)</td><td>脈波寬度</td><td>直接指定脈波寬度，解析度高約十倍，校正後可以得到準確的角度</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="bom">
+  <h2>材料清單</h2>
+  <div class="prose"><h3>必要材料</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>品項</th><th>規格</th><th>數量</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Arduino Uno R3</th><td>或相容板，附 USB 線</td><td class="n">1</td><td>控制器</td></tr>
+      <tr><th scope="row">MG996R 舵機</th><td>180° 版本，附擺臂與螺絲</td><td class="n">1</td><td>購買時確認不是 360° 連續旋轉版，兩者差別見<a href="#continuous">後面的說明</a></td></tr>
+      <tr><th scope="row">外接電源</th><td>5–6 V，至少 3 A</td><td class="n">1</td><td>三種選擇見下一節</td></tr>
+      <tr><th scope="row">電解電容</th><td>470–1000 µF，耐壓 10 V 以上</td><td class="n">1</td><td>並聯在舵機電源上，吸收啟動時的電流衝擊</td></tr>
+      <tr><th scope="row">麵包板</th><td>400 孔或 830 孔</td><td class="n">1</td><td>分配電源與接地</td></tr>
+      <tr><th scope="row">杜邦線</th><td>公對公 20 cm</td><td class="n">10</td><td>舵機的接頭是母座，要用公頭的線插進去</td></tr>
+    </tbody></table></div>
+  <div class="prose"><h3>特定程式才需要的材料</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>品項</th><th>規格</th><th>數量</th><th>用在</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">可變電阻（電位器）</th><td>10 kΩ，旋鈕式</td><td class="n">1</td><td>程式 3：用旋鈕控制角度</td></tr>
+      <tr><th scope="row">PCA9685 舵機控制板</th><td>16 通道，I²C 介面</td><td class="n">1</td><td>程式 6：同時控制多顆舵機</td></tr>
+      <tr><th scope="row">MG996R 舵機</th><td>同上</td><td class="n">1 以上</td><td>程式 6</td></tr>
+    </tbody></table></div>
+  <div class="prose"><h3>工具</h3>
+    <ul>
+      <li>小型十字螺絲起子：鎖擺臂的固定螺絲。</li>
+      <li>三用電表：確認電源電壓與極性。</li>
+      <li>量角器或印出來的角度盤：校正角度時用。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="power">
+  <h2>供電：不能接 Arduino 的 5V 腳位</h2>
+  <p class="key">MG996R 啟動的瞬間會抽超過 2 A。Arduino 的 5V 腳位由 USB 供電時最多約 0.5 A。兩者差了四倍以上，所以舵機一定要用獨立的電源。</p>
+  <div class="prose">
+    <p>如果硬把 MG996R 的紅線接到 Arduino 的 5V，會看到這些現象：舵機一動 Arduino 就重開機、舵機抖動不停、電腦跳出 USB 裝置異常的訊息。這不是程式的問題，是電壓被瞬間拉低了。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>電源選擇</th><th>電壓</th><th>優點</th><th>注意</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">5 V 3 A 變壓器</th><td class="n">5 V</td><td>最穩定，適合放在桌上的作品</td><td>要搭配 DC 母座轉接端子；不要用手機充電器，多數供不到 3 A 的瞬間電流</td></tr>
+      <tr><th scope="row">4 顆 3 號鎳氫充電電池</th><td class="n">4.8 V</td><td>可移動，電流供應能力好</td><td>要用鎳氫電池（每顆 1.2 V）。鹼性電池內阻大，電壓會掉</td></tr>
+      <tr><th scope="row">2 節 18650 ＋降壓模組</th><td class="n">7.4 V 降到 5–6 V</td><td>容量大，可以和馬達車共用電池</td><td>降壓模組（常稱 UBEC）要選 3 A 以上，輸出先用電表調好再接舵機</td></tr>
+    </tbody></table></div>
+  <div class="warn"><b>不要把 2 節 18650 直接接到舵機。</b>充飽時是 8.4 V，超過 MG996R 的上限 7.2 V，會燒毀控制板。</div>
+  <div class="prose">
+    <h3>共地</h3>
+    <p>外接電源的負極一定要和 Arduino 的 GND 接在一起。訊號線上的電壓是相對於 Arduino 的 GND 而言，舵機的 GND 如果沒有和它相連，就讀不到正確的訊號，會亂轉或沒反應。</p>
+    <h3>電容</h3>
+    <p>在舵機的電源正負極之間並聯一顆 470–1000 µF 的電解電容，越靠近舵機越好。舵機啟動的瞬間需要很大的電流，電容像一個小水庫，先把電補上，電源電壓就不會被拉下去。電解電容有極性，長腳接正、標有白色條紋的那一側接負，接反會爆裂。</p>
+  </div>
+</section>
+
+<section id="wiring">
+  <h2>接線</h2>
+  <div class="prose"><h3>線路圖</h3></div>
+  <div class="fig">
+    <svg viewBox="0 20 900 390" role="img" aria-label="接線圖：外接電源供電給 MG996R，Arduino 的 D9 接訊號線，三者共地">
+      <rect class="box" x="40" y="40" width="170" height="90"/>
+      <text class="t" x="125" y="72" text-anchor="middle">外接電源</text><text class="s" x="125" y="92" text-anchor="middle">5–6 V，至少 3 A</text>
+      <text class="p" x="202" y="74" text-anchor="end">＋</text><text class="p" x="90" y="122" text-anchor="middle">−</text>
+      <rect class="box" x="640" y="40" width="220" height="130"/>
+      <text class="t" x="790" y="100" text-anchor="middle">MG996R</text><text class="s" x="790" y="120" text-anchor="middle">舵機</text>
+      <text class="p" x="648" y="74">紅　電源</text><text class="p" x="648" y="109">棕　接地</text><text class="p" x="648" y="144">橘　訊號</text>
+      <rect class="box" x="40" y="300" width="340" height="90"/>
+      <text class="t" x="210" y="362" text-anchor="middle">Arduino Uno</text>
+      <text class="p" x="90" y="318" text-anchor="middle">GND</text><text class="p" x="200" y="318" text-anchor="middle">D9~</text>
+      <text class="s" x="290" y="318" text-anchor="middle">5V 腳位不接舵機</text>
+      <path class="w red" d="M210 70H640"/>
+      <path class="w blk" d="M90 130V300"/><path class="w blk" d="M90 200H600V105H640"/><circle class="dot" cx="90" cy="200" r="4.5"/>
+      <path class="w sig" d="M200 300V240H620V140H640"/>
+      <!-- 電容 -->
+      <path class="w blk" d="M560 70V82"/><path class="w blk" d="M548 82H572"/><path class="w blk" d="M548 90H572"/><path class="w blk" d="M560 90V200"/>
+      <circle class="dot" cx="560" cy="70" r="4.5"/><circle class="dot" cx="560" cy="200" r="4.5"/>
+      <text class="s" x="552" y="86" text-anchor="end">＋</text><text class="s" x="472" y="120">電解電容</text><text class="s" x="472" y="136">470–1000 µF</text>
+      <text class="s" x="230" y="62">電源正極 → 舵機紅線</text><text class="s" x="230" y="192">共地：電源負極、Arduino GND、舵機棕線</text><text class="s" x="230" y="258">D9 → 舵機橘線</text>
+      <text class="s" x="440" y="318">程式 3 另接電位器：</text><text class="s" x="440" y="335">兩側的腳 → Arduino 5V 與 GND</text><text class="s" x="440" y="352">中間的腳 → A0</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--north)"></i>舵機電源（來自外接電源）</span>
+      <span><i style="background:var(--ink)"></i>接地（三者共地）</span>
+      <span><i style="background:var(--copper)"></i>訊號</span>
+    </div>
+  </div>
+
+  <div class="prose"><h3>實物配置圖</h3><p>上面的線路圖只表示「誰接到誰」。實際接線時零件的樣子與擺放大致如下，中間用麵包板的兩條電源軌來分配電源與接地。</p></div>
+  <div class="fig real">
+    <svg viewBox="0 0 900 510" role="img" aria-label="實物配置圖：電池盒、麵包板電源軌、電解電容、MG996R 舵機與 Arduino Uno 的實際接線樣子">
+      <!-- 電池盒 -->
+      <g transform="translate(40,34)">
+        <rect width="212" height="116" rx="8" fill="#222428"/>
+        <rect x="10" y="14" width="43" height="88" rx="8" fill="#3e8f5a"/><rect x="24" y="8" width="15" height="8" rx="2" fill="#c9ccd1"/><text class="w" x="31" y="62" text-anchor="middle">1.2V</text><rect x="59" y="14" width="43" height="88" rx="8" fill="#3e8f5a"/><rect x="73" y="98" width="15" height="8" rx="2" fill="#c9ccd1"/><text class="w" x="80" y="62" text-anchor="middle">1.2V</text><rect x="108" y="14" width="43" height="88" rx="8" fill="#3e8f5a"/><rect x="122" y="8" width="15" height="8" rx="2" fill="#c9ccd1"/><text class="w" x="129" y="62" text-anchor="middle">1.2V</text><rect x="157" y="14" width="43" height="88" rx="8" fill="#3e8f5a"/><rect x="171" y="98" width="15" height="8" rx="2" fill="#c9ccd1"/><text class="w" x="178" y="62" text-anchor="middle">1.2V</text>
+      </g>
+      <text x="146" y="172" text-anchor="middle">外接電源：4 顆 3 號鎳氫電池（4.8 V）</text>
+      <text class="s" x="146" y="189" text-anchor="middle">也可換成 5 V 3 A 變壓器</text>
+      <!-- 麵包板電源軌 -->
+      <rect x="300" y="160" width="300" height="76" rx="4" fill="#fbfbf8" stroke="#c4c4bd"/>
+      <line x1="312" y1="172" x2="590" y2="172" stroke="#c5352d" stroke-width="2"/><line x1="312" y1="224" x2="590" y2="224" stroke="#235fb4" stroke-width="2"/>
+      <line x1="312" y1="188" x2="592" y2="188" stroke="#55595e" stroke-width="5" stroke-dasharray="5 10"/><line x1="312" y1="208" x2="592" y2="208" stroke="#55595e" stroke-width="5" stroke-dasharray="5 10"/>
+      <text x="290" y="192" text-anchor="end" style="fill:#c5352d;font-weight:700">＋</text><text x="290" y="212" text-anchor="end" style="fill:#235fb4;font-weight:700">−</text>
+      <text class="s" x="600" y="152" text-anchor="end">麵包板電源軌</text><text class="s" x="400" y="256">同一橫排的孔內部相通</text>
+      <!-- 電解電容 -->
+      <line class="lead" x1="449.5" y1="140" x2="449.5" y2="188" stroke="#9aa0a6"/><line class="lead" x1="464.5" y1="140" x2="464.5" y2="208" stroke="#9aa0a6"/>
+      <rect x="436" y="74" width="42" height="68" rx="7" fill="#23324a"/><rect x="466" y="74" width="12" height="68" rx="4" fill="#c8ccd2"/>
+      <text x="472" y="100" text-anchor="middle" style="fill:#23324a;font-weight:700;font-size:11px">−</text><text x="472" y="124" text-anchor="middle" style="fill:#23324a;font-weight:700;font-size:11px">−</text>
+      <text x="426" y="92" text-anchor="end">電解電容</text><text class="s" x="426" y="109" text-anchor="end">有白條紋的一側</text><text class="s" x="426" y="124" text-anchor="end">接負極軌</text>
+      <!-- 舵機 -->
+      <g transform="translate(660,84)">
+        <rect x="-10" y="-28" width="124" height="13" rx="6.5" fill="#f4f4f4" stroke="#b9bdc2"/><circle cx="52" cy="-21.5" r="6" fill="#d9dce0" stroke="#9aa0a6"/>
+        <rect x="40" y="-15" width="24" height="15" fill="#c9a227"/>
+        <rect x="-24" y="36" width="228" height="14" rx="3" fill="#2a2a2d"/><circle cx="-12" cy="43" r="3.5" fill="#eef0f2"/><circle cx="192" cy="43" r="3.5" fill="#eef0f2"/>
+        <rect width="180" height="160" rx="6" fill="#18181a"/><line x1="0" y1="30" x2="180" y2="30" stroke="#333" stroke-width="1.5"/>
+        <rect x="22" y="70" width="136" height="58" rx="4" fill="#2e2e33"/><text class="wb" x="90" y="97" text-anchor="middle">MG996R</text><text class="w" x="90" y="114" text-anchor="middle">METAL GEAR · 180°</text>
+      </g>
+      <text x="750" y="42" text-anchor="middle">擺臂（校正後再裝）</text><text class="s" x="750" y="266" text-anchor="middle">MG996R 舵機</text>
+      <!-- 舵機原廠線到接頭 -->
+      <path class="lead" d="M660 226 C 630 226, 620 322, 592 322" stroke="#e08a2c"/><path class="lead" d="M660 232 C 628 232, 622 330, 592 330" stroke="#c5352d"/><path class="lead" d="M660 238 C 626 238, 624 338, 592 338" stroke="#6b4423"/>
+      <rect x="562" y="313" width="30" height="34" rx="3" fill="#1b1b1d"/>
+      <text class="s" x="604" y="360">舵機接頭（母座）</text><text class="s" x="604" y="375">用公頭杜邦線插入</text>
+      <!-- 杜邦線 -->
+      <path class="jw" d="M252 76 C 300 76, 329.5 130, 329.5 188" stroke="#c5352d"/>
+      <path class="jw" d="M252 112 C 290 112, 300 208, 329.5 208" stroke="#1b1b1d"/>
+      <path class="jw" d="M562 330 C 520 330, 539.5 250, 539.5 188" stroke="#c5352d"/>
+      <path class="jw" d="M562 338 C 500 350, 569.5 270, 569.5 208" stroke="#6b4423"/>
+      <path class="jw" d="M562 322 C 470 322, 232 230, 232 295" stroke="#e08a2c"/>
+      <path class="jw" d="M172 295 C 172 230, 374.5 270, 374.5 208" stroke="#1b1b1d"/>
+      <path class="jw" d="M26 333 C 10 333, 6 333, 0 333" stroke="#8a8f96" style="stroke-width:9"/>
+      <g transform="translate(40,280)">
+  <rect width="320" height="210" rx="10" fill="#1d7a9c"/>
+  <rect x="-14" y="32" width="58" height="42" rx="3" fill="#c9ccd1" stroke="#8a8f96"/>
+  <rect x="-6" y="142" width="52" height="46" rx="3" fill="#1b1b1d"/>
+  <rect x="150" y="118" width="134" height="30" rx="3" fill="#1b1b1d"/><text class="w" x="217" y="137" text-anchor="middle">ATmega328P</text>
+  <rect x="70" y="60" width="26" height="26" rx="2" fill="#c9ccd1"/><circle cx="60" cy="110" r="7" fill="#b03a2e"/>
+  <rect x="90" y="8" width="120" height="14" fill="#111"/><rect x="222" y="8" width="96" height="14" fill="#111"/>
+  <rect x="110" y="188" width="96" height="14" fill="#111"/><rect x="222" y="188" width="72" height="14" fill="#111"/>
+  <line x1="94" y1="15" x2="210" y2="15" stroke="#8e969e" stroke-width="4" stroke-dasharray="4 8"/><line x1="226" y1="15" x2="318" y2="15" stroke="#8e969e" stroke-width="4" stroke-dasharray="4 8"/>
+  <line x1="114" y1="195" x2="206" y2="195" stroke="#8e969e" stroke-width="4" stroke-dasharray="4 8"/><line x1="226" y1="195" x2="294" y2="195" stroke="#8e969e" stroke-width="4" stroke-dasharray="4 8"/>
+  <text class="wb" x="118" y="92">UNO</text><text class="w" x="118" y="106">ARDUINO</text>
+  
+  <text class="w" x="82" y="33" text-anchor="middle" font-weight="700">GND</text><text class="w" x="142" y="33" text-anchor="middle" font-weight="700">~9</text><text class="w" x="118" y="183" text-anchor="middle" font-weight="700">5V</text><text class="w" x="228" y="183" text-anchor="middle" font-weight="700">A0</text>
+</g>
+      <text class="s" x="6" y="276">USB 接電腦 ↓</text>
+      <text x="392" y="330">橘線 → D9（訊號）</text>
+      <text x="40" y="246" class="s">GND → 負極軌（共地）</text>
+      <text x="380" y="420">紅線接正極軌、棕線接負極軌。</text><text x="380" y="440">Arduino 的 5V 腳位不接舵機。</text>
+      <text class="s" x="380" y="462">程式 3 的電位器：兩側接 5V 與 GND，中間接 A0。</text>
+    </svg>
+    <p class="cap">示意圖，比例與零件外觀僅供辨識。相容品的外殼標示與顏色可能不同，接線以引線顏色為準：棕色接地、紅色電源、橘色訊號。</p>
+  </div>
+  <div class="prose"><h3>基本接線：4 條線加一顆電容</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>從</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>舵機紅線</td><td>外接電源 ＋</td><td>不是 Arduino 的 5V</td></tr>
+      <tr><td>舵機棕線</td><td>外接電源 −</td><td></td></tr>
+      <tr><td>外接電源 −</td><td class="m">Arduino GND</td><td>共地，不可省略</td></tr>
+      <tr><td>舵機橘線</td><td class="m">Arduino D9</td><td>訊號。任何數位腳位都可以，這裡統一用 D9</td></tr>
+      <tr><td>電解電容</td><td>電源 ＋ 與 − 之間</td><td>長腳接 ＋，靠近舵機</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>Arduino 本身仍由 USB 供電。舵機的電和 Arduino 的電是分開的兩組，只有接地相連。</p>
+    <h3>程式 3 的電位器：3 條線</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>電位器</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>一側的腳</td><td class="m">Arduino 5V</td><td>電位器只耗極小的電流，可以用 Arduino 的 5V</td></tr>
+      <tr><td>中間的腳</td><td class="m">Arduino A0</td><td>輸出 0–5 V，隨旋鈕位置改變</td></tr>
+      <tr><td>另一側的腳</td><td class="m">Arduino GND</td><td>兩側對調只會讓旋轉方向相反</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <h3>通電前的檢查</h3>
+    <ol>
+      <li>用電表量外接電源，確認是 4.8–6 V，並確認正負極。</li>
+      <li>確認舵機紅線接的是外接電源，不是 Arduino。</li>
+      <li>確認外接電源的負極有接到 Arduino 的 GND。</li>
+      <li>確認電解電容的極性沒有接反。</li>
+      <li>先不要裝上擺臂，也不要接上任何機構。等程式 2 校正完，知道它的活動範圍之後再裝。</li>
+    </ol>
+  </div>
+</section>
+
+<section id="controller">
+  <h2>控制器：直接用 Arduino，還是加控制板</h2>
+  <div class="prose">
+    <p>「控制器」在這裡有兩層意思。舵機內部本來就有一塊控制板，負責閉迴路定位，那一塊你碰不到。這裡談的是外面負責「產生脈波訊號」的部分。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Arduino 直接輸出</th><th>PCA9685 控制板</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">怎麼產生脈波</th><td><code>Servo</code> 程式庫，用 Arduino 的計時器</td><td>板上的晶片自己產生，Arduino 只透過 I²C 告訴它數值</td></tr>
+      <tr><th scope="row">可接幾顆</th><td>Uno 最多 12 顆，實務上 2–4 顆</td><td>一片 16 顆，可串接多片</td></tr>
+      <tr><th scope="row">佔用腳位</th><td>每顆一支</td><td>固定兩支（A4、A5），不管接幾顆</td></tr>
+      <tr><th scope="row">供電</th><td>要自己用麵包板分配電源</td><td>板上有電源端子，直接分配到 16 組排針</td></tr>
+      <tr><th scope="row">副作用</th><td>使用 <code>Servo</code> 時，D9、D10 不能再用 <code>analogWrite()</code></td><td>沒有，脈波很穩定，不受程式其他部分影響</td></tr>
+      <tr><th scope="row">適合</th><td>1–3 顆舵機的小作品</td><td>機械手臂、多足機器人等多顆舵機的作品</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>程式 1 到 5 用 Arduino 直接輸出。程式 6 示範 PCA9685。</p>
+    <h3 id="direct">不接控制板，直接用 Arduino 驅動</h3>
+  </div>
+  <p class="key">可以。舵機內部已經有自己的控制板與馬達驅動電路，Arduino 只要從腳位送出脈波就能控制它，PCA9685 不是必要的。唯一不能省的是外接電源。</p>
+  <div class="prose">
+    <p>初學時常把「控制器」想成一定要買一塊板子。其實控制一顆舵機要做三件事，分別由不同的東西負責：</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>要做的事</th><th>由誰負責</th><th>直接驅動時</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">送出命令（脈波）</th><td>Arduino 的 <code>Servo</code> 程式庫，或 PCA9685</td><td>Arduino 的數位腳位，例如 D9</td></tr>
+      <tr><th scope="row">比較角度、驅動馬達</th><td>舵機內部的控制板</td><td>不用管，舵機自己會做</td></tr>
+      <tr><th scope="row">供應轉動的電力</th><td>電源</td><td>5–6 V 外接電源，不能用 Arduino 的 5V 腳位</td></tr>
+    </tbody></table></div>
+  <div class="warn"><b>舵機不要接 L298N 這類馬達驅動板。</b>L298N 是給直流馬達、TT 馬達用的 H 橋，它的輸出端送的是馬達電力，不是脈波。把舵機的三條線接到 L298N 的 OUT 端，舵機收不到正確的電源和訊號，不會動，還可能損壞。</div>
+  <div class="prose">
+    <h3>一顆舵機</h3>
+    <p>就是前面<a href="#wiring">「接線」</a>一節的接法：橘線接 D9，紅、棕線接外接電源，外接電源的負極接 Arduino GND。程式 1 到 5 都用這個接法。</p>
+    <h3>兩到三顆舵機</h3>
+    <p>每多一顆舵機，只要多一條訊號線接到另一支腳位。紅線和棕線全部並聯到同一組外接電源，也就是麵包板的電源軌上。電源要依顆數加大。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 20 900 340" role="img" aria-label="兩顆舵機直接接 Arduino：外接電源同時供電給兩顆 MG996R，D9 接舵機 1 的訊號線，D10 接舵機 2 的訊號線，電源負極、Arduino GND 與兩顆舵機的棕線共地">
+      <rect class="box" x="40" y="30" width="170" height="90"/>
+      <text class="t" x="125" y="64" text-anchor="middle">外接電源</text><text class="s" x="125" y="84" text-anchor="middle">5–6 V，2 顆至少 5 A</text>
+      <text class="p" x="202" y="64" text-anchor="end">＋</text><text class="p" x="90" y="112" text-anchor="middle">−</text>
+      <rect class="box" x="640" y="30" width="220" height="100"/>
+      <text class="t" x="800" y="78" text-anchor="middle">舵機 1</text><text class="s" x="800" y="98" text-anchor="middle">MG996R</text>
+      <text class="p" x="648" y="64">紅</text><text class="p" x="648" y="89">棕</text><text class="p" x="648" y="114">橘</text>
+      <rect class="box" x="640" y="180" width="220" height="100"/>
+      <text class="t" x="800" y="228" text-anchor="middle">舵機 2</text><text class="s" x="800" y="248" text-anchor="middle">MG996R</text>
+      <text class="p" x="648" y="214">紅</text><text class="p" x="648" y="239">棕</text><text class="p" x="648" y="264">橘</text>
+      <rect class="box" x="40" y="250" width="300" height="90"/>
+      <text class="t" x="190" y="310" text-anchor="middle">Arduino Uno</text>
+      <text class="p" x="90" y="268" text-anchor="middle">GND</text><text class="p" x="200" y="268" text-anchor="middle">D9~</text><text class="p" x="262" y="268" text-anchor="middle">D10~</text>
+      <text class="s" x="190" y="330" text-anchor="middle">5V 腳位不接舵機</text>
+      <!-- 電源正極 -->
+      <path class="w red" d="M210 60H640"/><path class="w red" d="M560 60V210H640"/><circle class="dot" cx="560" cy="60" r="4.5"/>
+      <!-- 接地 -->
+      <path class="w blk" d="M90 120V250"/><path class="w blk" d="M90 180H600"/><path class="w blk" d="M600 85V235"/>
+      <path class="w blk" d="M600 85H640"/><path class="w blk" d="M600 235H640"/>
+      <circle class="dot" cx="90" cy="180" r="4.5"/><circle class="dot" cx="600" cy="180" r="4.5"/>
+      <!-- 訊號 -->
+      <path class="w sig" d="M200 250V110H640"/>
+      <path class="w sig" d="M262 250V245H620V260H640"/>
+      <!-- 電容 -->
+      <path class="w blk" d="M560 140H576"/><path class="w blk" d="M576 128V152"/><path class="w blk" d="M584 128V152"/><path class="w blk" d="M584 140H600"/>
+      <circle class="dot" cx="560" cy="140" r="4.5"/><circle class="dot" cx="600" cy="140" r="4.5"/>
+      <text class="s" x="570" y="124" text-anchor="middle">＋</text><text class="s" x="548" y="138" text-anchor="end">電解電容</text><text class="s" x="548" y="154" text-anchor="end">470–1000 µF</text>
+      <text class="s" x="230" y="52">電源正極 → 兩顆舵機的紅線</text>
+      <text class="s" x="230" y="102">D9 → 舵機 1 橘線</text>
+      <text class="s" x="230" y="172">共地：電源負極、Arduino GND、舵機棕線</text>
+      <text class="s" x="290" y="237">D10 → 舵機 2 橘線</text>
+      <text class="s" x="380" y="300">第三顆：橘線接 D8，紅、棕線</text><text class="s" x="380" y="317">一樣接到電源的 ＋ 與 −</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--north)"></i>舵機電源（來自外接電源）</span>
+      <span><i style="background:var(--ink)"></i>接地（全部共地）</span>
+      <span><i style="background:var(--copper)"></i>訊號（每顆一條）</span>
+    </div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>從</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>每顆舵機的紅線</td><td>外接電源 ＋（電源軌）</td><td>全部並聯，不經過 Arduino</td></tr>
+      <tr><td>每顆舵機的棕線</td><td>外接電源 −（電源軌）</td><td></td></tr>
+      <tr><td>外接電源 −</td><td class="m">Arduino GND</td><td>共地，只要接一條</td></tr>
+      <tr><td>舵機 1 橘線</td><td class="m">Arduino D9</td><td>訊號</td></tr>
+      <tr><td>舵機 2 橘線</td><td class="m">Arduino D10</td><td>訊號</td></tr>
+      <tr><td>舵機 3 橘線</td><td class="m">Arduino D8</td><td>需要第三顆時。不用 D11，把它留給 PWM</td></tr>
+      <tr><td>電解電容</td><td>電源 ＋ 與 − 之間</td><td>長腳接 ＋。舵機多時可以每顆旁邊各放一顆</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>電源大小依顆數估算：保守抓每顆 MG996R 1 A，再加上同時啟動的衝擊。1 顆用 3 A，2 顆用 5 A，3 顆用 5 A 以上，並避免讓所有舵機在同一瞬間啟動。</p>
+    <p>訊號腳位可以用任何數位腳位。不過 Uno 只要用了 <code>Servo</code> 程式庫，不論接在哪一支腳，D9 和 D10 的 <code>analogWrite()</code> 都會失效。所以舵機訊號乾脆就接 D9、D10，把其他 PWM 腳位（D3、D5、D6、D11）留給 L298N 的 ENA、ENB。</p>
+    <p>兩顆舵機的程式，只是把程式 1 多複製一份 <code>Servo</code> 物件：</p>
+  </div>
+<pre class="code">// 兩顆舵機直接接 Arduino
+#include &lt;Servo.h&gt;
+
+Servo servo1;   // 訊號接 D9
+Servo servo2;   // 訊號接 D10
+
+void setup() {
+  servo1.attach(9);
+  servo2.attach(10);
+  servo1.write(90);
+  delay(300);          // 錯開啟動，避免兩顆同時抽大電流
+  servo2.write(90);
+  delay(1000);
+}
+
+void loop() {
+  servo1.write(45);   servo2.write(135);  delay(1500);
+  servo1.write(135);  servo2.write(45);   delay(1500);
+}</pre>
+  <div class="prose">
+    <h3>什麼情況可以連電源都直接用 Arduino</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>情況</th><th>能不能接 Arduino 的 5V 腳位</th><th>原因</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1 顆 SG90，不加負載的測試</th><td>勉強可以</td><td>SG90 運轉約 0.1–0.3 A，堵轉約 0.7 A。仍建議加一顆電容，抖動或重開機就改用外接電源</td></tr>
+      <tr><th scope="row">1 顆 MG996R</th><td>不行</td><td>啟動瞬間超過 2 A，連空轉都可能讓 Arduino 重開機</td></tr>
+      <tr><th scope="row">2 顆以上任何舵機</th><td>不行</td><td>電流相加，超過 USB 能供應的約 0.5 A</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <h3>什麼時候該改用 PCA9685</h3>
+    <ul>
+      <li>舵機超過 3–4 顆，Arduino 的腳位或計時器不夠用。</li>
+      <li>D9、D10 要留給 <code>analogWrite()</code> 控制其他馬達。</li>
+      <li>程式裡有大量序列通訊或中斷，舵機出現不規則的小抖動。</li>
+      <li>想讓電源分配更整齊：PCA9685 的綠色端子一次供電給所有排針。</li>
+    </ul>
+    <h3>PCA9685 的接線</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>PCA9685</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="m">VCC</td><td class="m">Arduino 5V</td><td>供電給板上的晶片，電流很小</td></tr>
+      <tr><td class="m">GND</td><td class="m">Arduino GND</td><td></td></tr>
+      <tr><td class="m">SDA</td><td class="m">Arduino A4</td><td>I²C 資料線</td></tr>
+      <tr><td class="m">SCL</td><td class="m">Arduino A5</td><td>I²C 時脈線</td></tr>
+      <tr><td>綠色端子 V+</td><td>外接電源 ＋</td><td>供電給所有舵機，5–6 V</td></tr>
+      <tr><td>綠色端子 GND</td><td>外接電源 −</td><td>板上的 GND 已經相通，共地自動完成</td></tr>
+      <tr><td>0 號到 15 號排針</td><td>舵機的三線接頭</td><td>棕線對齊板子邊緣標示 GND 的那一排</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>板上有兩個電源，容易混淆。<code>VCC</code> 是給晶片的，接 Arduino 的 5V。<code>V+</code> 是給舵機的，接外接電源。兩者不要接在一起。</p>
+    <p>多顆 MG996R 同時動作時電流相加。保守估計每顆 1 A，四顆就準備 5 A 的電源。</p>
+  </div>
+</section>
+
+<section id="code">
+  <h2>程式</h2>
+  <div class="prose">
+    <p>六支程式由簡單到複雜。程式 1 到 5 只需要 Arduino 內建的 <code>Servo</code> 程式庫。這些程式還沒有在實體電路上測試過，脈波範圍要依你這顆舵機校正。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>程式</th><th>目標</th><th>重點</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">程式 1</th><td>轉到指定角度</td><td><code>attach()</code> 與 <code>write()</code></td></tr>
+      <tr><th scope="row">程式 2</th><td>找出這顆舵機的實際範圍</td><td><code>writeMicroseconds()</code>、校正</td></tr>
+      <tr><th scope="row">程式 3</th><td>用校正後的數值精確定位；用旋鈕控制角度</td><td>自己寫角度換算、類比輸入</td></tr>
+      <tr><th scope="row">程式 4</th><td>控制轉動速度</td><td>分段送出命令、不用 <code>delay()</code></td></tr>
+      <tr><th scope="row">程式 5</th><td>平滑運動：慢慢起步、慢慢停下</td><td>指定移動時間、緩動曲線</td></tr>
+      <tr><th scope="row">程式 6</th><td>用 PCA9685 同時控制多顆</td><td>I²C、控制板</td></tr>
+    </tbody></table></div>
+
+  <div class="prose">
+    <h3>程式 1：轉到指定角度</h3>
+    <p><code>attach(9)</code> 告訴程式庫訊號線接在 D9，從這一刻起 D9 就持續送出脈波。<code>write(90)</code> 設定目標角度，舵機會以最快速度轉過去。</p>
+    <p><code>write()</code> 之後的 <code>delay()</code> 是在等舵機轉到位。程式並不知道舵機實際到了沒有，只能等一段足夠的時間。</p>
+  </div>
+<pre class="code">// 程式 1：轉到指定角度
+#include &lt;Servo.h&gt;
+
+const int SERVO_PIN = 9;
+Servo servo;
+
+void setup() {
+  servo.attach(SERVO_PIN);   // 開始在 D9 送出脈波
+  servo.write(90);           // 先到中點
+  delay(1000);
+}
+
+void loop() {
+  servo.write(0);    delay(1500);
+  servo.write(90);   delay(1500);
+  servo.write(180);  delay(1500);
+  servo.write(90);   delay(1500);
+}</pre>
+  <div class="prose">
+    <p>執行後留意兩件事。第一，轉到 0 或 180 時如果舵機持續發出嗡嗡聲、外殼發熱，表示它被內部的擋塊擋住了還在用力，請馬上斷電，改用程式 2 找出安全的範圍。第二，你會發現實際轉的角度可能不是 180°，這是正常的，每顆舵機都不一樣。</p>
+
+    <h3>程式 2：找出這顆舵機的實際範圍</h3>
+    <p>打開序列埠監控視窗（鮑率 9600，行尾設定選「換行」），輸入一個數字按 Enter，舵機就會轉到那個脈波寬度的位置。</p>
+    <ol>
+      <li>先輸入 1500，這是中點。在這個位置裝上擺臂，讓它指向你想當成 90° 的方向。</li>
+      <li>每次減 100，輸入 1400、1300……直到擺臂剛好轉到你要的 0° 位置。如果還沒到 0° 就不再移動並開始發出嗡嗡聲，馬上加回 50，那就是下限。記下來當作 <code>MIN_US</code>。</li>
+      <li>從 1500 往上，用同樣的方法找出 180° 或上限，記下來當作 <code>MAX_US</code>。</li>
+      <li>用量角器量出 <code>MIN_US</code> 到 <code>MAX_US</code> 之間實際轉了幾度，記下來當作 <code>RANGE_DEG</code>。</li>
+    </ol>
+  </div>
+<pre class="code">// 程式 2：校正。在序列埠監控視窗輸入脈波寬度（微秒）
+#include &lt;Servo.h&gt;
+
+const int SERVO_PIN = 9;
+Servo servo;
+
+void setup() {
+  Serial.begin(9600);
+  servo.attach(SERVO_PIN);
+  servo.writeMicroseconds(1500);
+  Serial.println("輸入 500 到 2500 之間的數字，從 1500 開始慢慢往兩邊試");
+}
+
+void loop() {
+  if (Serial.available() &gt; 0) {
+    int us = Serial.parseInt();
+    if (us &gt;= 500 &amp;&amp; us &lt;= 2500) {      // 超出這個範圍的輸入一律忽略
+      servo.writeMicroseconds(us);
+      Serial.print("脈波寬度 = ");
+      Serial.print(us);
+      Serial.println(" 微秒");
+    }
+  }
+}</pre>
+
+  <div class="prose">
+    <h3>程式 3：精確定位，並用旋鈕控制角度</h3>
+    <p>把程式 2 量到的三個數字填進去。<code>writeAngle()</code> 是自己寫的換算函式，它依照這顆舵機的實際範圍，把角度換成脈波寬度。之後所有程式都用它，角度才會準。</p>
+    <p>電位器的讀值會有小幅跳動，直接拿來用舵機會抖。程式裡用「新值佔兩成、舊值佔八成」的方式平均，稱為<b class="term">低通濾波</b>，讓讀值變得平穩。</p>
+  </div>
+<pre class="code">// 程式 3：用校正值定位；旋鈕控制角度
+#include &lt;Servo.h&gt;
+
+const int SERVO_PIN = 9;
+const int POT_PIN = A0;
+
+// 填入程式 2 量到的數值
+const int   MIN_US = 600;        // 最小角度的脈波寬度
+const int   MAX_US = 2400;       // 最大角度的脈波寬度
+const float RANGE_DEG = 180.0;   // 這兩個脈波寬度之間實際轉了幾度
+
+Servo servo;
+float smooth = 512;              // 濾波後的旋鈕讀值
+
+// 角度 → 脈波寬度
+void writeAngle(float deg) {
+  deg = constrain(deg, 0, RANGE_DEG);
+  int us = MIN_US + (int)((MAX_US - MIN_US) * (deg / RANGE_DEG));
+  servo.writeMicroseconds(us);
+}
+
+void setup() {
+  servo.attach(SERVO_PIN, MIN_US, MAX_US);
+  writeAngle(RANGE_DEG / 2);
+  delay(500);
+}
+
+void loop() {
+  int raw = analogRead(POT_PIN);              // 0 ~ 1023
+  smooth = smooth * 0.8 + raw * 0.2;          // 低通濾波，去掉小幅跳動
+  writeAngle(smooth / 1023.0 * RANGE_DEG);
+  delay(20);                                  // 舵機每 20 毫秒才接受一次新命令
+}</pre>
+
+  <div class="prose">
+    <h3>程式 4：控制轉動速度</h3>
+    <p>舵機沒有「速度」這個命令。給它一個新角度，它就用最快的速度衝過去。想要慢慢轉，要由程式把一次大的移動拆成許多小步：每 20 毫秒只把命令角度往目標推進一點點。舵機每次只需要走很小的距離，看起來就是等速轉動。</p>
+    <p>每一步的大小決定了速度。要每秒轉 60°，每 20 毫秒就前進 60 × 0.02 = 1.2°。</p>
+    <p>程式用 <code>millis()</code> 計時而不用 <code>delay()</code>，所以移動的過程中 <code>loop()</code> 仍然不停地執行，可以同時做別的事。</p>
+  </div>
+<pre class="code">// 程式 4：速度控制。moveTo(角度, 每秒幾度)
+#include &lt;Servo.h&gt;
+
+const int SERVO_PIN = 9;
+const int   MIN_US = 600;
+const int   MAX_US = 2400;
+const float RANGE_DEG = 180.0;
+const unsigned long UPDATE_MS = 20;   // 每 20 毫秒更新一次命令
+
+Servo servo;
+float currentDeg = 90;    // 目前送出的命令角度
+float targetDeg  = 90;    // 最終要到的角度
+float speedDps   = 60;    // 速度：每秒幾度
+unsigned long lastUpdate = 0;
+
+void writeAngle(float deg) {
+  deg = constrain(deg, 0, RANGE_DEG);
+  int us = MIN_US + (int)((MAX_US - MIN_US) * (deg / RANGE_DEG));
+  servo.writeMicroseconds(us);
+}
+
+// 設定新的目標與速度，呼叫後立刻返回
+void moveTo(float deg, float dps) {
+  targetDeg = constrain(deg, 0, RANGE_DEG);
+  speedDps = dps;
+}
+
+bool arrived() {
+  return currentDeg == targetDeg;
+}
+
+// 每圈 loop 都要呼叫。時間到了就把命令往目標推進一步
+void updateServo() {
+  if (millis() - lastUpdate &lt; UPDATE_MS) return;
+  lastUpdate += UPDATE_MS;
+  float step = speedDps * (UPDATE_MS / 1000.0);   // 這一步最多走幾度
+  float diff = targetDeg - currentDeg;
+  if (fabs(diff) &lt;= step) currentDeg = targetDeg;
+  else currentDeg += (diff &gt; 0 ? step : -step);
+  writeAngle(currentDeg);
+}
+
+int stage = 0;
+bool wasMoving = false;
+unsigned long pauseUntil = 0;
+
+void setup() {
+  servo.attach(SERVO_PIN, MIN_US, MAX_US);
+  writeAngle(currentDeg);
+  delay(500);
+  lastUpdate = millis();
+}
+
+void loop() {
+  updateServo();
+
+  if (!arrived()) {
+    wasMoving = true;
+  } else if (wasMoving) {              // 剛剛到位：停一秒
+    wasMoving = false;
+    pauseUntil = millis() + 1000;
+  } else if (millis() &gt;= pauseUntil) { // 停夠了：換下一個動作
+    stage = (stage + 1) % 4;
+    if (stage == 0) moveTo(0,   30);   // 慢：每秒 30°
+    if (stage == 1) moveTo(180, 30);
+    if (stage == 2) moveTo(0,   120);  // 快：每秒 120°
+    if (stage == 3) moveTo(90,  60);
+  }
+}</pre>
+  <div class="prose">
+    <p>速度有上限。MG996R 本身最快約每秒 350–430°，你要求的速度如果超過這個數字，或負載太重讓它跟不上，實際就會落後於命令。這時程式以為到位了，舵機其實還在路上。</p>
+
+    <h3>程式 5：平滑運動</h3>
+    <p>程式 4 是等速移動，起步和停止的瞬間速度是突然改變的，手臂會抖一下。更自然的動作是慢慢加速、中間最快、接近終點時慢慢減速。</p>
+    <p>做法是改成指定「花多少時間走完」，再用一條<b class="term">緩動曲線</b>決定每個時刻應該走到全程的百分之幾。這裡用的公式是 <code>s = t × t × (3 − 2t)</code>，其中 t 是經過的時間比例（0 到 1），s 是位置比例。它在頭尾變化得慢、中間變化得快。</p>
+  </div>
+<pre class="code">// 程式 5：平滑運動。startMove(角度, 花幾毫秒)
+#include &lt;Servo.h&gt;
+
+const int SERVO_PIN = 9;
+const int   MIN_US = 600;
+const int   MAX_US = 2400;
+const float RANGE_DEG = 180.0;
+const unsigned long UPDATE_MS = 20;
+
+Servo servo;
+float currentDeg = 90;
+float startDeg = 90, goalDeg = 90;
+unsigned long startMs = 0, durationMs = 1;
+bool moving = false;
+unsigned long lastUpdate = 0;
+
+void writeAngle(float deg) {
+  deg = constrain(deg, 0, RANGE_DEG);
+  int us = MIN_US + (int)((MAX_US - MIN_US) * (deg / RANGE_DEG));
+  servo.writeMicroseconds(us);
+}
+
+// 從目前位置出發，在 ms 毫秒內到達 deg
+void startMove(float deg, unsigned long ms) {
+  startDeg = currentDeg;
+  goalDeg = constrain(deg, 0, RANGE_DEG);
+  startMs = millis();
+  durationMs = max(ms, 1UL);
+  moving = true;
+}
+
+void updateMove() {
+  if (!moving) return;
+  if (millis() - lastUpdate &lt; UPDATE_MS) return;
+  lastUpdate = millis();
+
+  float t = (millis() - startMs) / (float)durationMs;   // 時間比例 0 ~ 1
+  if (t &gt;= 1.0) { t = 1.0; moving = false; }
+  float s = t * t * (3.0 - 2.0 * t);                    // 緩動曲線：頭尾慢、中間快
+  currentDeg = startDeg + (goalDeg - startDeg) * s;
+  writeAngle(currentDeg);
+}
+
+int stage = 0;
+unsigned long pauseUntil = 0;
+bool wasMoving = false;
+
+void setup() {
+  servo.attach(SERVO_PIN, MIN_US, MAX_US);
+  writeAngle(currentDeg);
+  delay(500);
+}
+
+void loop() {
+  updateMove();
+
+  if (moving) {
+    wasMoving = true;
+  } else if (wasMoving) {
+    wasMoving = false;
+    pauseUntil = millis() + 800;
+  } else if (millis() &gt;= pauseUntil) {
+    stage = (stage + 1) % 3;
+    if (stage == 0) startMove(20,  2000);   // 2 秒內平滑地轉到 20°
+    if (stage == 1) startMove(160, 2000);
+    if (stage == 2) startMove(90,  1000);
+  }
+}</pre>
+  <div class="prose">
+    <p>把 <code>float s = ...</code> 那一行改成 <code>float s = t;</code> 就變回等速移動，可以兩種都試，比較擺臂在起步和停止時的差別。</p>
+
+    <h3>程式 6：用 PCA9685 控制多顆舵機</h3>
+    <p>需要先在 Arduino IDE 的「程式庫管理員」安裝 <code>Adafruit PWM Servo Driver Library</code>。接線見上面「控制器」一節。</p>
+    <p>程式的結構和前面相同，只是把「送出脈波」的工作交給控制板。<code>writeAngle()</code> 多了一個參數，指定是板上的第幾號。這裡讓 0 號和 1 號舵機用程式 5 的平滑曲線，朝相反方向來回擺動。</p>
+  </div>
+<pre class="code">// 程式 6：PCA9685 控制兩顆舵機，平滑地反向擺動
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+
+Adafruit_PWMServoDriver pca = Adafruit_PWMServoDriver(0x40);   // 預設 I2C 位址
+
+const int   MIN_US = 600;
+const int   MAX_US = 2400;
+const float RANGE_DEG = 180.0;
+const unsigned long UPDATE_MS = 20;
+const unsigned long PERIOD_MS = 4000;   // 來回一趟的時間
+
+unsigned long lastUpdate = 0;
+
+// channel：板上的編號 0 ~ 15
+void writeAngle(uint8_t channel, float deg) {
+  deg = constrain(deg, 0, RANGE_DEG);
+  int us = MIN_US + (int)((MAX_US - MIN_US) * (deg / RANGE_DEG));
+  pca.writeMicroseconds(channel, us);
+}
+
+void setup() {
+  pca.begin();
+  pca.setOscillatorFrequency(27000000);   // 板上振盪器的實際頻率，多數板子約 27 MHz
+  pca.setPWMFreq(50);                     // 舵機用 50 Hz
+  delay(10);
+  writeAngle(0, 90);
+  writeAngle(1, 90);
+  delay(500);
+}
+
+void loop() {
+  if (millis() - lastUpdate &lt; UPDATE_MS) return;
+  lastUpdate = millis();
+
+  // t 在 0 ~ 1 之間來回：前半趟由 0 到 1，後半趟由 1 回到 0
+  float phase = (millis() % PERIOD_MS) / (float)PERIOD_MS;
+  float t = phase &lt; 0.5 ? phase * 2.0 : (1.0 - phase) * 2.0;
+  float s = t * t * (3.0 - 2.0 * t);
+
+  writeAngle(0, 30 + 120 * s);    // 0 號：30° → 150° → 30°
+  writeAngle(1, 150 - 120 * s);   // 1 號：150° → 30° → 150°
+}</pre>
+  <div class="prose">
+    <p>如果舵機的角度有固定的偏差，原因通常是板上振盪器的頻率和 27 MHz 有出入。可以用程式 2 的方法，為 PCA9685 重新量一組 <code>MIN_US</code> 與 <code>MAX_US</code>。</p>
+    <h3>讓舵機放鬆</h3>
+    <p>只要訊號持續送出，舵機就一直出力維持角度，也持續耗電，有時會發出細微的聲音。如果到位之後不需要它繼續出力，可以停止送訊號，舵機就不再用力，擺臂可以用手轉動。</p>
+    <ul>
+      <li>使用 <code>Servo</code> 程式庫：<code>servo.detach();</code>。要再次控制時重新 <code>attach()</code>。</li>
+      <li>使用 PCA9685：<code>pca.setPWM(編號, 0, 0);</code>。</li>
+    </ul>
+    <p>有負載壓著的時候不要放鬆，擺臂會被壓下去。</p>
+  </div>
+</section>
+
+<section id="continuous">
+  <h2>360° 連續旋轉版：可以一直轉，但不能定位</h2>
+  <p class="key">MG996R 有兩種版本。標準版只能轉約半圈，但可以指定角度。標示 360° 的連續旋轉版可以一直轉，但不能指定角度。兩者不能兼得。</p>
+  <div class="prose">
+    <h3>標準版為什麼只能轉半圈</h3>
+    <p>標準版的輸出軸正下方連著一個電位器。電位器就是音響上那種音量旋鈕，本身只能轉半圈多，轉到底就卡住了。舵機靠它知道自己現在在幾度：</p>
+    <ol>
+      <li>你用程式說「轉到 90°」。</li>
+      <li>舵機看電位器：「我現在在 30°。」</li>
+      <li>還差 60°，於是馬達開始轉。</li>
+      <li>輸出軸轉動，電位器跟著轉。到了 90°，馬達停下。</li>
+    </ol>
+    <p>電位器只能轉這麼多，舵機也就只能轉這麼多。為了保護電位器，齒輪上還做了擋塊。所以標準版知道自己在哪裡，但轉不了一整圈。</p>
+    <h3>連續旋轉版改了什麼</h3>
+    <p>廠商做了兩件事：把擋塊拿掉；把電位器拆掉，換成一個數值固定不變的電阻。第二點是關鍵。換成固定電阻之後，舵機<b class="term">永遠以為自己停在正中間</b>，不管實際上轉了幾圈。再走一次同樣的流程：</p>
+    <ol>
+      <li>你用程式說「轉到 120°」。</li>
+      <li>舵機看那個固定電阻：「我現在在 90°。」</li>
+      <li>還差 30°，於是馬達開始轉。</li>
+      <li>輸出軸轉動，但電阻的數值不會變。舵機再看一次：「我還是在 90°，還差 30°。」</li>
+      <li>於是它繼續轉，永遠到不了，也永遠不停。</li>
+    </ol>
+    <p>這就像一個人蒙著眼睛被要求往前走 30 步，但他每走一步，計步器就歸零，只好一直走下去。所以連續旋轉版可以一直轉，卻完全不知道自己在哪裡。</p>
+    <h3>程式送出的數字變成什麼意思</h3>
+    <p>在標準版，數字代表要去的角度。在連續旋轉版，因為舵機認為「差得越遠就要越用力」，數字變成代表轉多快、往哪邊轉。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>你送出的</th><th>脈波寬度</th><th>舵機以為</th><th>實際結果</th></tr></thead>
+    <tbody>
+      <tr><td class="m">write(90)</td><td class="n">約 1500 µs</td><td>已經到了，不用動</td><td>停止</td></tr>
+      <tr><td class="m">write(100)</td><td class="n">約 1570 µs</td><td>差一點點</td><td>慢慢往一個方向轉</td></tr>
+      <tr><td class="m">write(180)</td><td class="n">約 2400 µs</td><td>差很多</td><td>全速往那個方向轉</td></tr>
+      <tr><td class="m">write(80)</td><td class="n">約 1370 µs</td><td>往另一邊差一點點</td><td>慢慢往反方向轉</td></tr>
+      <tr><td class="m">write(0)</td><td class="n">約 544 µs</td><td>往另一邊差很多</td><td>全速往反方向轉</td></tr>
+    </tbody></table></div>
+  <div class="prose"><h3>兩種版本對照</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>標準版</th><th>連續旋轉版（標示 360°）</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">能轉多少</th><td>約半圈</td><td>不限圈數</td></tr>
+      <tr><th scope="row">能不能停在指定角度</th><td>能</td><td>不能</td></tr>
+      <tr><th scope="row">程式送出的數字代表</th><td>角度</td><td>速度與方向</td></tr>
+      <tr><th scope="row">被外力推開後</th><td>自己轉回原位</td><td>不會回來，它不知道原位在哪</td></tr>
+      <tr><th scope="row">內部的角度感測</th><td>電位器，隨輸出軸轉動</td><td>固定電阻，不隨輸出軸轉動</td></tr>
+      <tr><th scope="row">適合做什麼</th><td>手臂關節、夾爪、轉向</td><td>輪子、絞盤、輸送帶</td></tr>
+      <tr><th scope="row">前面哪些程式適用</th><td>程式 1 到 6 全部</td><td>只有程式 2（用來找停止點）與下面的程式 7</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <h3>怎麼知道手上的是哪一種</h3>
+    <p>兩種外觀幾乎一樣。先不要裝擺臂，上傳程式 1 觀察：轉到一個位置就停住、然後換下一個位置的是標準版；一直轉、每隔一段時間換速度或方向的是連續旋轉版。購買時看商品標示，寫 180° 的是標準版，寫 360° 或「連續旋轉」的是另一種。</p>
+    <h3>程式 7：控制連續旋轉版的轉速與方向</h3>
+    <p>先用程式 2 找出停止點：輸入 1500，如果它還在慢慢轉，就每次加減 5 到 10，直到完全不動，把這個數字填進 <code>STOP_US</code>。每一顆的停止點都略有不同。</p>
+    <p><code>setSpeed()</code> 把 −100 到 100 的速度換算成脈波寬度：0 對應停止點，正負 100 對應停止點往兩邊各 <code>RANGE_US</code> 微秒。</p>
+  </div>
+<pre class="code">// 程式 7：360° 連續旋轉版。脈波寬度控制的是轉速與方向，不是角度
+#include &lt;Servo.h&gt;
+
+const int SERVO_PIN = 9;
+const int STOP_US  = 1500;   // 停止點。用程式 2 找出完全不動的數值後填入
+const int RANGE_US = 500;    // 離停止點多遠算全速。超過這個範圍通常不會再變快
+
+Servo servo;
+
+// speed：-100 ~ 100。正負是方向，0 是停止
+void setSpeed(int speed) {
+  speed = constrain(speed, -100, 100);
+  int us = STOP_US + (int)((long)RANGE_US * speed / 100);
+  servo.writeMicroseconds(us);
+}
+
+void setup() {
+  servo.attach(SERVO_PIN);
+  setSpeed(0);
+  delay(1000);
+}
+
+void loop() {
+  setSpeed(30);    delay(2000);   // 慢速正轉
+  setSpeed(100);   delay(2000);   // 全速正轉
+  setSpeed(0);     delay(1000);   // 停止
+  setSpeed(-30);   delay(2000);   // 慢速反轉
+  setSpeed(-100);  delay(2000);   // 全速反轉
+  setSpeed(0);     delay(1000);
+}</pre>
+  <div class="prose">
+    <p>使用上要知道三件事：</p>
+    <ul>
+      <li>速度不是線性的。命令從 0 加到 30 的變化很明顯，從 70 加到 100 可能幾乎沒差。</li>
+      <li>轉速不會隨負載自動補償。負載變重它就變慢，這一點和 TT 馬達一樣。</li>
+      <li>不需要它轉動時，用 <code>servo.detach()</code> 停止送訊號，比送停止點更能確保它完全不動，也比較省電。</li>
+    </ul>
+    <h3>買到連續旋轉版，還能控制角度嗎</h3>
+    <p>不能。它內部沒有量角度的元件，程式送出的數字只決定轉多快、往哪邊轉。硬要讓它大約轉到某個角度，只有兩種變通做法，都不理想：</p>
+    <ul>
+      <li>用時間估算：先量出某個速度下轉一圈要幾秒，再用「轉多久」推算角度。誤差會隨電池電量與負載改變，而且每動一次就累積一次。</li>
+      <li>外加感測器：另外裝編碼器或極限開關，由程式自己做閉迴路。這等於自己重做一顆伺服馬達，不如直接換成標準版或 270° 版。</li>
+    </ul>
+    <p>所以用途如果是要定位，例如手臂、夾爪、轉向，請買標示 180° 的標準版。</p>
+    <h3>三個常見的誤會</h3>
+    <ul>
+      <li>「360° 版可以轉到 0 到 360° 之間的任何角度」：不行。它不能定位，只能控制轉速。</li>
+      <li>「標準版用手用力扳就能轉過去」：不要這樣做，會把擋塊或齒輪扳壞。</li>
+      <li>「連續旋轉版送 90 就會完全停住」：不一定，要自己找出停止點。</li>
+    </ul>
+    <h3>如果要的是「超過半圈，又要能定位」</h3>
+    <p>這兩種版本都做不到，要換別的方案：</p>
+    <ul>
+      <li>270° 舵機：內部用的是能轉更多的電位器，用法和標準版相同。</li>
+      <li>步進馬達：可以轉任意圈數，靠數步數知道位置。</li>
+      <li>帶編碼器的直流減速馬達：可以轉任意圈數，由程式做閉迴路定位。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="debug">
+  <h2>排錯</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>狀況</th><th>可能原因</th><th>怎麼檢查</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">舵機一動 Arduino 就重開機</th><td>舵機電源接到 Arduino 的 5V，或外接電源電流不足</td><td>改用獨立的外接電源；加上電解電容</td></tr>
+      <tr><th scope="row">完全沒反應</th><td>沒有共地；訊號線接錯腳位；電源沒開</td><td>量舵機紅棕兩線之間有沒有 5–6 V；確認電源負極接到 Arduino GND；確認橘線接的腳位和程式一致</td></tr>
+      <tr><th scope="row">不停抖動</th><td>電源不穩；沒有共地；訊號線太長受干擾</td><td>加電容；檢查接地；縮短訊號線，不要和電源線纏在一起</td></tr>
+      <tr><th scope="row">轉到底發出嗡嗡聲並發燙</th><td>命令的位置超出機械範圍，被擋塊擋住還在用力</td><td>馬上斷電。用程式 2 重新找出 <code>MIN_US</code>、<code>MAX_US</code></td></tr>
+      <tr><th scope="row">角度不準，90° 不在正中間</th><td>使用預設的脈波對照；擺臂裝的位置偏了</td><td>用程式 2 校正；在 1500 µs 時重新裝擺臂</td></tr>
+      <tr><th scope="row">只會一直轉，停不下來</th><td>買到 360° 連續旋轉版</td><td>這種版本不能定位。脈波寬度控制的是轉速，1500 µs 附近是停止。見<a href="#continuous">「360° 連續旋轉版」</a>一節與程式 7</td></tr>
+      <tr><th scope="row">有負載時到不了指定角度</th><td>負載超過能力；電壓太低</td><td>縮短力臂或減輕負載；確認電源在負載下仍有 5 V 以上</td></tr>
+      <tr><th scope="row">用電位器時舵機一直微微抖動</th><td>類比讀值的雜訊</td><td>加強濾波，把程式 3 的 0.8 與 0.2 改成 0.9 與 0.1</td></tr>
+      <tr><th scope="row">加了舵機後 <code>analogWrite()</code> 失效</th><td><code>Servo</code> 程式庫佔用了計時器</td><td>Uno 上 D9、D10 的 PWM 會失效。馬達的 PWM 改用 D5、D6，或改用 PCA9685</td></tr>
+      <tr><th scope="row">舵機接在 L298N 上不動</th><td>L298N 是直流馬達的驅動板，輸出的是馬達電力，不是脈波</td><td>拆掉 L298N。橘線直接接 Arduino 腳位，紅、棕線接外接電源，見<a href="#direct">「直接用 Arduino 驅動」</a></td></tr>
+      <tr><th scope="row">兩顆以上一起動時才抖動或重開機</th><td>電源電流不夠，多顆同時啟動的衝擊太大</td><td>加大電源（每顆抓 1 A 以上）；每顆旁邊加電容；程式裡錯開各顆的啟動時間</td></tr>
+      <tr><th scope="row">PCA9685 上的舵機都不動</th><td>V+ 端子沒有接外接電源；I²C 接線錯誤</td><td>量綠色端子有沒有 5–6 V；確認 SDA 接 A4、SCL 接 A5</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="terms">
+  <h2>名詞</h2>
+  <div class="prose">
+    <dl class="gloss">
+      <dt>伺服馬達、舵機</dt><dd>內建角度感測器與控制電路，能自己轉到並維持在指定角度的馬達。小型的俗稱舵機。</dd>
+      <dt>MG996R</dt><dd>一款常見的金屬齒輪標準尺寸舵機。MG 是 Metal Gear 的縮寫。</dd>
+      <dt>脈波寬度</dt><dd>訊號維持在高電位的時間長度。舵機用它來判斷目標角度。</dd>
+      <dt>微秒（µs）</dt><dd>百萬分之一秒。1 毫秒等於 1000 微秒。</dd>
+      <dt>週期</dt><dd>訊號重複一次的時間。舵機訊號是 20 毫秒，也就是每秒 50 次（50 Hz）。</dd>
+      <dt>中點</dt><dd>活動範圍的正中間，通常對應 1500 微秒。裝擺臂時以這個位置為基準。</dd>
+      <dt>擺臂（舵臂）</dt><dd>裝在輸出軸上的臂，用來連接要推動的機構。輸出軸上有細齒，擺臂可以每隔一小格換一個角度安裝。</dd>
+      <dt>堵轉轉矩</dt><dd>輸出軸被卡住不動時的最大轉矩。規格書上的數字就是這個，是極限值，不是可以長時間使用的值。</dd>
+      <dt>kg·cm</dt><dd>轉矩的單位。1 kg·cm 表示在離軸心 1 公分處能撐住 1 公斤。</dd>
+      <dt>堵轉電流</dt><dd>輸出軸被卡住時的電流，是這顆舵機會抽的最大電流。電源要能供應這個數字。</dd>
+      <dt>共地</dt><dd>把不同電源、不同電路板的 GND 接在一起，讓訊號的高低電位有共同的基準。</dd>
+      <dt>電解電容</dt><dd>容量大、有正負極性的電容。並聯在電源上可以吸收瞬間的電流變化。</dd>
+      <dt>降壓模組（UBEC）</dt><dd>把較高的電池電壓穩定降到 5 V 或 6 V 的電路，專門用來供電給舵機與接收機。</dd>
+      <dt>校正</dt><dd>量出這顆舵機實際的脈波範圍與角度範圍，讓程式的角度換算符合實物。</dd>
+      <dt>機械擋塊</dt><dd>舵機內部限制最大轉角的實體凸起。命令超出範圍時，馬達會頂著它持續用力而過熱。</dd>
+      <dt>低通濾波</dt><dd>讓緩慢的變化通過、把快速的小跳動抹平的處理方式。這裡用新舊值加權平均來實現。</dd>
+      <dt>非阻塞</dt><dd>程式不停下來等待，而是每次經過時檢查時間到了沒。這樣可以同時處理多件事。</dd>
+      <dt>緩動曲線</dt><dd>描述「時間經過多少比例時，位置應該走到多少比例」的曲線。用它可以做出慢起步、慢停止的動作。</dd>
+      <dt>PCA9685</dt><dd>一顆能同時產生 16 路 PWM 訊號的晶片，常做成舵機控制板。</dd>
+      <dt>I²C</dt><dd>只用兩條線（SDA、SCL）就能讓微控制器和多個周邊晶片通訊的介面。Uno 上是 A4 和 A5。</dd>
+      <dt>通道</dt><dd>控制板上的一組輸出。PCA9685 有 0 到 15 號共 16 個通道，每個接一顆舵機。</dd>
+      <dt>停止點</dt><dd>連續旋轉舵機完全不轉動時的脈波寬度，理論上是 1500 微秒，實際每顆略有偏差。</dd>
+      <dt>連續旋轉舵機</dt><dd>拿掉角度回授、可以一直轉的舵機，也標示為 360°。它不能定位，脈波寬度控制的是轉速與方向。</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>本頁的程式尚未在實體電路上測試。MG996R 的規格為常見標示值，相容品之間差異很大，實際請以校正結果為準。</footer>
+</div>

@@ -1,0 +1,807 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>TT 馬達 Arduino 實作</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版面：單欄實作講義。依動手的順序排列：選料 → 接線 → 五支程式逐步加功能 → 排錯。接線圖是唯一的大圖。 */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --plot:#f6f8fa; --ink:#17212b; --muted:#56636f; --line:#cdd5dc;
+  --copper:#b55d1c; --north:#c5352d; --south:#235fb4; --steel:#8793a0; --good:#1c8757;
+  --font-body:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding-block:40px 72px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:52px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.2;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:25px;line-height:1.3;margin:0;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:8px 0 0;font-weight:700}
+p{margin:0}
+.lead{font-size:18px;color:var(--muted);max-width:40em}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+a{color:var(--copper);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:18px}
+.prose{display:flex;flex-direction:column;gap:14px;max-width:42em}
+.prose ul,.prose ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
+code{font-family:var(--font-mono);font-size:.9em}
+.key{border-left:4px solid var(--copper);background:var(--panel);padding:12px 18px;font-size:17px;line-height:1.7;max-width:44em;margin:0}
+.warn{border-left:4px solid var(--north);background:var(--panel);padding:12px 18px;max-width:44em;margin:0}
+.term{font-weight:700;color:var(--copper)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14.5px;width:100%;min-width:620px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+tbody th{white-space:nowrap;color:var(--ink);font-size:14.5px;font-weight:700;letter-spacing:0}
+td.m{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.code{font-variant-ligatures:none;font-family:var(--font-mono);font-size:13px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--copper);padding:12px 14px;margin:0;overflow-x:auto;white-space:pre;tab-size:2}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:760px;height:auto}
+.fig text{font-family:var(--font-body);font-size:13px;fill:var(--ink)}
+.fig text.s{font-size:11.5px;fill:var(--muted)}
+.fig text.p{font-family:var(--font-mono);font-size:11px}
+.fig text.t{font-size:15px;font-weight:700}
+.fig .box{fill:var(--plot);stroke:var(--ink);stroke-width:1.5}
+.fig .w{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.fig .red{stroke:var(--north)}.fig .blk{stroke:var(--ink)}.fig .v5{stroke:var(--copper)}.fig .sig{stroke:var(--south)}.fig .mot{stroke:var(--good)}
+.fig .dot{fill:var(--ink)}
+.fig.real{background:#eef0f2;border-color:#cfd5db}
+.fig.real svg{min-width:780px}
+.fig.real text{fill:#17212b;font-size:12.5px}
+.fig.real text.s{fill:#4d5965;font-size:11.5px}
+.fig.real text.w{fill:#ffffff;font-family:var(--font-mono);font-size:9px}
+.fig.real text.wb{fill:#ffffff;font-weight:700;font-size:15px}
+.fig.real .jw{fill:none;stroke-width:4.5;stroke-linecap:round}
+.fig.real .lead{fill:none;stroke-width:3;stroke-linecap:round}
+.fig.real .cap{font-size:13px;color:#4d5965;margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}
+.gloss{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0;font-size:15px;line-height:1.7;border-top:1px solid var(--line);padding-top:12px}
+.gloss dt{font-weight:700;max-width:11em}
+.gloss dd{margin:0}
+@media (max-width:560px){ .gloss{grid-template-columns:minmax(0,1fr);gap:2px} .gloss dt{max-width:none;margin-top:10px} }
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">馬達的類型與驅動 · TT 馬達實作</div>
+  <h1>TT 馬達的 Arduino 實作：兩輪車底盤</h1>
+  <p class="lead">用一塊 Arduino Uno 和一片 L298N 驅動兩顆 TT 馬達。從材料清單、完整接線，到五支逐步加功能的程式：先讓一顆馬達轉起來，最後讓車子走直線。</p>
+  <nav aria-label="章節">
+    <a href="#plan">規劃</a><a href="#driver">驅動器怎麼選</a><a href="#bom">材料清單</a><a href="#power">電源</a><a href="#wiring">接線</a><a href="#code">程式</a><a href="#debug">排錯</a><a href="#terms">名詞</a>
+  </nav>
+</header>
+
+<section id="plan">
+  <h2>規劃：要做出什麼</h2>
+  <p class="key">兩顆 TT 馬達各帶一個輪子，左右輪可以分別控制轉速與方向。兩輪同速就前進，一快一慢就轉彎，一正一反就原地旋轉。這種配置叫差速驅動。</p>
+  <div class="prose">
+    <p>TT 馬達的原理與特性在<a href="https://claude.ai/artifact/SYDxf4HMuPHtGMJE1Bxcs3">馬達總覽頁</a>的「TT 馬達」一節有動態模擬。這一頁只談動手做。先複習三個會直接影響實作的特性：</p>
+    <ul>
+      <li>它是一顆直流馬達加減速齒輪，所以控制方法就是 H 橋加 PWM。</li>
+      <li>PWM 太小時不會轉，這段範圍叫<b class="term">啟動死區</b>。每顆馬達的死區不一樣。</li>
+      <li>兩顆馬達給同樣的 PWM，轉速不會相同，所以車子會偏向一邊。</li>
+    </ul>
+    <p>實作分成五個階段，每個階段一支程式，都可以單獨燒錄測試：</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>階段</th><th>目標</th><th>學到什麼</th><th>需要的額外材料</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">程式 1</th><td>讓左馬達正轉、停止、反轉</td><td>驅動器三支腳位的作用</td><td>無</td></tr>
+      <tr><th scope="row">程式 2</th><td>兩顆馬達一起動：前進、後退、轉彎、煞車</td><td>差速驅動、滑行與煞車的差別</td><td>無</td></tr>
+      <tr><th scope="row">程式 3</th><td>量出每顆馬達的死區並補償，修正左右輪差異</td><td>死區補償、開迴路校正的極限</td><td>無</td></tr>
+      <tr><th scope="row">程式 4</th><td>緩啟動與緩停止</td><td>不用 <code>delay()</code> 的計時寫法</td><td>無</td></tr>
+      <tr><th scope="row">程式 5</th><td>用測速碼盤量轉速，自動維持兩輪同速</td><td>中斷、測速、PI 閉迴路控制</td><td>測速碼盤與光遮斷模組各 2 個</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="driver">
+  <h2>驅動器怎麼選：沒有「L293N」這個型號</h2>
+  <div class="prose">
+    <p>常見的是兩個名字很像的零件，容易混在一起：<b class="term">L298N</b>（紅色的模組，上面有一顆直立的大晶片和散熱片）和 <b class="term">L293D</b>（16 支腳的小晶片，也常見於 Arduino 馬達擴充板）。兩者都能同時驅動兩顆直流馬達，控制腳位的邏輯也相同，差別在能承受的電流。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>L298N 模組</th><th>L293D 晶片</th><th>TB6612FNG 模組</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">每通道連續電流</th><td>2 A</td><td>0.6 A</td><td>1.2 A</td></tr>
+      <tr><th scope="row">瞬間最大電流</th><td>3 A</td><td>1.2 A</td><td>3.2 A</td></tr>
+      <tr><th scope="row">馬達電壓範圍</th><td>5–35 V</td><td>4.5–36 V</td><td>2.5–13.5 V</td></tr>
+      <tr><th scope="row">本身吃掉的電壓</th><td>約 2 V</td><td>約 2.5 V</td><td>約 0.2 V</td></tr>
+      <tr><th scope="row">外型</th><td>模組，螺絲端子，附散熱片與 5 V 穩壓</td><td>DIP 晶片，要插麵包板自己接線</td><td>小模組，要焊排針</td></tr>
+      <tr><th scope="row">適不適合兩顆 TT 馬達</th><td>適合，電流餘裕大</td><td>勉強。TT 馬達卡住時電流超過 1 A，會超出它的額定值</td><td>適合，效率最好</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>這份實作採用 <b class="term">L298N 模組</b>。理由是它最容易買到、用螺絲端子不必焊接、電流餘裕足夠，而且板子上的 5 V 穩壓可以順便供電給 Arduino。它的缺點是會吃掉約 2 V，所以電池電壓要選高一點，下一節說明。</p>
+    <p>如果你手上的是 L293D，程式完全不用改，只有接線位置不同，對照表放在<a href="#l293d">接線一節的最後</a>。</p>
+  </div>
+</section>
+
+<section id="bom">
+  <h2>材料清單</h2>
+  <div class="prose"><h3>必要材料</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>品項</th><th>規格</th><th>數量</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Arduino Uno R3</th><td>或相容板，附 USB 線</td><td class="n">1</td><td>控制器</td></tr>
+      <tr><th scope="row">L298N 馬達驅動模組</th><td>雙 H 橋，附 5 V 穩壓</td><td class="n">1</td><td>一片可驅動兩顆馬達</td></tr>
+      <tr><th scope="row">TT 減速馬達</th><td>3–6 V，減速比 1:48，雙出軸</td><td class="n">2</td><td>雙出軸的另一端之後可以裝測速碼盤</td></tr>
+      <tr><th scope="row">輪子</th><td>直徑 65 mm，TT 馬達專用</td><td class="n">2</td><td>通常與馬達成套販售</td></tr>
+      <tr><th scope="row">萬向輪</th><td>牛眼輪或小腳輪</td><td class="n">1</td><td>當第三個支撐點</td></tr>
+      <tr><th scope="row">底盤</th><td>壓克力兩輪車底盤，附馬達固定片與螺絲</td><td class="n">1</td><td>也可以用厚紙板或木板自製</td></tr>
+      <tr><th scope="row">18650 鋰電池</th><td>3.7 V，有保護板</td><td class="n">2</td><td>串聯得到 7.4 V</td></tr>
+      <tr><th scope="row">18650 電池盒</th><td>兩節串聯，附開關與引線</td><td class="n">1</td><td>沒有開關的話另外加一個</td></tr>
+      <tr><th scope="row">杜邦線</th><td>公對母 20 cm</td><td class="n">10</td><td>L298N 排針接 Arduino</td></tr>
+      <tr><th scope="row">多芯電線</th><td>22–24 AWG，紅黑各一段</td><td class="n">少許</td><td>馬達與電源接線；馬達若已焊好引線可省略</td></tr>
+      <tr><th scope="row">陶瓷電容</th><td>0.1 µF（標示 104）</td><td class="n">2</td><td>焊在每顆馬達的兩個端子之間，抑制雜訊</td></tr>
+    </tbody></table></div>
+  <div class="prose"><h3>程式 5 才需要的材料</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>品項</th><th>規格</th><th>數量</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">測速碼盤</th><td>20 格，TT 馬達專用</td><td class="n">2</td><td>套在馬達雙出軸的內側那一端</td></tr>
+      <tr><th scope="row">光遮斷測速模組</th><td>槽型光耦，數位輸出（常見型號 FC-03、HC-020K）</td><td class="n">2</td><td>碼盤的齒要能通過它的槽</td></tr>
+      <tr><th scope="row">杜邦線</th><td>公對母 20 cm</td><td class="n">6</td><td>每個模組三條：VCC、GND、訊號</td></tr>
+    </tbody></table></div>
+  <div class="prose"><h3>工具</h3>
+    <ul>
+      <li>小型十字與一字螺絲起子：鎖 L298N 的端子與底盤螺絲。</li>
+      <li>烙鐵與焊錫：馬達沒有預先焊線時需要，焊電容也需要。</li>
+      <li>三用電表：強烈建議。用來確認電池電壓、極性與接線有沒有通。</li>
+      <li>18650 充電器。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="power">
+  <h2>電源：為什麼用 7.4 V</h2>
+  <div class="prose">
+    <p>TT 馬達的額定電壓是 3–6 V，直覺會選 4 顆 3 號電池（6 V）。問題是 L298N 內部用的是舊式的電晶體，電流流過時會損失約 2 V。接上 6 V 電池，馬達實際只拿到 4 V 左右，車子會明顯沒力。</p>
+    <p>改用兩節 18650 串聯，標稱 7.4 V，充飽時 8.4 V。扣掉 L298N 的 2 V，馬達得到 5.4–6.4 V，剛好落在額定範圍的上緣。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>電源</th><th>電池電壓</th><th>馬達實際得到</th><th>評價</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">4 × 3 號電池</th><td class="n">6 V</td><td class="n">約 4 V</td><td>偏弱，電池稍微沒電就推不動。而且 L298N 的 5V 端子在這個電壓下輸出不足，Arduino 要另外供電</td></tr>
+      <tr><th scope="row">2 × 18650</th><td class="n">7.4 V</td><td class="n">約 5.4 V</td><td>建議。可充電，容量大</td></tr>
+      <tr><th scope="row">6 × 3 號電池</th><td class="n">9 V</td><td class="n">約 7 V</td><td>可用，但略高於額定，PWM 不要長時間開滿</td></tr>
+      <tr><th scope="row">方形 9 V 電池</th><td class="n">9 V</td><td class="n">不穩定</td><td>不要用。它供不出馬達需要的電流，電壓會瞬間掉下去</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <h3>Arduino 的電從哪裡來</h3>
+    <p>L298N 上的 <code>+12V</code> 與 <code>+5V</code> 兩個端子方向相反：<code>+12V</code> 是輸入，電池的電從這裡進來推馬達；<code>+5V</code> 是輸出，板上有一顆穩壓晶片把電池的電降成 5 V 送出來。所以它們不是兩組電源，而是一進一出。</p>
+    <p>只要電池電壓在 7 到 12 V 之間，並保留板上標示 <code>5V-EN</code> 的跳線帽，<code>+5V</code> 端子就會穩定輸出 5 V。把它接到 Arduino 的 <code>5V</code> 腳位，一組電池就能同時供應馬達與 Arduino。這條線是選配的：如果 Arduino 已經由 USB 或其他電源供電，就不要接它，只接 GND。</p>
+    <p>電池電壓低於 7 V 時（例如 4 顆 3 號電池的 6 V），穩壓晶片的輸入不夠，<code>+5V</code> 端子送不出足夠的電壓，Arduino 會不穩定。這是不建議用 4 顆 3 號電池搭配 L298N 的第二個原因。如果一定要用 4 顆電池，驅動器請換成 TB6612FNG 或 DRV8833。</p>
+  </div>
+  <div class="warn"><b>上傳程式時先關掉電池開關。</b>這時 Arduino 由 USB 供電就夠了。USB 和電池同時供電到 <code>5V</code> 腳位，兩個電源會互相推擠，雖然短時間通常不會壞，但沒有必要冒這個險。上傳完拔掉 USB，再打開電池開關。</div>
+  <div class="prose">
+    <h3>一定要共地</h3>
+    <p>電池的負極、L298N 的 <code>GND</code>、Arduino 的 <code>GND</code> 三者必須接在一起。Arduino 送出的訊號是「相對於它自己的 GND」的電壓，L298N 的 GND 如果沒有和它相連，就讀不懂這些訊號，馬達會亂轉或完全不動。這是初學者最常漏掉的一條線。</p>
+  </div>
+</section>
+
+<section id="wiring">
+  <h2>完整接線</h2>
+  <div class="prose"><p>接線前先做兩件事：拔掉 L298N 上 <code>ENA</code> 與 <code>ENB</code> 兩個位置的跳線帽，保留 <code>5V-EN</code> 的跳線帽。<code>ENA</code>、<code>ENB</code> 的跳線帽如果留著，馬達會永遠全速，程式無法調速。</p><h3>線路圖</h3></div>
+  <div class="fig">
+    <svg viewBox="0 96 900 420" role="img" aria-label="接線圖：電池、L298N、Arduino Uno 與左右兩顆 TT 馬達">
+      <!-- 馬達 -->
+      <circle class="box" cx="100" cy="220" r="44"/><text class="t" x="100" y="216" text-anchor="middle">左馬達</text><text class="s" x="100" y="234" text-anchor="middle">TT 1:48</text>
+      <circle class="box" cx="800" cy="220" r="44"/><text class="t" x="800" y="216" text-anchor="middle">右馬達</text><text class="s" x="800" y="234" text-anchor="middle">TT 1:48</text>
+      <text class="s" x="100" y="290" text-anchor="middle">兩端子間焊 0.1 µF</text><text class="s" x="800" y="290" text-anchor="middle">兩端子間焊 0.1 µF</text>
+      <!-- L298N -->
+      <rect class="box" x="260" y="120" width="380" height="200"/>
+      <text class="t" x="450" y="150" text-anchor="middle">L298N 模組</text>
+      <text class="s" x="450" y="172" text-anchor="middle">ENA、ENB 的跳線帽拔掉</text><text class="s" x="450" y="189" text-anchor="middle">5V-EN 的跳線帽保留</text>
+      <text class="p" x="268" y="204">OUT1</text><text class="p" x="268" y="244">OUT2</text>
+      <text class="p" x="632" y="204" text-anchor="end">OUT3</text><text class="p" x="632" y="244" text-anchor="end">OUT4</text>
+      <text class="p" x="290" y="310" text-anchor="middle">+12V</text><text class="p" x="335" y="310" text-anchor="middle">GND</text><text class="p" x="380" y="310" text-anchor="middle">+5V</text>
+      <text class="p" x="440" y="310" text-anchor="middle">ENA</text><text class="p" x="475" y="310" text-anchor="middle">IN1</text><text class="p" x="510" y="310" text-anchor="middle">IN2</text>
+      <text class="p" x="545" y="310" text-anchor="middle">IN3</text><text class="p" x="580" y="310" text-anchor="middle">IN4</text><text class="p" x="615" y="310" text-anchor="middle">ENB</text>
+      <!-- Arduino -->
+      <rect class="box" x="310" y="420" width="340" height="80"/>
+      <text class="t" x="480" y="478" text-anchor="middle">Arduino Uno</text>
+      <text class="p" x="335" y="438" text-anchor="middle">GND</text><text class="p" x="380" y="438" text-anchor="middle">5V</text>
+      <text class="p" x="440" y="438" text-anchor="middle">D5~</text><text class="p" x="475" y="438" text-anchor="middle">D7</text><text class="p" x="510" y="438" text-anchor="middle">D8</text>
+      <text class="p" x="545" y="438" text-anchor="middle">D9</text><text class="p" x="580" y="438" text-anchor="middle">D10</text><text class="p" x="615" y="438" text-anchor="middle">D6~</text>
+      <!-- 電池 -->
+      <rect class="box" x="30" y="400" width="160" height="90"/>
+      <text class="t" x="110" y="436" text-anchor="middle">電池 7.4 V</text><text class="s" x="110" y="456" text-anchor="middle">2 × 18650 串聯</text><text class="s" x="110" y="474" text-anchor="middle">附開關</text>
+      <text class="p" x="182" y="416" text-anchor="end">＋</text><text class="p" x="182" y="476" text-anchor="end">−</text>
+      <!-- 線 -->
+      <path class="w red" d="M190 412H222V350H290V320"/>
+      <path class="w blk" d="M190 472H250V400H335"/>
+      <path class="w blk" d="M335 320V420"/><circle class="dot" cx="335" cy="400" r="4.5"/>
+      <path class="w v5" d="M380 320V420"/>
+      <path class="w sig" d="M440 320V420"/><path class="w sig" d="M475 320V420"/><path class="w sig" d="M510 320V420"/>
+      <path class="w sig" d="M545 320V420"/><path class="w sig" d="M580 320V420"/><path class="w sig" d="M615 320V420"/>
+      <path class="w mot" d="M260 200H180L138 206"/><path class="w mot" d="M260 240H180L138 234"/>
+      <path class="w mot" d="M640 200H720L762 206"/><path class="w mot" d="M640 240H720L762 234"/>
+      <text class="s" x="284" y="343" text-anchor="end">電池＋</text><text class="s" x="326" y="416" text-anchor="end">電池−</text>
+      <text class="s" x="662" y="350">ENA、ENB 接有 ~ 記號的</text><text class="s" x="662" y="367">PWM 腳位（D5、D6）</text>
+      <text class="s" x="662" y="392">程式 5 另接：</text><text class="s" x="662" y="409">左碼盤訊號 → D2</text><text class="s" x="662" y="426">右碼盤訊號 → D3</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--north)"></i>電池正極</span>
+      <span><i style="background:var(--ink)"></i>接地（三者共地）</span>
+      <span><i style="background:var(--copper)"></i>5 V 供電給 Arduino</span>
+      <span><i style="background:var(--south)"></i>控制訊號</span>
+      <span><i style="background:var(--good)"></i>馬達線</span>
+    </div>
+  </div>
+
+
+  <div class="prose"><h3>實物配置圖</h3><p>上面的線路圖只表示「誰接到誰」。實際的零件外觀與接線位置大致如下。L298N 上的螺絲端子要用螺絲起子鎖緊，排針則用杜邦線插上。</p></div>
+  <div class="fig real">
+    <svg viewBox="0 0 900 570" role="img" aria-label="實物配置圖：兩顆 TT 馬達、L298N 模組、18650 電池盒與 Arduino Uno 的實際接線樣子">
+      <g transform="translate(30,70)">
+  <circle cx="150" cy="50" r="46" fill="#26282c"/><circle cx="150" cy="50" r="30" fill="#f2c029"/><circle cx="150" cy="50" r="7" fill="#fbfbf8"/>
+  <rect x="34" y="20" width="150" height="60" rx="10" fill="#f2c029" stroke="#c99b12"/>
+  <rect x="0" y="27" width="44" height="46" rx="6" fill="#e3e5e8" stroke="#9aa0a6"/><rect x="-7" y="37" width="8" height="8" fill="#c9a227"/><rect x="-7" y="55" width="8" height="8" fill="#c9a227"/>
+  <circle cx="60" cy="34" r="3.5" fill="#c99b12"/><circle cx="60" cy="66" r="3.5" fill="#c99b12"/>
+</g><g transform="translate(870,70) scale(-1,1)">
+  <circle cx="150" cy="50" r="46" fill="#26282c"/><circle cx="150" cy="50" r="30" fill="#f2c029"/><circle cx="150" cy="50" r="7" fill="#fbfbf8"/>
+  <rect x="34" y="20" width="150" height="60" rx="10" fill="#f2c029" stroke="#c99b12"/>
+  <rect x="0" y="27" width="44" height="46" rx="6" fill="#e3e5e8" stroke="#9aa0a6"/><rect x="-7" y="37" width="8" height="8" fill="#c9a227"/><rect x="-7" y="55" width="8" height="8" fill="#c9a227"/>
+  <circle cx="60" cy="34" r="3.5" fill="#c99b12"/><circle cx="60" cy="66" r="3.5" fill="#c99b12"/>
+</g>
+      <text x="130" y="36" text-anchor="middle">左馬達與輪子</text><text x="770" y="36" text-anchor="middle">右馬達與輪子</text>
+      <text class="s" x="130" y="53" text-anchor="middle">兩個端子間焊 0.1 µF 電容</text><text class="s" x="770" y="53" text-anchor="middle">兩個端子間焊 0.1 µF 電容</text>
+      <!-- L298N -->
+      <g transform="translate(340,40)">
+        <rect width="220" height="210" rx="6" fill="#b93a32"/>
+        <rect x="64" y="10" width="92" height="74" rx="3" fill="#1b1b1d"/><line x1="72" y1="12" x2="72" y2="82" stroke="#3a3a3e" stroke-width="3"/><line x1="84.5" y1="12" x2="84.5" y2="82" stroke="#3a3a3e" stroke-width="3"/><line x1="97" y1="12" x2="97" y2="82" stroke="#3a3a3e" stroke-width="3"/><line x1="109.5" y1="12" x2="109.5" y2="82" stroke="#3a3a3e" stroke-width="3"/><line x1="122" y1="12" x2="122" y2="82" stroke="#3a3a3e" stroke-width="3"/><line x1="134.5" y1="12" x2="134.5" y2="82" stroke="#3a3a3e" stroke-width="3"/><line x1="147" y1="12" x2="147" y2="82" stroke="#3a3a3e" stroke-width="3"/>
+        <rect x="80" y="92" width="60" height="30" rx="2" fill="#18181a"/><text class="w" x="110" y="111" text-anchor="middle">L298N</text>
+        <rect x="-4" y="96" width="28" height="56" rx="2" fill="#2f6fb5"/><circle cx="10" cy="110" r="6" fill="#c9ccd1"/><circle cx="10" cy="138" r="6" fill="#c9ccd1"/>
+        <rect x="196" y="96" width="28" height="56" rx="2" fill="#2f6fb5"/><circle cx="210" cy="110" r="6" fill="#c9ccd1"/><circle cx="210" cy="138" r="6" fill="#c9ccd1"/>
+        <rect x="12" y="186" width="84" height="28" rx="2" fill="#2f6fb5"/><circle cx="26" cy="200" r="6" fill="#c9ccd1"/><circle cx="54" cy="200" r="6" fill="#c9ccd1"/><circle cx="82" cy="200" r="6" fill="#c9ccd1"/>
+        <rect x="108" y="192" width="100" height="14" fill="#111"/><line x1="114" y1="199" x2="208" y2="199" stroke="#d9c35a" stroke-width="4" stroke-dasharray="4 12"/>
+        <text class="w" x="26" y="180" text-anchor="middle">12V</text><text class="w" x="54" y="180" text-anchor="middle">GND</text><text class="w" x="82" y="180" text-anchor="middle">5V</text>
+        <text class="w" x="158" y="186" text-anchor="middle">ENA IN1 IN2 IN3 IN4 ENB</text>
+        <text class="w" x="30" y="128">OUT1</text><text class="w" x="30" y="143">OUT2</text><text class="w" x="190" y="128" text-anchor="end">OUT3</text><text class="w" x="190" y="143" text-anchor="end">OUT4</text>
+        <rect x="150" y="140" width="12" height="20" rx="2" fill="#222"/>
+      </g>
+      <text x="450" y="30" text-anchor="middle">L298N 模組（散熱片朝上）</text>
+      <text class="s" x="574" y="244">ENA、ENB 的跳線帽</text><text class="s" x="574" y="259">要先拔掉</text><text class="s" x="574" y="196">← 5V-EN 跳線帽保留</text>
+      <!-- 馬達線 -->
+      <path class="jw" d="M23 111 C -6 111, 10 232, 180 232 S 330 150, 350 150" stroke="#c5352d" style="stroke-width:3.5"/>
+      <path class="jw" d="M23 129 C 4 129, 20 218, 180 218 S 320 178, 350 178" stroke="#1b1b1d" style="stroke-width:3.5"/>
+      <path class="jw" d="M877 111 C 906 111, 890 232, 720 232 S 570 150, 550 150" stroke="#c5352d" style="stroke-width:3.5"/>
+      <path class="jw" d="M877 129 C 896 129, 880 218, 720 218 S 580 178, 550 178" stroke="#1b1b1d" style="stroke-width:3.5"/>
+      <!-- 電池盒 -->
+      <g transform="translate(30,330)">
+        <rect width="220" height="120" rx="8" fill="#222428"/>
+        <rect x="12" y="14" width="170" height="40" rx="10" fill="#2a8fa3"/><rect x="180" y="26" width="10" height="16" rx="2" fill="#c9ccd1"/><text class="w" x="97" y="38" text-anchor="middle">18650  3.7 V</text>
+        <rect x="22" y="66" width="170" height="40" rx="10" fill="#2a8fa3"/><rect x="14" y="78" width="10" height="16" rx="2" fill="#c9ccd1"/><text class="w" x="107" y="90" text-anchor="middle">18650  3.7 V</text>
+        <rect x="196" y="50" width="18" height="26" rx="2" fill="#c9ccd1"/><rect x="200" y="54" width="10" height="10" fill="#b03a2e"/>
+      </g>
+      <text x="140" y="472" text-anchor="middle">電池盒：2 節 18650 串聯，7.4 V</text><text class="s" x="140" y="489" text-anchor="middle">附開關。上傳程式時先關掉</text>
+      <!-- 電源線 -->
+      <path class="jw" d="M250 372 C 320 372, 366 330, 366 246" stroke="#c5352d"/>
+      <path class="jw" d="M250 408 C 350 408, 394 340, 394 246" stroke="#1b1b1d"/>
+      <path class="jw" d="M394 246 C 404 300, 462 290, 462 345" stroke="#1b1b1d"/>
+      <path class="jw" d="M422 246 C 300 330, 290 600, 494 528" stroke="#e08a2c"/>
+      <!-- 控制線 -->
+      <path class="jw" d="M456 240 C 456 300, 582 280, 582 345" stroke="#d6b21f" style="stroke-width:3.5"/>
+      <path class="jw" d="M472 240 C 472 296, 558 284, 558 345" stroke="#2f9e5b" style="stroke-width:3.5"/>
+      <path class="jw" d="M488 240 C 488 292, 534 288, 534 345" stroke="#2f6fb5" style="stroke-width:3.5"/>
+      <path class="jw" d="M504 240 C 504 290, 522 290, 522 345" stroke="#7b4fb5" style="stroke-width:3.5"/>
+      <path class="jw" d="M520 240 C 520 290, 510 292, 510 345" stroke="#8a8f96" style="stroke-width:3.5"/>
+      <path class="jw" d="M536 240 C 540 300, 570 296, 570 345" stroke="#e86aa6" style="stroke-width:3.5"/>
+      <g transform="translate(330,330)">
+  <rect width="320" height="210" rx="10" fill="#1d7a9c"/>
+  <rect x="-14" y="32" width="58" height="42" rx="3" fill="#c9ccd1" stroke="#8a8f96"/>
+  <rect x="-6" y="142" width="52" height="46" rx="3" fill="#1b1b1d"/>
+  <rect x="150" y="118" width="134" height="30" rx="3" fill="#1b1b1d"/><text class="w" x="217" y="137" text-anchor="middle">ATmega328P</text>
+  <rect x="70" y="60" width="26" height="26" rx="2" fill="#c9ccd1"/><circle cx="60" cy="110" r="7" fill="#b03a2e"/>
+  <rect x="90" y="8" width="120" height="14" fill="#111"/><rect x="222" y="8" width="96" height="14" fill="#111"/>
+  <rect x="110" y="188" width="96" height="14" fill="#111"/><rect x="222" y="188" width="72" height="14" fill="#111"/>
+  <line x1="94" y1="15" x2="210" y2="15" stroke="#8e969e" stroke-width="4" stroke-dasharray="4 8"/><line x1="226" y1="15" x2="318" y2="15" stroke="#8e969e" stroke-width="4" stroke-dasharray="4 8"/>
+  <line x1="114" y1="195" x2="206" y2="195" stroke="#8e969e" stroke-width="4" stroke-dasharray="4 8"/><line x1="226" y1="195" x2="294" y2="195" stroke="#8e969e" stroke-width="4" stroke-dasharray="4 8"/>
+  <text class="wb" x="118" y="92">UNO</text><text class="w" x="118" y="106">ARDUINO</text>
+  
+  <text class="w" x="132" y="33" text-anchor="middle" font-weight="700">GND</text><text class="w" x="180" y="33" text-anchor="middle" font-weight="700">10</text><text class="w" x="192" y="33" text-anchor="middle" font-weight="700">9</text><text class="w" x="204" y="33" text-anchor="middle" font-weight="700">8</text><text class="w" x="228" y="33" text-anchor="middle" font-weight="700">7</text><text class="w" x="240" y="33" text-anchor="middle" font-weight="700">6</text><text class="w" x="252" y="33" text-anchor="middle" font-weight="700">5</text><text class="w" x="164" y="183" text-anchor="middle" font-weight="700">5V</text>
+</g>
+      <text class="s" x="668" y="292">六條控制線：</text>
+      <text class="s" x="668" y="310"><tspan style="fill:#a8890f;font-weight:700">■</tspan> ENA → D5　<tspan style="fill:#2f9e5b;font-weight:700">■</tspan> IN1 → D7</text>
+      <text class="s" x="668" y="328"><tspan style="fill:#2f6fb5;font-weight:700">■</tspan> IN2 → D8　<tspan style="fill:#7b4fb5;font-weight:700">■</tspan> IN3 → D9</text>
+      <text class="s" x="668" y="346"><tspan style="fill:#8a8f96;font-weight:700">■</tspan> IN4 → D10　<tspan style="fill:#e86aa6;font-weight:700">■</tspan> ENB → D6</text>
+      <text class="s" x="668" y="380">電源線：</text>
+      <text class="s" x="668" y="398"><tspan style="fill:#c5352d;font-weight:700">■</tspan> 電池＋ → 12V 端子</text>
+      <text class="s" x="668" y="416"><tspan style="fill:#1b1b1d;font-weight:700">■</tspan> 電池− 與 Arduino GND → GND 端子</text>
+      <text class="s" x="668" y="434"><tspan style="fill:#e08a2c;font-weight:700">■</tspan> 5V 端子 → Arduino 5V</text>
+    </svg>
+    <p class="cap">示意圖，比例與零件外觀僅供辨識。不同廠牌的 L298N 模組，端子與排針的排列可能略有不同，請以板子上印的字為準。杜邦線的顏色可以任意選，圖中用不同顏色只是為了分辨。</p>
+  </div>
+  <div class="prose"><h3>電源線：4 條</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>從</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>電池盒紅線（＋）</td><td class="m">L298N +12V</td><td>端子標示 12V，實際接 7.4 V。經過開關</td></tr>
+      <tr><td>電池盒黑線（−）</td><td class="m">L298N GND</td><td>和下一條鎖在同一個端子</td></tr>
+      <tr><td class="m">L298N GND</td><td class="m">Arduino GND</td><td>共地，不可省略</td></tr>
+      <tr><td class="m">L298N +5V</td><td class="m">Arduino 5V</td><td>由 L298N 的穩壓供電給 Arduino</td></tr>
+    </tbody></table></div>
+  <div class="prose"><h3>控制線：6 條</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>L298N</th><th>Arduino</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td class="m">ENA</td><td class="m">D5（PWM）</td><td>左馬達的速度</td></tr>
+      <tr><td class="m">IN1</td><td class="m">D7</td><td rowspan="2">左馬達的方向</td></tr>
+      <tr><td class="m">IN2</td><td class="m">D8</td></tr>
+      <tr><td class="m">IN3</td><td class="m">D9</td><td rowspan="2">右馬達的方向</td></tr>
+      <tr><td class="m">IN4</td><td class="m">D10</td></tr>
+      <tr><td class="m">ENB</td><td class="m">D6（PWM）</td><td>右馬達的速度</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>速度腳位選 D5 和 D6，是因為這兩支腳位由同一個計時器產生 PWM，頻率相同（約 980 Hz），左右兩顆馬達的行為才會一致。</p>
+    <h3>馬達線：4 條</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>L298N</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="m">OUT1、OUT2</td><td>左馬達的兩個端子</td><td rowspan="2">哪一條接哪一個端子先不用管。方向反了可以對調兩條線，或在程式裡改一個設定</td></tr>
+      <tr><td class="m">OUT3、OUT4</td><td>右馬達的兩個端子</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>兩顆馬達在車上是左右對稱、面對面安裝的。所以同樣的電流方向，一顆會讓車子前進，另一顆會讓車子後退。這是正常的，程式 2 會處理。</p>
+    <h3>程式 5 才要接的測速模組：每個 3 條</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>測速模組</th><th>左輪接到</th><th>右輪接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="m">VCC</td><td class="m">Arduino 5V</td><td class="m">Arduino 5V</td><td>5V 腳位只有一個，用麵包板或一分多的杜邦線分出來</td></tr>
+      <tr><td class="m">GND</td><td class="m">Arduino GND</td><td class="m">Arduino GND</td><td></td></tr>
+      <tr><td class="m">OUT（或 D0）</td><td class="m">D2</td><td class="m">D3</td><td>Uno 只有 D2、D3 支援外部中斷</td></tr>
+    </tbody></table></div>
+
+  <div class="prose">
+    <h3>通電前的檢查</h3>
+    <ol>
+      <li>用三用電表量電池盒輸出，確認約 7–8.4 V，並確認紅線是正極。</li>
+      <li>確認電池正極接的是 <code>+12V</code> 端子，不是 <code>+5V</code>。接錯會燒掉模組或 Arduino。</li>
+      <li>確認三個 GND 連在一起。</li>
+      <li>確認 <code>ENA</code>、<code>ENB</code> 的跳線帽已拔掉。</li>
+      <li>把車子架高，讓兩個輪子懸空。第一次測試不要讓它在桌上跑。</li>
+    </ol>
+    <h3 id="l293d">如果你用的是 L293D 晶片</h3>
+    <p>程式不用改，Arduino 這一端的腳位也相同，只是驅動器那一端換成晶片的腳位編號。晶片缺口朝上時，左上角是第 1 腳，逆時針編號。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>作用</th><th>L298N 模組</th><th>L293D 腳位</th><th>接到</th></tr></thead>
+    <tbody>
+      <tr><td>左馬達速度</td><td class="m">ENA</td><td class="m">1（EN1,2）</td><td class="m">D5</td></tr>
+      <tr><td>左馬達方向</td><td class="m">IN1、IN2</td><td class="m">2、7</td><td class="m">D7、D8</td></tr>
+      <tr><td>左馬達輸出</td><td class="m">OUT1、OUT2</td><td class="m">3、6</td><td>左馬達</td></tr>
+      <tr><td>右馬達速度</td><td class="m">ENB</td><td class="m">9（EN3,4）</td><td class="m">D6</td></tr>
+      <tr><td>右馬達方向</td><td class="m">IN3、IN4</td><td class="m">10、15</td><td class="m">D9、D10</td></tr>
+      <tr><td>右馬達輸出</td><td class="m">OUT3、OUT4</td><td class="m">11、14</td><td>右馬達</td></tr>
+      <tr><td>馬達電源</td><td class="m">+12V</td><td class="m">8（VS）</td><td>電池＋</td></tr>
+      <tr><td>邏輯電源</td><td class="m">+5V（輸出）</td><td class="m">16（VSS）</td><td class="m">Arduino 5V</td></tr>
+      <tr><td>接地</td><td class="m">GND</td><td class="m">4、5、12、13</td><td>電池− 與 Arduino GND</td></tr>
+    </tbody></table></div>
+  <div class="prose"><p>L293D 沒有 5 V 穩壓，第 16 腳是「需要」5 V，不是「提供」5 V。Arduino 要另外供電：從 USB，或把電池接到 Arduino 的 <code>VIN</code>。另外它每通道只能連續供應 0.6 A，TT 馬達被卡住時會超過，晶片會發燙，測試時不要讓輪子長時間堵住。</p></div>
+</section>
+
+<section id="code">
+  <h2>程式</h2>
+  <div class="prose">
+    <p>五支程式都使用相同的腳位定義。每一支都是完整的，可以直接貼到 Arduino IDE 上傳。這些程式還沒有在實體電路上測試過，PWM 數值與死區要依你的馬達調整。</p>
+    <h3>先弄懂驅動器的三支腳位</h3>
+    <p>L298N 的每一顆馬達由三支腳位控制。兩支 <code>IN</code> 決定方向，一支 <code>EN</code> 決定給多少電。<code>EN</code>（ENA、ENB）的三種用法、跳線帽下面兩根針的差別與常見錯誤，在<a href="https://claude.ai/artifact/GE7pnSWVu7xbq7yPF9r7qL">馬達控制器教學</a>的「ENA 與 ENB」一節有完整說明。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>IN1</th><th>IN2</th><th>ENA</th><th>左馬達的動作</th></tr></thead>
+    <tbody>
+      <tr><td class="m">HIGH</td><td class="m">LOW</td><td>PWM 0–255</td><td>正轉，數字越大越快</td></tr>
+      <tr><td class="m">LOW</td><td class="m">HIGH</td><td>PWM 0–255</td><td>反轉</td></tr>
+      <tr><td class="m">任意</td><td class="m">任意</td><td class="m">0</td><td>滑行：斷電，靠慣性慢慢停</td></tr>
+      <tr><td class="m">HIGH</td><td class="m">HIGH</td><td class="m">255</td><td>煞車：馬達兩端短接，快速停止</td></tr>
+      <tr><td class="m">LOW</td><td class="m">LOW</td><td class="m">255</td><td>煞車，效果同上</td></tr>
+    </tbody></table></div>
+
+  <div class="prose">
+    <h3>程式 1：讓一顆馬達轉起來</h3>
+    <p>只控制左馬達。正轉兩秒、停一秒、反轉兩秒、停一秒，不斷重複。如果這支程式能動，表示電源、共地和左邊的接線都正確。</p>
+  </div>
+<pre class="code">// 程式 1：單顆馬達測試（左馬達）
+const int ENA = 5;   // 左馬達速度，PWM
+const int IN1 = 7;   // 左馬達方向
+const int IN2 = 8;
+
+void setup() {
+  pinMode(ENA, OUTPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(IN1, HIGH);   // 正轉
+  digitalWrite(IN2, LOW);
+  analogWrite(ENA, 200);     // 約 78% 的電
+  delay(2000);
+
+  analogWrite(ENA, 0);       // 停止（滑行）
+  delay(1000);
+
+  digitalWrite(IN1, LOW);    // 反轉
+  digitalWrite(IN2, HIGH);
+  analogWrite(ENA, 200);
+  delay(2000);
+
+  analogWrite(ENA, 0);
+  delay(1000);
+}</pre>
+  <div class="prose">
+    <p>測完左邊，把三個腳位改成 <code>ENB = 6</code>、<code>IN3 = 9</code>、<code>IN4 = 10</code> 再測一次右邊。</p>
+
+    <h3>程式 2：兩顆馬達，前進、後退、轉彎、煞車</h3>
+    <p>把控制一顆馬達的動作包成一個函式 <code>setMotor()</code>，速度用 −255 到 255 表示，正數前進、負數後退。再用 <code>drive(左, 右)</code> 同時指定兩輪。</p>
+    <p>第一次執行時，車子的「前進」可能有一輪往後轉。這時不用改接線，把對應的 <code>LEFT_REVERSED</code> 或 <code>RIGHT_REVERSED</code> 改成 <code>true</code> 即可。</p>
+  </div>
+<pre class="code">// 程式 2：兩顆馬達的基本動作
+const int ENA = 5, IN1 = 7, IN2 = 8;    // 左馬達
+const int ENB = 6, IN3 = 9, IN4 = 10;   // 右馬達
+
+// 某一輪的「前進」方向反了，就把它改成 true
+const bool LEFT_REVERSED  = false;
+const bool RIGHT_REVERSED = false;
+
+// speed：-255 ~ 255，正數前進、負數後退、0 滑行
+void setMotor(int en, int inA, int inB, int speed, bool reversed) {
+  speed = constrain(speed, -255, 255);
+  if (reversed) speed = -speed;
+  if (speed &gt; 0) {
+    digitalWrite(inA, HIGH);
+    digitalWrite(inB, LOW);
+  } else if (speed &lt; 0) {
+    digitalWrite(inA, LOW);
+    digitalWrite(inB, HIGH);
+  } else {
+    digitalWrite(inA, LOW);
+    digitalWrite(inB, LOW);
+  }
+  analogWrite(en, abs(speed));
+}
+
+void drive(int left, int right) {
+  setMotor(ENA, IN1, IN2, left,  LEFT_REVERSED);
+  setMotor(ENB, IN3, IN4, right, RIGHT_REVERSED);
+}
+
+void coast() {            // 滑行：斷電，慢慢停
+  drive(0, 0);
+}
+
+void brake() {            // 煞車：兩顆馬達都短接，快速停
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, HIGH);
+  analogWrite(ENA, 255);
+  analogWrite(ENB, 255);
+}
+
+void setup() {
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  coast();
+  delay(2000);            // 通電後等兩秒再動，方便把車放好
+}
+
+void loop() {
+  drive(180, 180);   delay(2000);   // 前進
+  brake();           delay(500);
+  drive(-180, -180); delay(2000);   // 後退
+  brake();           delay(500);
+  drive(-160, 160);  delay(600);    // 原地左轉
+  brake();           delay(500);
+  drive(160, -160);  delay(600);    // 原地右轉
+  brake();           delay(500);
+  drive(100, 200);   delay(1500);   // 向左畫弧
+  coast();           delay(2000);   // 滑行停下，可以和煞車比較
+}</pre>
+  <div class="tbl"><table>
+    <thead><tr><th>動作</th><th>左輪</th><th>右輪</th><th>呼叫</th></tr></thead>
+    <tbody>
+      <tr><td>前進</td><td>前</td><td>前</td><td class="m">drive(180, 180)</td></tr>
+      <tr><td>後退</td><td>後</td><td>後</td><td class="m">drive(-180, -180)</td></tr>
+      <tr><td>原地左轉</td><td>後</td><td>前</td><td class="m">drive(-160, 160)</td></tr>
+      <tr><td>原地右轉</td><td>前</td><td>後</td><td class="m">drive(160, -160)</td></tr>
+      <tr><td>向左畫弧</td><td>慢</td><td>快</td><td class="m">drive(100, 200)</td></tr>
+      <tr><td>滑行停止</td><td colspan="2">斷電</td><td class="m">coast()</td></tr>
+      <tr><td>煞車停止</td><td colspan="2">短接</td><td class="m">brake()</td></tr>
+    </tbody></table></div>
+
+  <div class="prose">
+    <h3>程式 3：量出死區，補償並校正左右輪</h3>
+    <p>分兩步做。第一步是量測：把車架高，打開序列埠監控視窗（鮑率 9600），程式會讓 PWM 從 0 開始每半秒加 5。記下左輪和右輪各自開始轉動時畫面上的數字，那就是它們的死區。</p>
+  </div>
+<pre class="code">// 程式 3A：量測死區。輪子懸空，看序列埠監控視窗
+const int ENA = 5, IN1 = 7, IN2 = 8;
+const int ENB = 6, IN3 = 9, IN4 = 10;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+}
+
+void loop() {
+  for (int pwm = 0; pwm &lt;= 150; pwm += 5) {
+    analogWrite(ENA, pwm);
+    analogWrite(ENB, pwm);
+    Serial.print("PWM = ");
+    Serial.println(pwm);
+    delay(500);
+  }
+  analogWrite(ENA, 0);
+  analogWrite(ENB, 0);
+  Serial.println("--- 重新開始 ---");
+  delay(3000);
+}</pre>
+  <div class="prose">
+    <p>第二步是把量到的數字填進下面的程式。<code>withDeadzone()</code> 會把命令 1–255 重新對映到「死區–255」，這樣再小的命令也能讓馬達動起來。<code>RIGHT_TRIM</code> 是修正左右輪差異的係數：讓車子在地上直走，如果偏左（右輪比較快），就把它調小一點，例如 0.95；偏右就調大。</p>
+  </div>
+<pre class="code">// 程式 3B：死區補償與左右輪校正
+const int ENA = 5, IN1 = 7, IN2 = 8;
+const int ENB = 6, IN3 = 9, IN4 = 10;
+const bool LEFT_REVERSED = false, RIGHT_REVERSED = false;
+
+const int   DEAD_L = 60;        // 填入程式 3A 量到的左輪死區
+const int   DEAD_R = 65;        // 右輪死區
+const float RIGHT_TRIM = 1.00;  // 車子偏左就調小，偏右就調大
+
+// 把 -255~255 的命令對映到死區以外的範圍
+int withDeadzone(int cmd, int dead) {
+  if (cmd == 0) return 0;
+  int mag = map(abs(cmd), 1, 255, dead, 255);
+  return cmd &gt; 0 ? mag : -mag;
+}
+
+void setMotor(int en, int inA, int inB, int speed, bool reversed) {
+  speed = constrain(speed, -255, 255);
+  if (reversed) speed = -speed;
+  digitalWrite(inA, speed &gt; 0 ? HIGH : LOW);
+  digitalWrite(inB, speed &lt; 0 ? HIGH : LOW);
+  analogWrite(en, abs(speed));
+}
+
+// left、right：-255 ~ 255 的「命令」，不是實際的 PWM
+void drive(int left, int right) {
+  right = (int)(right * RIGHT_TRIM);
+  setMotor(ENA, IN1, IN2, withDeadzone(left,  DEAD_L), LEFT_REVERSED);
+  setMotor(ENB, IN3, IN4, withDeadzone(right, DEAD_R), RIGHT_REVERSED);
+}
+
+void setup() {
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  drive(0, 0);
+  delay(2000);
+}
+
+void loop() {
+  drive(20, 20);    delay(3000);   // 很小的命令也會動
+  drive(0, 0);      delay(1000);
+  drive(150, 150);  delay(3000);   // 觀察有沒有走直線，調整 RIGHT_TRIM
+  drive(0, 0);      delay(3000);
+}</pre>
+  <div class="prose">
+    <p>這種校正有它的極限。<code>RIGHT_TRIM</code> 只在你調整時的那個速度、那個電池電量、那個地面上是準的。換了速度或電池變弱，又會開始偏。要真正解決，必須量測實際轉速，這是程式 5 做的事。</p>
+
+    <h3>程式 4：緩啟動與緩停止</h3>
+    <p>直接從 0 跳到全速，馬達的啟動電流很大，車子也會猛衝一下。緩啟動是讓實際送出的速度一步一步靠近目標。</p>
+    <p>這支程式不用 <code>delay()</code> 來等待，改用 <code>millis()</code> 檢查「是不是又過了 10 毫秒」。這樣 <code>loop()</code> 不會被卡住，之後要加入感測器或遙控，程式都還能即時反應。</p>
+  </div>
+<pre class="code">// 程式 4：緩啟動與緩停止（不使用 delay 計時）
+const int ENA = 5, IN1 = 7, IN2 = 8;
+const int ENB = 6, IN3 = 9, IN4 = 10;
+const bool LEFT_REVERSED = false, RIGHT_REVERSED = false;
+
+const int RAMP_STEP = 5;        // 每次最多改變多少
+const int RAMP_INTERVAL = 10;   // 每隔幾毫秒改變一次；5 與 10 的組合約半秒從 0 到 255
+
+int targetL = 0, targetR = 0;   // 想要的速度
+int currentL = 0, currentR = 0; // 目前實際送出的速度
+unsigned long lastRamp = 0;
+unsigned long lastChange = 0;
+int stage = 0;
+
+void setMotor(int en, int inA, int inB, int speed, bool reversed) {
+  speed = constrain(speed, -255, 255);
+  if (reversed) speed = -speed;
+  digitalWrite(inA, speed &gt; 0 ? HIGH : LOW);
+  digitalWrite(inB, speed &lt; 0 ? HIGH : LOW);
+  analogWrite(en, abs(speed));
+}
+
+// 讓 current 往 target 靠近一步
+int approach(int current, int target) {
+  if (current &lt; target) return min(current + RAMP_STEP, target);
+  if (current &gt; target) return max(current - RAMP_STEP, target);
+  return current;
+}
+
+void updateRamp() {
+  if (millis() - lastRamp &lt; RAMP_INTERVAL) return;
+  lastRamp += RAMP_INTERVAL;
+  currentL = approach(currentL, targetL);
+  currentR = approach(currentR, targetR);
+  setMotor(ENA, IN1, IN2, currentL, LEFT_REVERSED);
+  setMotor(ENB, IN3, IN4, currentR, RIGHT_REVERSED);
+}
+
+void setup() {
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  lastRamp = lastChange = millis();
+}
+
+void loop() {
+  updateRamp();                       // 每圈都呼叫，它自己決定要不要動作
+
+  if (millis() - lastChange &gt;= 3000) { // 每 3 秒換一個目標
+    lastChange += 3000;
+    stage = (stage + 1) % 4;
+    if (stage == 0) { targetL = 0;    targetR = 0;    }
+    if (stage == 1) { targetL = 200;  targetR = 200;  }  // 緩緩加速前進
+    if (stage == 2) { targetL = 0;    targetR = 0;    }  // 緩緩停下
+    if (stage == 3) { targetL = -200; targetR = -200; }  // 緩緩加速後退
+  }
+}</pre>
+
+  <div class="prose">
+    <h3>程式 5：用測速碼盤讓兩輪同速</h3>
+    <p>前面四支都是開迴路：程式送出 PWM，但不知道輪子實際轉多快。這一支加上測速碼盤，變成閉迴路。</p>
+    <p>碼盤是一片有 20 個槽的圓盤，裝在馬達軸上。光遮斷模組一邊發光、一邊收光，碼盤轉動時齒會交替擋住光線，模組的輸出就在高低電位之間跳動。每跳一次，Arduino 的<b class="term">中斷</b>就把計數加一。上升與下降都算，一圈是 40 次。</p>
+    <p>每隔 0.1 秒，程式看這段時間數到幾次，換算成每分鐘轉速，再和目標比較。轉得比目標慢就加大 PWM，比目標快就減小。兩輪各自這樣修正，轉速就會一致，車子就能走直線，上坡或電池變弱時也會自動補償。</p>
+  </div>
+<pre class="code">// 程式 5：測速碼盤 + PI 控制，讓兩輪維持相同轉速（只做前進）
+const int ENA = 5, IN1 = 7, IN2 = 8;
+const int ENB = 6, IN3 = 9, IN4 = 10;
+const bool LEFT_REVERSED = false, RIGHT_REVERSED = false;
+const int ENC_L = 2, ENC_R = 3;        // 測速模組的訊號，必須接 D2、D3
+
+const float COUNTS_PER_REV = 40.0;     // 20 格碼盤，上升與下降都計數
+const unsigned long SAMPLE_MS = 100;   // 每 0.1 秒計算一次
+const int DEAD = 60;                   // 死區，當作 PWM 的起點
+
+float targetRPM = 100.0;               // 目標：輸出軸每分鐘 100 轉
+float Kp = 0.8, Ki = 2.0;              // 先用這組，再依實際反應調整
+float integL = 0, integR = 0;
+
+volatile unsigned long countL = 0, countR = 0;   // 中斷裡會改的變數要加 volatile
+unsigned long lastSample = 0;
+
+void onLeft()  { countL++; }
+void onRight() { countR++; }
+
+void setMotor(int en, int inA, int inB, int speed, bool reversed) {
+  speed = constrain(speed, -255, 255);
+  if (reversed) speed = -speed;
+  digitalWrite(inA, speed &gt; 0 ? HIGH : LOW);
+  digitalWrite(inB, speed &lt; 0 ? HIGH : LOW);
+  analogWrite(en, abs(speed));
+}
+
+// 依目標與量測轉速算出 PWM。integ 是這一輪自己的積分累計
+int piControl(float target, float measured, float &amp;integ) {
+  if (target &lt;= 0) { integ = 0; return 0; }
+  float err = target - measured;
+  integ += Ki * err * (SAMPLE_MS / 1000.0);
+  integ = constrain(integ, -(255 - DEAD), 255 - DEAD);   // 限制積分，避免累積過頭
+  float u = DEAD + Kp * err + integ;
+  return constrain((int)u, 0, 255);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  pinMode(ENC_L, INPUT_PULLUP);
+  pinMode(ENC_R, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_L), onLeft,  CHANGE);
+  attachInterrupt(digitalPinToInterrupt(ENC_R), onRight, CHANGE);
+  delay(2000);
+  lastSample = millis();
+}
+
+void loop() {
+  if (millis() - lastSample &lt; SAMPLE_MS) return;
+  lastSample += SAMPLE_MS;
+
+  noInterrupts();                      // 讀取時暫停中斷，避免讀到改到一半的數值
+  unsigned long cL = countL, cR = countR;
+  countL = 0; countR = 0;
+  interrupts();
+
+  // 0.1 秒內的計數 → 每分鐘轉速
+  float rpmL = cL / COUNTS_PER_REV * (60000.0 / SAMPLE_MS);
+  float rpmR = cR / COUNTS_PER_REV * (60000.0 / SAMPLE_MS);
+
+  int pwmL = piControl(targetRPM, rpmL, integL);
+  int pwmR = piControl(targetRPM, rpmR, integR);
+  setMotor(ENA, IN1, IN2, pwmL, LEFT_REVERSED);
+  setMotor(ENB, IN3, IN4, pwmR, RIGHT_REVERSED);
+
+  // 序列繪圖家可以直接畫出這四條線
+  Serial.print(rpmL); Serial.print(' ');
+  Serial.print(rpmR); Serial.print(' ');
+  Serial.print(pwmL); Serial.print(' ');
+  Serial.println(pwmR);
+}</pre>
+  <div class="prose">
+    <p>這支程式有三個要知道的限制：</p>
+    <ul>
+      <li>這種碼盤只有一路訊號，分不出正轉還是反轉，所以這裡只示範前進。要後退，就由程式自己記住目前的命令方向。</li>
+      <li>解析度不高。0.1 秒內多數一次或少數一次，換算就差 15 rpm，所以畫出來的轉速是階梯狀的。這是正常的。</li>
+      <li><code>Kp</code>、<code>Ki</code> 要調。先把 <code>Ki</code> 設為 0，<code>Kp</code> 由小加大，直到反應夠快但還不會忽快忽慢；再把 <code>Ki</code> 加回來，讓轉速能確實到達目標。</li>
+    </ul>
+    <p>調整時用 Arduino IDE 的「序列繪圖家」看 <code>rpmL</code>、<code>rpmR</code> 兩條線，用手輕輕捏住一個輪子，應該會看到它的 PWM 上升、轉速很快回到目標。</p>
+  </div>
+</section>
+
+<section id="debug">
+  <h2>排錯</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>狀況</th><th>可能原因</th><th>怎麼檢查</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">兩顆馬達都不轉</th><td>電池開關沒開或沒電；沒有共地；PWM 低於死區</td><td>量 L298N 的 +12V 與 GND 之間有沒有 7 V 以上；確認 Arduino GND 有接到 L298N GND；把 PWM 改成 255 試試</td></tr>
+      <tr><th scope="row">只有一顆會轉</th><td>該側的控制線或馬達線鬆脫；腳位編號寫錯</td><td>把兩顆馬達的線對調。問題跟著馬達走是馬達或它的線；留在同一側是驅動器或控制線</td></tr>
+      <tr><th scope="row">馬達只會全速，無法調速</th><td>ENA、ENB 的跳線帽沒拔</td><td>拔掉跳線帽，確認 ENA、ENB 接到 D5、D6</td></tr>
+      <tr><th scope="row">方向和預期相反</th><td>馬達線的兩條接反，或左右對稱安裝造成</td><td>改 <code>LEFT_REVERSED</code> 或 <code>RIGHT_REVERSED</code>，或對調該馬達的兩條線</td></tr>
+      <tr><th scope="row">馬達一啟動 Arduino 就重開機</th><td>電池供電能力不足，啟動瞬間電壓被拉低</td><td>換充飽的 18650；改用程式 4 的緩啟動；確認沒有用方形 9 V 電池</td></tr>
+      <tr><th scope="row">馬達發出嗡嗡聲但不轉</th><td>PWM 在死區內；輪子被卡住；電池電壓太低</td><td>提高 PWM；用手幫它轉一下；量電池電壓</td></tr>
+      <tr><th scope="row">L298N 的散熱片很燙</th><td>馬達長時間被堵住，或電池電壓太高</td><td>溫熱是正常的。燙到不能碰就先斷電，檢查輪子是否卡住</td></tr>
+      <tr><th scope="row">車子走不直</th><td>兩顆馬達本來就不一樣快</td><td>程式 3 的 <code>RIGHT_TRIM</code> 可以改善；要徹底解決用程式 5</td></tr>
+      <tr><th scope="row">程式 5 讀到的轉速一直是 0</th><td>測速模組沒對準碼盤、訊號線沒接到 D2 或 D3</td><td>用手慢慢轉輪子，看模組上的指示燈有沒有跟著一亮一滅</td></tr>
+      <tr><th scope="row">程式 5 的轉速忽大忽小、不穩定</th><td>增益太高；訊號有雜訊造成多算</td><td>把 <code>Kp</code> 減半；確認馬達端子有焊 0.1 µF 電容；訊號線不要和馬達線綁在一起</td></tr>
+      <tr><th scope="row">上傳程式失敗</th><td>電池與 USB 同時供電造成干擾</td><td>關掉電池開關再上傳</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="terms">
+  <h2>名詞</h2>
+  <div class="prose">
+    <dl class="gloss">
+      <dt>差速驅動</dt><dd>左右兩輪各由一顆馬達驅動，靠兩輪的速度差來轉彎，不需要轉向機構。</dd>
+      <dt>H 橋</dt><dd>能讓電流正向或反向流過馬達的電路。一片 L298N 裡有兩組，所以可以控制兩顆馬達。</dd>
+      <dt>PWM</dt><dd>快速開關的方波訊號。開的時間比例越高，馬達得到的平均電壓越高。Arduino 用 <code>analogWrite(腳位, 0–255)</code> 輸出，只有標示 ~ 的腳位可以用。</dd>
+      <dt>EN（Enable，致能）</dt><dd>驅動器上決定「這顆馬達通不通電」的腳位。接 PWM 訊號就能調速。</dd>
+      <dt>IN（Input，輸入）</dt><dd>驅動器上決定電流方向的腳位，每顆馬達兩支。</dd>
+      <dt>跳線帽</dt><dd>套在兩根排針上、把它們接通的小塑膠塊。L298N 出廠時用它把 ENA、ENB 固定接到 5 V，也就是永遠全速。</dd>
+      <dt>共地</dt><dd>把不同電源、不同電路板的 GND 接在一起，讓它們對「0 V 在哪裡」有一致的認定。</dd>
+      <dt>壓降</dt><dd>電流流過元件時損失掉的電壓。L298N 約 2 V。</dd>
+      <dt>啟動死區</dt><dd>PWM 太小、馬達的力氣贏不了靜摩擦而不會轉的那一段範圍。</dd>
+      <dt>死區補償</dt><dd>在程式裡把命令對映到死區以上的範圍，讓任何非零的命令都能讓馬達轉動。</dd>
+      <dt>滑行</dt><dd>斷電讓馬達靠慣性自己停下來。</dd>
+      <dt>煞車</dt><dd>把馬達兩端短接。轉動中的馬達會發電，這股電流產生反向的力量讓它快速停止。</dd>
+      <dt>堵轉</dt><dd>通著電但輪子被卡住不能轉。這時電流最大，TT 馬達可超過 1 A，時間長了馬達與驅動器都會過熱。</dd>
+      <dt>緩啟動</dt><dd>讓速度逐步上升而不是瞬間跳到目標，可以減少啟動時的電流衝擊與車身晃動。</dd>
+      <dt>非阻塞</dt><dd>程式不停下來等待，而是每次經過時檢查時間到了沒。相對的是用 <code>delay()</code> 的阻塞寫法，等待期間什麼都不能做。</dd>
+      <dt>測速碼盤</dt><dd>裝在軸上、有一圈等距開槽的圓盤。</dd>
+      <dt>光遮斷模組</dt><dd>一邊發紅外光、一邊收光的 U 形感測器。碼盤的齒通過槽時擋住光線，輸出就改變。</dd>
+      <dt>中斷</dt><dd>指定的腳位一有變化，Arduino 就立刻暫停手邊的工作去執行一小段程式。用它計數才不會漏掉脈波。Uno 只有 D2、D3 可用。</dd>
+      <dt>volatile</dt><dd>C 語言的關鍵字，告訴編譯器「這個變數會在中斷裡被改掉」，每次都要重新讀取它的值。</dd>
+      <dt>開迴路、閉迴路</dt><dd>開迴路只送命令、不看結果。閉迴路會量測結果並修正。程式 1 到 4 是開迴路，程式 5 是閉迴路。</dd>
+      <dt>PI 控制</dt><dd>閉迴路控制的一種。P（比例）依目前的誤差修正，I（積分）依誤差累積的總量修正，用來消除一直存在的小落差。</dd>
+      <dt>18650</dt><dd>直徑 18 mm、長 65 mm 的圓柱形鋰電池，單顆標稱 3.7 V、充飽 4.2 V。短路會起火，務必使用有保護板的電池與電池盒。</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>本頁的程式尚未在實體電路上測試。馬達的死區、電流與轉速為常見 TT 馬達的典型值，實際請以你手上的零件為準。</footer>
+</div>

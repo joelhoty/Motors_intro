@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>馬達教材索引</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 索引頁：沿用各講義的配色與字體。先給學習路線，再依馬達種類、依主題查章節。 */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --plot:#f6f8fa; --ink:#17212b; --muted:#56636f; --line:#cdd5dc;
+  --copper:#b55d1c; --north:#c5352d; --south:#235fb4; --steel:#8793a0; --good:#1c8757;
+  --font-body:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark } }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding-block:40px 72px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:52px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.2;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:25px;line-height:1.3;margin:0;font-weight:700}
+h3{font-size:18px;line-height:1.35;margin:0;font-weight:700}
+p{margin:0}
+.lead{font-size:18px;color:var(--muted);max-width:40em}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+a{color:var(--copper);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:18px}
+.note{color:var(--muted);max-width:44em}
+code{font-family:var(--font-mono);font-size:.9em}
+
+/* 學習路線 */
+ol.path{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;counter-reset:step}
+ol.path>li{counter-increment:step;display:grid;grid-template-columns:44px 1fr;gap:4px 16px;
+  background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
+ol.path>li::before{content:counter(step);grid-row:1 / span 4;width:36px;height:36px;border-radius:50%;
+  border:2px solid var(--copper);color:var(--copper);font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono)}
+.tag{display:inline-block;font-size:12px;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 6px;margin-left:8px;vertical-align:2px;font-weight:500}
+.files{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14.5px}
+.files a{font-family:var(--font-mono);font-size:13.5px}
+.chap{font-size:14px;color:var(--muted)}
+.chap a{color:var(--muted)}
+.chap a:hover{color:var(--copper)}
+
+/* 表格 */
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14.5px;width:100%;min-width:640px}
+th,td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+tbody th{white-space:nowrap;font-weight:700}
+td a{white-space:nowrap}
+td .sep{color:var(--line);margin:0 4px}
+.none{color:var(--steel)}
+
+/* 其他版本 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.card p{font-size:14.5px;color:var(--muted)}
+footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">教材庫 · MOTORS</div>
+  <h1>馬達教材索引</h1>
+  <p class="lead">從「有哪些馬達、差在哪裡」開始，到直流馬達的原理與 PID 控制，再到驅動板與兩個 Arduino 實作專題。每份講義都有互動 HTML 頁面與內容相同的 Markdown 版本。</p>
+  <nav>
+    <a href="#path">學習路線</a>
+    <a href="#by-motor">依馬達查</a>
+    <a href="#by-topic">依主題查</a>
+    <a href="#versions">其他版本</a>
+    <a href="#files">檔案清單</a>
+  </nav>
+</header>
+
+<section id="path">
+  <h2>學習路線</h2>
+  <p class="note">建議依序閱讀。前兩份講原理，第三份講驅動板，最後兩份是動手做的專題。</p>
+  <ol class="path">
+    <li>
+      <h3>馬達的類型、差異與控制方法 <span class="tag">總覽 · 互動模擬</span></h3>
+      <p>直流馬達、TT 馬達、步進馬達、RC 舵機、工業伺服馬達五種一起比：構造、轉動原理、控制訊號，同樣負載下的反應，以及怎麼選。後半以直流馬達為例深入換向、動態模型、H 橋與 PWM、編碼器、PID，附 Arduino 程式與名詞總表。</p>
+      <div class="files"><a href="motor-types.html">motor-types.html</a><a href="motor-types.md">motor-types.md</a></div>
+      <p class="chap">章節：
+        <a href="motor-types.html#start">五種馬達一張表</a> ·
+        <a href="motor-types.html#terms">基礎觀念</a> ·
+        <a href="motor-types.html#arena">同負載比較</a> ·
+        <a href="motor-types.html#design">構造與控制</a> ·
+        <a href="motor-types.html#choose">怎麼選</a> ·
+        <a href="motor-types.html#dc-deep">直流馬達深入</a> ·
+        <a href="motor-types.html#arduino">Arduino 範例</a> ·
+        <a href="motor-types.html#glossary">名詞總表</a></p>
+    </li>
+    <li>
+      <h3>有刷直流馬達：結構、動態模擬、驅動與控制 <span class="tag">原理 · 實驗台</span></h3>
+      <p>直流馬達專篇。結構剖面與運轉原理、數學模型與動態模擬、H 橋與 PWM 驅動、編碼器回授與 PID 閉迴路控制，最後規劃 Arduino 示範程式。</p>
+      <div class="files"><a href="dc-motor.html">dc-motor.html</a><a href="dc-motor.md">dc-motor.md</a></div>
+      <p class="chap">章節：
+        <a href="dc-motor.html#compare">四種馬達的差異</a> ·
+        <a href="dc-motor.html#structure">結構與原理</a> ·
+        <a href="dc-motor.html#dynamics">特性與動態模擬</a> ·
+        <a href="dc-motor.html#drive">H 橋與 PWM</a> ·
+        <a href="dc-motor.html#control">編碼器與 PID</a> ·
+        <a href="dc-motor.html#arduino">Arduino 示範</a></p>
+    </li>
+    <li>
+      <h3>馬達控制器：L298N 與 PCA9685 <span class="tag">驅動板</span></h3>
+      <p>兩塊板子做的是不同的事：L298N 是雙 H 橋，負責把電流送進馬達；PCA9685 是 16 通道 PWM 訊號產生板，負責發訊號。ENA／ENB 致能腳位、各自的接線與程式，以及兩塊一起用的方式。</p>
+      <div class="files"><a href="motor-controllers.html">motor-controllers.html</a><a href="motor-controllers.md">motor-controllers.md</a></div>
+      <p class="chap">章節：
+        <a href="motor-controllers.html#overview">兩塊板子的分工</a> ·
+        <a href="motor-controllers.html#l298n">L298N</a> ·
+        <a href="motor-controllers.html#enable">ENA 與 ENB</a> ·
+        <a href="motor-controllers.html#pca9685">PCA9685</a> ·
+        <a href="motor-controllers.html#together">兩塊一起用</a> ·
+        <a href="motor-controllers.html#debug">排錯</a></p>
+    </li>
+    <li>
+      <h3>TT 馬達的 Arduino 實作：兩輪車底盤 <span class="tag">專題</span></h3>
+      <p>用 L298N 驅動兩顆 TT 馬達做兩輪車。驅動器怎麼選、材料清單、為什麼用 7.4 V 供電、完整接線，五支程式逐步加功能，再加上排錯。</p>
+      <div class="files"><a href="tt-motor.html">tt-motor.html</a><a href="tt-motor.md">tt-motor.md</a></div>
+      <p class="chap">章節：
+        <a href="tt-motor.html#plan">規劃</a> ·
+        <a href="tt-motor.html#driver">驅動器選擇</a> ·
+        <a href="tt-motor.html#bom">材料清單</a> ·
+        <a href="tt-motor.html#power">電源</a> ·
+        <a href="tt-motor.html#wiring">接線</a> ·
+        <a href="tt-motor.html#code">程式</a> ·
+        <a href="tt-motor.html#debug">排錯</a></p>
+    </li>
+    <li>
+      <h3>MG996R 伺服馬達的 Arduino 實作 <span class="tag">專題</span></h3>
+      <p>脈波寬度怎麼代表角度、為什麼不能接 Arduino 的 5V 腳位、接線、不接控制板直接用 Arduino 驅動（含兩到三顆的接法）、何時改用 PCA9685、角度與速度控制程式，以及 360° 連續旋轉版（可以一直轉，但不能定位）。</p>
+      <div class="files"><a href="mg996r-servo.html">mg996r-servo.html</a><a href="mg996r-servo.md">mg996r-servo.md</a></div>
+      <p class="chap">章節：
+        <a href="mg996r-servo.html#signal">控制訊號</a> ·
+        <a href="mg996r-servo.html#power">供電</a> ·
+        <a href="mg996r-servo.html#wiring">接線</a> ·
+        <a href="mg996r-servo.html#controller">控制器選擇</a> ·
+        <a href="mg996r-servo.html#direct">直接用 Arduino 驅動</a> ·
+        <a href="mg996r-servo.html#code">程式</a> ·
+        <a href="mg996r-servo.html#continuous">360° 連續旋轉</a> ·
+        <a href="mg996r-servo.html#debug">排錯</a></p>
+    </li>
+  </ol>
+</section>
+
+<section id="by-motor">
+  <h2>依馬達查</h2>
+  <p class="note">每種馬達在哪裡講原理、在哪裡動手做。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>馬達</th><th>原理與比較</th><th>深入／專篇</th><th>實作</th><th>搭配驅動</th></tr></thead>
+    <tbody>
+      <tr><th>有刷直流馬達</th>
+        <td><a href="motor-types.html#dc">總覽 · 直流馬達</a></td>
+        <td><a href="dc-motor.html">dc-motor</a><span class="sep">|</span><a href="motor-types.html#dc-deep">總覽 · 深入 1–5</a></td>
+        <td><span class="none">見 TT 馬達</span></td>
+        <td><a href="motor-controllers.html#l298n">L298N</a></td></tr>
+      <tr><th>TT 減速馬達</th>
+        <td><a href="motor-types.html#tt">總覽 · TT 馬達</a></td>
+        <td><span class="none">—</span></td>
+        <td><a href="tt-motor.html">兩輪車底盤</a></td>
+        <td><a href="motor-controllers.html#l298n">L298N</a></td></tr>
+      <tr><th>步進馬達</th>
+        <td><a href="motor-types.html#stepper">總覽 · 步進馬達</a></td>
+        <td><span class="none">—</span></td>
+        <td><span class="none">尚無專篇</span></td>
+        <td><a href="motor-types.html#stepper">見總覽</a></td></tr>
+      <tr><th>RC 舵機（伺服）</th>
+        <td><a href="motor-types.html#servo">總覽 · RC 舵機</a></td>
+        <td><span class="none">—</span></td>
+        <td><a href="mg996r-servo.html">MG996R</a></td>
+        <td><a href="motor-controllers.html#pca9685">PCA9685</a></td></tr>
+      <tr><th>工業伺服馬達</th>
+        <td><a href="motor-types.html#industrial">總覽 · 工業伺服</a></td>
+        <td><a href="types-gemini-4-argon-medium.html#servo-vs-ind">RC 舵機 vs 工業伺服</a></td>
+        <td><span class="none">—</span></td>
+        <td><span class="none">專用驅動器</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="by-topic">
+  <h2>依主題查</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>主題</th><th>去哪裡看</th></tr></thead>
+    <tbody>
+      <tr><th>結構與轉動原理</th><td><a href="motor-types.html#design">總覽 · 構造與控制</a><span class="sep">|</span><a href="dc-motor.html#structure">直流 · 結構與原理</a><span class="sep">|</span><a href="motor-types.html#structure">換向與力矩漣波</a></td></tr>
+      <tr><th>剖面與運作模擬</th><td><a href="types-gemini-4-argon-medium.html#dual-cut-lab">雙剖面實驗台</a><span class="sep">|</span><a href="motor-types.html#arena">同負載五種反應</a><span class="sep">|</span><a href="dc-motor.html#dynamics">直流動態模擬</a></td></tr>
+      <tr><th>H 橋與 PWM</th><td><a href="motor-types.html#drive">總覽 · 深入 3</a><span class="sep">|</span><a href="dc-motor.html#drive">直流 · 驅動</a><span class="sep">|</span><a href="motor-controllers.html#l298n">L298N</a></td></tr>
+      <tr><th>伺服脈波訊號</th><td><a href="mg996r-servo.html#signal">MG996R · 控制訊號</a><span class="sep">|</span><a href="mg996r-servo.html#direct">不接控制板直接驅動</a><span class="sep">|</span><a href="motor-controllers.html#pca9685">PCA9685</a></td></tr>
+      <tr><th>編碼器與回授</th><td><a href="motor-types.html#encoder">總覽 · 深入 4</a><span class="sep">|</span><a href="dc-motor.html#control">直流 · 閉迴路控制</a></td></tr>
+      <tr><th>PID 閉迴路控制</th><td><a href="motor-types.html#control">總覽 · 深入 5</a><span class="sep">|</span><a href="dc-motor.html#control">直流 · 編碼器與 PID</a></td></tr>
+      <tr><th>供電</th><td><a href="tt-motor.html#power">TT · 為什麼用 7.4 V</a><span class="sep">|</span><a href="mg996r-servo.html#power">MG996R · 不能接 5V 腳位</a></td></tr>
+      <tr><th>Arduino 程式</th><td><a href="motor-types.html#arduino">總覽範例</a><span class="sep">|</span><a href="motor-controllers.html#l298n-code">L298N</a><span class="sep">|</span><a href="motor-controllers.html#pca-code">PCA9685</a><span class="sep">|</span><a href="tt-motor.html#code">兩輪車</a><span class="sep">|</span><a href="mg996r-servo.html#code">MG996R</a></td></tr>
+      <tr><th>選型</th><td><a href="motor-types.html#choose">總覽 · 怎麼選</a><span class="sep">|</span><a href="tt-motor.html#driver">TT · 驅動器怎麼選</a><span class="sep">|</span><a href="mg996r-servo.html#controller">MG996R · 控制器怎麼選</a></td></tr>
+      <tr><th>排錯</th><td><a href="motor-controllers.html#debug">控制器</a><span class="sep">|</span><a href="tt-motor.html#debug">TT 兩輪車</a><span class="sep">|</span><a href="mg996r-servo.html#debug">MG996R</a></td></tr>
+      <tr><th>名詞</th><td><a href="motor-types.html#glossary">總覽 · 名詞總表</a><span class="sep">|</span><a href="motor-controllers.html#terms">控制器</a><span class="sep">|</span><a href="tt-motor.html#terms">TT</a><span class="sep">|</span><a href="mg996r-servo.html#terms">MG996R</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="versions">
+  <h2>其他版本</h2>
+  <p class="note">同一主題由不同模型產生的版本，可與主線講義對照閱讀。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>五種馬達的結構、差異與控制方法</h3>
+      <p>Gemini 4 Carbon (Medium) 版的總覽，章節與 motor-types 對應，深入章節加入正交編碼器 4 倍頻、H 橋續流路徑等細節。</p>
+      <div class="files"><a href="motor-types-gemini-4-carbon-medium.html">motor-types-gemini-4-carbon-medium.html</a></div>
+    </div>
+    <div class="card">
+      <h3>各種馬達水平／垂直雙剖面與控制互動實驗台</h3>
+      <p>Gemini 4 Argon (Medium) 版。可切換四種馬達的剖面動畫、控制訊號波形與加載反應，並比較 RC 舵機與工業伺服。</p>
+      <div class="files"><a href="types-gemini-4-argon-medium.html">types-gemini-4-argon-medium.html</a><a href="types-gemini-4-argon-medium.md">.md</a></div>
+    </div>
+    <div class="card">
+      <h3>課程大綱</h3>
+      <p>教材最初的章節規劃（直流、TT、步進、伺服、設計、剖面模擬、編碼器與控制），標出各章對應的講義。</p>
+      <div class="files"><a href="types.md">types.md</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="files">
+  <h2>檔案清單</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>檔案</th><th>內容</th></tr></thead>
+    <tbody>
+      <tr><th><a href="motor-types.html">motor-types</a></th><td>五種馬達總覽（.html / .md）</td></tr>
+      <tr><th><a href="dc-motor.html">dc-motor</a></th><td>有刷直流馬達專篇（.html / .md）</td></tr>
+      <tr><th><a href="motor-controllers.html">motor-controllers</a></th><td>L298N 與 PCA9685（.html / .md）</td></tr>
+      <tr><th><a href="tt-motor.html">tt-motor</a></th><td>TT 馬達兩輪車實作（.html / .md）</td></tr>
+      <tr><th><a href="mg996r-servo.html">mg996r-servo</a></th><td>MG996R 伺服馬達實作（.html / .md）</td></tr>
+      <tr><th><a href="motor-types-gemini-4-carbon-medium.html">motor-types-gemini-4-carbon-medium</a></th><td>總覽的 Gemini 4 Carbon 版（.html）</td></tr>
+      <tr><th><a href="types-gemini-4-argon-medium.html">types-gemini-4-argon-medium</a></th><td>雙剖面互動實驗台，Gemini 4 Argon 版（.html / .md）</td></tr>
+      <tr><th><a href="types.md">types.md</a></th><td>課程大綱</td></tr>
+      <tr><th><a href="tools/html2md.js">tools/html2md.js</a></th><td>把實作講義 HTML 轉成 Markdown：<code>node tools/html2md.js tt-motor.html</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>步進馬達目前只在總覽中介紹，還沒有獨立的實作專篇。</footer>
+
+</div>
+</body>
+</html>

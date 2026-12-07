@@ -1,0 +1,9 @@
+# 系統與編輯器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.swp
+
+# Node（tools/html2md.js 不需要安裝套件）
+node_modules/

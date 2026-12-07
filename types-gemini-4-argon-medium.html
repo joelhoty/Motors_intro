@@ -1,0 +1,2082 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>各種馬達（含 RC 舵機與工業伺服馬達）水平／垂直雙剖面與控制互動實驗台 · Gemini 4 Argon (Medium)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --plot:#f6f8fa; --ink:#17212b; --muted:#56636f; --line:#cdd5dc;
+  --copper:#b55d1c; --north:#c5352d; --south:#235fb4; --steel:#8793a0; --good:#1c8757; --warn:#c06c14; --pcb:#1b6b48; --purple:#6f42c1;
+  --font-body:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; --warn:#f0a44c; --pcb:#278a5f; --purple:#a98eda; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; --warn:#f0a44c; --pcb:#278a5f; --purple:#a98eda; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15.5px;line-height:1.7;margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:32px 18px 72px;display:flex;flex-direction:column;gap:42px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+h1{font-size:clamp(24px,3.8vw,36px);line-height:1.24;margin:0;font-weight:700}
+h2{font-size:22px;line-height:1.3;margin:0;font-weight:700}
+h3{font-size:16px;margin:0;font-weight:700}
+p{margin:0}
+.lead{font-size:16px;color:var(--muted);max-width:60em}
+nav{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14.5px}
+a{color:var(--copper);text-underline-offset:3px}
+
+.bench{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:20px}
+.bench-header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:14px}
+
+.motor-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.motor-tabs button{font-size:14.5px;font-weight:600;padding:8px 14px;border-radius:6px}
+
+/* 雙剖面網格 */
+.cut-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+@media (max-width:940px){ .cut-grid{grid-template-columns:1fr} }
+.cut-card{background:var(--plot);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.cut-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cut-card-head h4{margin:0;font-size:14.5px;font-weight:700;color:var(--ink)}
+.cut-card-head span{font-size:12px;font-family:var(--font-mono);color:var(--copper);background:var(--panel);padding:2px 7px;border-radius:4px;border:1px solid var(--line)}
+canvas{display:block;width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);padding-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+.ctrl-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start;border-top:1px solid var(--line);padding-top:18px}
+@media (max-width:940px){ .ctrl-grid{grid-template-columns:1fr} }
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+.ctl{display:flex;flex-direction:column;gap:5px}
+.ctl-h{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.ctl-h output{font-family:var(--font-mono);color:var(--copper);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--copper);margin:0;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:13.5px;color:var(--ink);background:var(--plot);border:1px solid var(--line);border-radius:4px;padding:6px 11px;cursor:pointer;transition:background .12s}
+button:hover{border-color:var(--steel)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn-step{font-family:var(--font-mono);font-weight:600;border-color:var(--copper);color:var(--copper)}
+
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px 14px;margin:0;background:var(--plot);border:1px solid var(--line);border-radius:6px;padding:12px}
+.read div{display:flex;flex-direction:column}
+.read dt{font-size:11.5px;color:var(--muted)}
+.read dd{margin:0;font-family:var(--font-mono);font-size:15px;font-weight:600}
+
+.status{font-size:14px;border-left:3.5px solid var(--copper);background:var(--plot);padding:10px 14px;border-radius:0 6px 6px 0}
+.codebox{font-family:var(--font-mono);font-size:12.5px;background:var(--plot);border:1px solid var(--line);border-radius:6px;padding:10px 12px;white-space:pre-wrap;line-height:1.55;overflow-x:auto}
+
+/* RC 舵機 vs 工業伺服 專區 */
+.servo-vs-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:880px){ .servo-vs-grid{grid-template-columns:1fr} }
+.sv-card{background:var(--plot);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sv-card h3{display:flex;justify-content:space-between;align-items:center;font-size:15.5px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.badge{font-family:var(--font-mono);font-size:12px;padding:2px 8px;border-radius:4px;background:var(--panel);border:1px solid var(--line)}
+
+/* 五馬達同台 PK 區 */
+.pk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:1060px){ .pk-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:640px){ .pk-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.pk-card{background:var(--plot);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.pk-card h4{margin:0;font-size:13.5px;display:flex;justify-content:space-between}
+.pk-stat{font-family:var(--font-mono);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:13.5px;width:100%;min-width:760px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);background:var(--plot);font-weight:600}
+td.m{font-family:var(--font-mono)}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">
+    <span>馬達的類型與驅動 · 水平與垂直雙剖面動態展示 (types-gemini-4-argon-medium)</span>
+    <button id="btn-theme" type="button">切換深淺色主題</button>
+  </div>
+  <h1>五類馬達（直流、TT減速、步進、RC舵機、工業伺服馬達）雙剖面與控制實驗台</h1>
+  <p class="lead">同時從「垂直剖面 A–A（徑向橫截面：看定子/轉子磁場、換向與 FOC 90° 正交磁場定向）」與「水平剖面 B–B（軸向縱剖面：看電刷、多級減速箱、光耦碼盤、舵機同軸電位器、以及工業伺服 20-bit 光學編碼器與三環驅動器）」觀察構造差異，並附有「RC 舵機 vs 工業伺服馬達三環控制」專屬對決模擬器。</p>
+  <nav>
+    <a href="#dual-cut-lab">1. 五類馬達水平／垂直雙剖面實驗台</a>
+    <a href="#servo-vs-ind">2. RC 舵機 vs 工業用伺服馬達 (三環 FOC) 對比模擬</a>
+    <a href="#pk-arena">3. 五種馬達同台加載 PK</a>
+    <a href="#diff-table">4. 結構與控制差異總表</a>
+    <a href="types-gemini-4-argon-medium.md">閱讀完整 Markdown 教材</a>
+  </nav>
+</header>
+
+<!-- ==================== 1. 雙剖面互動實驗台 ==================== -->
+<section id="dual-cut-lab">
+  <div class="bench">
+    <div class="bench-header">
+      <div class="motor-tabs" id="motor-tabs" role="tablist" aria-label="選擇馬達類型">
+        <button data-m="dc" aria-pressed="true">① 有刷直流馬達 (DC)</button>
+        <button data-m="tt" aria-pressed="false">② TT 減速馬達 (Gear DC)</button>
+        <button data-m="stepper" aria-pressed="false">③ 步進馬達 (Stepper)</button>
+        <button data-m="servo" aria-pressed="false">④ RC 伺服舵機 (Hobby Servo)</button>
+        <button data-m="indservo" aria-pressed="false">⑤ 工業用伺服馬達 (Industrial FOC Servo)</button>
+      </div>
+      <div class="seg">
+        <button id="btn-play" aria-pressed="true">▶ 動態運轉中</button>
+        <button id="btn-slow" aria-pressed="false">慢動作拆解 (0.15x)</button>
+      </div>
+    </div>
+
+    <div class="status" id="m-desc"></div>
+
+    <!-- 垂直剖面 (A-A) 與 水平剖面 (B-B) 並排畫布 -->
+    <div class="cut-grid">
+      <div class="cut-card">
+        <div class="cut-card-head">
+          <h4 id="title-vert">垂直剖面（A–A 徑向橫截面：垂直於轉軸切開）</h4>
+          <span>Radial Cross-Section</span>
+        </div>
+        <canvas id="cv-vert" width="480" height="360" aria-label="馬達垂直剖面（徑向橫截面）動態圖"></canvas>
+        <p style="font-size:12.5px;color:var(--muted)" id="cap-vert"></p>
+      </div>
+
+      <div class="cut-card">
+        <div class="cut-card-head">
+          <h4 id="title-horiz">水平剖面（B–B 軸向縱剖面：沿轉軸中心水平切開）</h4>
+          <span>Axial Longitudinal Section</span>
+        </div>
+        <canvas id="cv-horiz" width="600" height="360" aria-label="馬達水平剖面（軸向縱剖面）動態圖"></canvas>
+        <p style="font-size:12.5px;color:var(--muted)" id="cap-horiz"></p>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i style="background:var(--north)"></i>N 極 / 正向激磁線圈</span>
+      <span><i style="background:var(--south)"></i>S 極 / 反向激磁或編碼器回授</span>
+      <span><i style="background:var(--copper)"></i>漆包銅線圈 / 換向器 / 主動齒輪</span>
+      <span><i style="background:var(--steel)"></i>矽鋼片鐵芯 / 機殼磁路 / 減速齒輪</span>
+      <span><i style="background:var(--good)"></i>最終動力輸出軸 / 舵臂 / 正交電流向量 Iq</span>
+      <span><i style="background:var(--pcb)"></i>控制與驅動 PCB / 工業伺服驅動器</span>
+      <span>⊙ 電流流出紙面　⊗ 電流流入紙面</span>
+    </div>
+
+    <!-- 控制與波形區 -->
+    <div class="ctrl-grid">
+      <!-- 左欄：即時示波器 + 對應程式碼 -->
+      <div class="col">
+        <div class="ctl">
+          <div class="ctl-h"><span>即時控制訊號波形 (左) 與 輸出動態響應曲線 (右)</span><span id="wave-sub" style="font-size:12px;color:var(--muted)"></span></div>
+          <canvas id="cv-wave" width="560" height="185" aria-label="控制訊號與動態響應示波器"></canvas>
+        </div>
+        <div class="ctl">
+          <div class="ctl-h"><span>對應控制程式碼 / 驅動演算法（隨右側控制參數即時更新）</span></div>
+          <div class="codebox" id="code-preview"></div>
+        </div>
+      </div>
+
+      <!-- 右欄：互動控制面板 -->
+      <div class="col">
+        <div class="ctl">
+          <div class="ctl-h"><span id="lbl-mode">驅動與控制模式</span></div>
+          <div class="seg" id="seg-mode"></div>
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-h"><label id="lbl-cmd" for="sl-cmd">控制命令</label><output id="out-cmd">50%</output></div>
+          <input type="range" id="sl-cmd" min="0" max="100" step="1" value="60">
+        </div>
+
+        <div class="ctl" id="box-aux">
+          <div class="ctl-h"><label id="lbl-aux" for="sl-aux">輔助控制參數</label><output id="out-aux"></output></div>
+          <input type="range" id="sl-aux" min="0" max="100" step="1" value="50">
+        </div>
+
+        <!-- 步進馬達專屬單步點動按鈕列 -->
+        <div class="ctl" id="box-step-btns" style="display:none">
+          <div class="ctl-h"><span>手動單步點動測試（觀察定子磁極切換如何吸動轉子齒）</span></div>
+          <div class="seg">
+            <button type="button" class="btn-step" id="btn-step-ccw">◀ 退一步 (Step -1)</button>
+            <button type="button" class="btn-step" id="btn-step-cw">進一步 (Step +1) ▶</button>
+            <button type="button" id="btn-step-move90">發送 +50 步脈波 (轉 90°)</button>
+          </div>
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-h"><label for="sl-load">施加外部阻力／負載轉矩 (Load Torque)</label><output id="out-load">0%</output></div>
+          <input type="range" id="sl-load" min="0" max="100" step="2" value="0">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-h"><label for="sl-manual">手動拖曳轉子角度（逐度觀察換向、FOC 磁場向量與齒輪咬合）</label><output id="out-manual">自動</output></div>
+          <input type="range" id="sl-manual" min="0" max="360" step="1" value="0">
+        </div>
+
+        <dl class="read">
+          <div><dt>輸入控制訊號</dt><dd id="rd-sig">–</dd></div>
+          <div><dt>轉子 / 輸出軸轉速</dt><dd id="rd-rpm">–</dd></div>
+          <div><dt>輸出軸位置 / 角度</dt><dd id="rd-ang">–</dd></div>
+          <div><dt>電流與回授狀態</dt><dd id="rd-state">–</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2. RC 舵機 vs 工業用伺服馬達 深度對比實驗台 ==================== -->
+<section id="servo-vs-ind">
+  <div class="bench">
+    <div class="bench-header">
+      <div>
+        <h2>為什麼都叫「伺服馬達」卻差這麼多？RC 舵機 vs 工業用伺服馬達 (三環 FOC) 同台實測</h2>
+        <p style="font-size:14px;color:var(--muted)">同時下達相同的角度命令並施加沉重的外力負載，觀察「RC 舵機（單一位置比例控制＋電位器＋180°限位）」與「工業伺服馬達（位置 P ＋ 速度 PI ＋ 電流 FOC 三環串級控制＋20-bit 光學編碼器＋多圈零穩態誤差）」的根本差異！</p>
+      </div>
+    </div>
+
+    <!-- 共同控制滑桿列 -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;background:var(--plot);padding:14px;border-radius:6px;border:1px solid var(--line)">
+      <div class="ctl">
+        <div class="ctl-h"><label for="sl-sv-target">共同目標角度命令 (可拉過 180° 測試多圈定位)</label><output id="out-sv-target">135°</output></div>
+        <input type="range" id="sl-sv-target" min="0" max="720" step="5" value="135">
+      </div>
+      <div class="ctl">
+        <div class="ctl-h"><label for="sl-sv-load">施加在輸出軸上的外力負載轉矩</label><output id="out-sv-load">40%</output></div>
+        <input type="range" id="sl-sv-load" min="0" max="100" step="5" value="40">
+      </div>
+      <div class="ctl">
+        <div class="ctl-h"><span>快速測試情境</span></div>
+        <div class="seg">
+          <button type="button" id="btn-sv-test1">情境A：135° 重載抗下垂測試</button>
+          <button type="button" id="btn-sv-test2">情境B：540° (1.5圈) 多圈高速定位</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="servo-vs-grid">
+      <!-- 左卡：RC 舵機 (Hobby Servo) -->
+      <div class="sv-card">
+        <h3>
+          <span>A. RC 伺服舵機 (如 SG90 / MG996R)</span>
+          <span class="badge" style="color:var(--warn)">單迴路 P 控制 · 電位器 · 限 0°~180°</span>
+        </h3>
+        <canvas id="cv-comp-rc" width="520" height="230"></canvas>
+        <dl class="read" style="grid-template-columns:repeat(3,1fr)">
+          <div><dt>目標命令 (上限180°)</dt><dd id="rc-cmd-deg">135°</dd></div>
+          <div><dt>實際角度 (有下垂誤差)</dt><dd id="rc-act-deg" style="color:var(--warn)">–</dd></div>
+          <div><dt>MCU 能否讀到實際角？</dt><dd style="color:var(--north)">✘ 盲控無回傳</dd></div>
+        </dl>
+        <p style="font-size:13px;color:var(--muted)">
+          <strong>結構與控制限制</strong>：① 輸出軸受機械擋塊與可變電阻限制，超過 180° 無法轉動；② 內部只有<strong>單一位置比例控制（無速度環與電流積分項）</strong>，遇到外力負載時，舵臂<strong>必須被外力壓偏幾度（穩態下垂 Droop）</strong>才會有誤差電壓去維持馬達電流；③ 只有單向 PWM 輸入線，外部 Arduino 根本不知道它被外力壓偏了。
+        </p>
+      </div>
+
+      <!-- 右卡：工業用伺服馬達 (Industrial AC/FOC Servo) -->
+      <div class="sv-card">
+        <h3>
+          <span>B. 工業用伺服馬達 (AC PMSM + 三環 FOC 驅動器)</span>
+          <span class="badge" style="color:var(--good)">位置P + 速度PI + 電流FOC · 20-bit編碼器</span>
+        </h3>
+        <canvas id="cv-comp-ind" width="520" height="230"></canvas>
+        <dl class="read" style="grid-template-columns:repeat(3,1fr)">
+          <div><dt>多圈目標命令</dt><dd id="ind-cmd-deg">135.0°</dd></div>
+          <div><dt>編碼器回授實際角</dt><dd id="ind-act-deg" style="color:var(--good)">–</dd></div>
+          <div><dt>交軸電流 Iq 與狀態回傳</dt><dd id="ind-iq-stat" style="color:var(--south)">–</dd></div>
+        </dl>
+        <p style="font-size:13px;color:var(--muted)">
+          <strong>工業三環串級優勢</strong>：① 無機械擋塊，搭配 20-bit 光學絕對編碼器可做<strong>任意多圈（如 540°、3600°）0.001° 級精密定位</strong>；② 當外力負載試圖壓偏轉軸時，<strong>中環（速度 PI）的積分器與內環（電流 FOC）會在 &lt;1 ms 內自動拉高交軸轉矩電流 $I_q$</strong>，把位置誤差徹底消除至 <strong>0.0°（零穩態誤差）</strong>；③ 驅動器即時雙向回傳位置誤差、轉速與轉矩電流百分比。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. 五馬達同台加載 PK ==================== -->
+<section id="pk-arena">
+  <div class="bench">
+    <div class="bench-header">
+      <div>
+        <h2>五種馬達同台加載 PK 模擬（相同負載干擾下的動態行為總對決）</h2>
+        <p style="font-size:14px;color:var(--muted)">拉動右側「共同外力負載」滑桿（0%–100%），一次看懂五種馬達在加載時的本質差異。</p>
+      </div>
+      <div class="ctl" style="min-width:260px">
+        <div class="ctl-h"><label for="sl-pk-load">共同外力負載 (Global Load)</label><output id="out-pk-load">35%</output></div>
+        <input type="range" id="sl-pk-load" min="0" max="100" step="5" value="35">
+      </div>
+    </div>
+
+    <div class="pk-grid">
+      <div class="pk-card">
+        <h4><span>① 有刷直流馬達</span><span style="color:var(--copper)">PWM 70%</span></h4>
+        <canvas id="cv-pk-dc" width="210" height="125"></canvas>
+        <div class="pk-stat" id="pk-stat-dc"></div>
+      </div>
+      <div class="pk-card">
+        <h4><span>② TT 減速馬達</span><span style="color:var(--warn)">PWM 70%</span></h4>
+        <canvas id="cv-pk-tt" width="210" height="125"></canvas>
+        <div class="pk-stat" id="pk-stat-tt"></div>
+      </div>
+      <div class="pk-card">
+        <h4><span>③ 步進馬達</span><span style="color:var(--south)">STEP 300Hz</span></h4>
+        <canvas id="cv-pk-step" width="210" height="125"></canvas>
+        <div class="pk-stat" id="pk-stat-step"></div>
+      </div>
+      <div class="pk-card">
+        <h4><span>④ RC 伺服舵機</span><span style="color:var(--good)">目標 120°</span></h4>
+        <canvas id="cv-pk-servo" width="210" height="125"></canvas>
+        <div class="pk-stat" id="pk-stat-servo"></div>
+      </div>
+      <div class="pk-card">
+        <h4><span>⑤ 工業用伺服馬達</span><span style="color:var(--purple)">目標 120° / 2000rpm</span></h4>
+        <canvas id="cv-pk-ind" width="210" height="125"></canvas>
+        <div class="pk-stat" id="pk-stat-ind"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4. 雙剖面結構與控制差異總表 ==================== -->
+<section id="diff-table">
+  <h2>五類馬達的垂直截面（徑向）、水平剖面（軸向）與控制方法完整對照表</h2>
+  <div class="tbl">
+    <table>
+      <thead>
+        <tr>
+          <th>馬達類型</th>
+          <th>垂直剖面 (A–A 徑向截面)<br>定子與轉子電磁結構</th>
+          <th>水平剖面 (B–B 軸向縱剖面)<br>機械傳動鏈與回授元件</th>
+          <th>控制訊號與驅動硬體</th>
+          <th>速度與位置控制方法</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>① 有刷直流馬達</strong><br>(Brushed DC)</td>
+          <td>• 外圈定子：弧形永久磁鐵（N/S）＋鋼殼磁路。<br>• 內圈轉子：3 極或 5 極矽鋼片電樞齒＋漆包線圈。<br>• 中心：分段銅換向器＋兩側碳刷。</td>
+          <td>• 後端：碳刷彈片壓在換向器銅環上。<br>• 中段：轉子鐵芯與線圈在氣隙中旋轉。<br>• 前端：含油軸承支撐單一高速出力軸（無齒輪箱）。</td>
+          <td class="m">• 外部 H 橋 (TB6612FNG / L298N)<br>• IN1/IN2 控制正反轉與短路煞車<br>• 功率 PWM (0~100%) 調平均電壓</td>
+          <td>• 開迴路：<code>analogWrite(0~255)</code>，加載線性掉速。<br>• 閉迴路：尾軸外加霍爾/光學 A/B 相編碼器＋MCU 運算 PI/PID。</td>
+        </tr>
+        <tr>
+          <td><strong>② TT 減速馬達</strong><br>(TT Gear Motor)</td>
+          <td>• 馬達段截面：同 130 有刷直流馬達。<br>• 齒輪箱截面：馬達小銅齒 → 3 組雙聯塑膠正齒輪相互嚙合，轉矩逐級放大 36 倍。</td>
+          <td>• 前段：130 直流馬達水平放置。<br>• 中後段：平行齒輪軸組成 1:48 減速鏈，帶動雙側輸出輪軸。<br>• 外加回授：內側輪軸套 20 格光耦碼盤。</td>
+          <td class="m">• 外部 H 橋 (TB6612FNG / DRV8833)<br>• 需克服 ~28% 齒輪箱靜摩擦死區</td>
+          <td>• 死區補償：將有效速度映射至 <code>PWM 75~255</code>。<br>• 閉迴路定速：讀取光耦碼盤脈波（M 法測速）＋PI 控制器消除左右輪公差。</td>
+        </tr>
+        <tr>
+          <td><strong>③ 步進馬達</strong><br>(Stepper Motor)</td>
+          <td>• 外圈定子：4 或 8 個集中線圈電磁極（<strong>無電刷</strong>）。<br>• 內圈轉子：外緣佈滿精密小齒（如 50 齒）的永磁轉子，靠定子磁場吸合對齒。</td>
+          <td>• 轉子中央：軸向充磁永久磁鐵夾在前後兩片錯開 1/2 齒距的導磁齒盤（N 齒盤與 S 齒盤）之間。<br>• 無換向器：定子線圈直接引出 4 或 5 條相線。</td>
+          <td class="m">• 單極：ULN2003 (四相相位激磁)<br>• 雙極：A4988 / TMC2209 (STEP 脈波 + DIR 方向，定電流斬波)</td>
+          <td>• 控速：精確控制 <code>STEP</code> 脈波頻率（Hz）。<br>• 定位：控制發送的總脈波數（搭配<strong>梯形加減速斜坡</strong>防止高速失步）。</td>
+        </tr>
+        <tr>
+          <td><strong>④ RC 伺服舵機</strong><br>(Hobby Servo)</td>
+          <td>• 俯視截面：小圓為高速直流馬達，經中繼減速齒輪群嚙合至大圓（最終輸出大齒輪與 0°~180° 機械限位凸塊 Pin）。</td>
+          <td>• <strong>三層立體縱剖面</strong>：<br>1. 上層：多級減速齒輪箱與輸出舵軸。<br>2. 中層：直流馬達＋<strong>與輸出軸同軸直連的可變電阻（電位器）</strong>。<br>3. 下層：<strong>內建單迴路比例控制與 H 橋 PCB</strong>。</td>
+          <td class="m">• <strong>免外接驅動板</strong>（3 條線：VCC, GND, Signal）<br>• 固定 50Hz (週期 20ms)，脈寬 500~2500 µs 代表目標角度命令</td>
+          <td>• 定位：<code>writeMicroseconds(500~2500)</code> 指定 0°~180° 目標角（重載下有幾度穩態下垂誤差，且無狀態回傳）。<br>• 控速：外部程式每 20ms 分段插值遞增目標角度。</td>
+        </tr>
+        <tr>
+          <td><strong>⑤ 工業用伺服馬達</strong><br>(Industrial AC/FOC Servo)</td>
+          <td>• 外圈定子：U/V/W 三相分佈繞組矽鋼片定子槽。<br>• 內圈轉子：8 極（4 對極）高磁能積釹鐵硼永磁轉子。<br>• <strong>FOC 向量定向</strong>：驅動器即時控制定子合成電流向量 $I_q$ 永遠超前轉子磁極 <strong>90° 正交角</strong>。</td>
+          <td>• 前中段：重載滾珠軸承＋三相無刷定子＋永磁轉子同軸直驅（可外掛行星/諧波減速機）。<br>• 尾端編碼器室：同軸安裝 <strong>17~24-bit 光學玻璃碼盤＋LED 與光電 ASIC</strong>。<br>• 外部：動力線與編碼器線接往<strong>獨立三環伺服驅動器</strong>。</td>
+          <td class="m">• 外接<strong>工業伺服驅動器</strong> (三相 IGBT/MOSFET SVPWM 逆變器)<br>• 控制介面：STEP/DIR 脈波、±10V、EtherCAT、CANopen、Modbus</td>
+          <td>• <strong>三環串級控制</strong>：外環位置 P ＋ 中環速度 PI ＋ 內環電流 FOC PI。<br>• 支援<strong>位置（多圈零穩態誤差）、速度（0~3000rpm 恆轉矩）、轉矩（恆定 $I_q$ 力控）</strong>三種模式自由切換與即時狀態診斷回傳。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  檔案：<code>types-gemini-4-argon-medium.html</code> · 搭配完整教材 <a href="types-gemini-4-argon-medium.md">types-gemini-4-argon-medium.md</a> 與 <a href="dc-motor.md">dc-motor.md</a>
+</footer>
+</div>
+
+<script>
+(() => {
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const root = document.documentElement;
+    const cur = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+  });
+
+  const cvV = document.getElementById('cv-vert');
+  const ctxV = cvV.getContext('2d');
+  const cvH = document.getElementById('cv-horiz');
+  const ctxH = cvH.getContext('2d');
+  const cvW = document.getElementById('cv-wave');
+  const ctxW = cvW.getContext('2d');
+
+  const titleVert = document.getElementById('title-vert');
+  const titleHoriz = document.getElementById('title-horiz');
+  const capVert = document.getElementById('cap-vert');
+  const capHoriz = document.getElementById('cap-horiz');
+  const mDesc = document.getElementById('m-desc');
+
+  const segMode = document.getElementById('seg-mode');
+  const lblMode = document.getElementById('lbl-mode');
+  const slCmd = document.getElementById('sl-cmd');
+  const outCmd = document.getElementById('out-cmd');
+  const lblCmd = document.getElementById('lbl-cmd');
+
+  const slAux = document.getElementById('sl-aux');
+  const outAux = document.getElementById('out-aux');
+  const lblAux = document.getElementById('lbl-aux');
+
+  const boxStepBtns = document.getElementById('box-step-btns');
+  const slLoad = document.getElementById('sl-load');
+  const outLoad = document.getElementById('out-load');
+  const slManual = document.getElementById('sl-manual');
+  const outManual = document.getElementById('out-manual');
+
+  const rdSig = document.getElementById('rd-sig');
+  const rdRpm = document.getElementById('rd-rpm');
+  const rdAng = document.getElementById('rd-ang');
+  const rdState = document.getElementById('rd-state');
+  const codePreview = document.getElementById('code-preview');
+  const waveSub = document.getElementById('wave-sub');
+
+  const btnPlay = document.getElementById('btn-play');
+  const btnSlow = document.getElementById('btn-slow');
+
+  let currentMotor = 'dc';
+  let subMode = 'fwd';
+  let isPlaying = true;
+  let isSlow = false;
+  let manualOverride = false;
+
+  // 主實驗台物理狀態
+  let rotorAngle = 0.35;
+  let outputAngle = Math.PI / 2;
+  let servoCmdSmooth = 90;
+  let currentRpm = 0;
+  let armatureCurrent = 0;
+  let piIntegral = 0;
+
+  // 步進馬達狀態
+  let stepperPhase = 0;
+  let targetStepperSteps = 0;
+  let pendingPulseSteps = 0;
+  let stepAccum = 0;
+  let isStepperStalled = false;
+
+  // 工業伺服三環狀態 (位置環 + 速度環 PI + 電流環 Iq)
+  let indPosDeg = 0;
+  let indVelRpm = 0;
+  let indVelIntegral = 0;
+  let indIqAmp = 0;
+
+  const histWave = new Array(150).fill(0);
+  const histTarget = new Array(150).fill(0);
+
+  const CONFIG = {
+    dc: {
+      desc: '【① 有刷直流馬達】垂直剖面展示「外圈定子永久磁鐵 (N/S) ＋ 內圈三極旋轉電樞 ＋ 中心三片銅換向器與電刷」；水平剖面展示「後端碳刷壓住換向器 → 中段矽鋼片鐵芯與漆包線圈 → 前後軸承與貫穿轉軸」。電流流向（⊙/⊗）會在轉子每轉過中性面時由換向器自動切換！',
+      vertTitle: '垂直剖面 (A–A 徑向截面)：定子磁鐵、三極電樞與換向器',
+      horizTitle: '水平剖面 (B–B 軸向縱剖面)：電刷架、換向器、電樞鐵芯與前後軸承',
+      vertCap: '觀察重點：不管哪一個凸極轉到左半邊 (N極側)，換向器都會把它的線圈電流切換為相同方向，維持固定轉向力偶。',
+      horizCap: '觀察重點：電流從後端固定碳刷滑入旋轉的銅換向片，再流入電樞線圈；沒有減速齒輪，轉軸直接高速輸出。',
+      modeLabel: 'H 橋四象限驅動狀態 (TB6612FNG IN1 / IN2)',
+      modes: [
+        { id: 'fwd', text: '正轉 (IN1=H, IN2=L)' },
+        { id: 'rev', text: '反轉 (IN1=L, IN2=H)' },
+        { id: 'brake', text: '短路能耗煞車 (IN1=H, IN2=H)' },
+        { id: 'coast', text: '自由滑行 (IN1=L, IN2=L)' }
+      ],
+      cmdLabel: 'H 橋功率 PWM 佔空比 (analogWrite 0~255)',
+      cmdMin: 0, cmdMax: 100, cmdVal: 65,
+      auxLabel: '電樞極數設計比較 (3極 vs 5極低漣波)',
+      auxMin: 3, auxMax: 5, auxStep: 2, auxVal: 3
+    },
+    tt: {
+      desc: '【② TT 減速馬達】垂直剖面展示「馬達主動小銅齒 → 3 級雙聯減速塑膠齒輪 → 最終輸出輪軸」的正面嚙合與轉速遞減；水平剖面展示「左側 130 直流馬達 → 中段平行減速齒輪箱 (1:48) → 右側雙向輸出軸與 20 格光耦測速碼盤」。可切換開迴路與閉迴路 PI 控制比較加載掉速！',
+      vertTitle: '垂直剖面 (A–A 齒輪箱正面截面)：多級齒輪嚙合與轉矩倍增鏈',
+      horizTitle: '水平剖面 (B–B 軸向縱剖面)：130 馬達本體 ＋ 4 軸減速齒輪箱 ＋ 光耦碼盤',
+      vertCap: '觀察重點：小齒輪帶動大齒輪時，轉速逐級除以齒數比、轉矩逐級乘以齒數比（1:48 減速使轉矩放大約 36 倍）。',
+      horizCap: '觀察重點：最右側內輸出軸裝有 20 格遮光碼盤與 U 型紅外線光遮斷器，每轉過一格就送出一個方波脈波給 Arduino 中斷腳。',
+      modeLabel: 'TT 馬達控制方法選擇',
+      modes: [
+        { id: 'open', text: '開迴路直接 PWM (有 ~28% 靜摩擦死區，加載掉速)' },
+        { id: 'deadzone', text: '開迴路 + 死區前饋映射 (消除低速不轉死區)' },
+        { id: 'pi', text: '光耦碼盤 + 閉迴路 PI 定速控制 (加載自動補 PWM)' }
+      ],
+      cmdLabel: '目標控制量 (開迴路 PWM % ／ 閉迴路目標轉速 %)',
+      cmdMin: 0, cmdMax: 100, cmdVal: 60,
+      auxLabel: 'PI 控制器比例增益 Kp (閉迴路模式下生效)',
+      auxMin: 5, auxMax: 30, auxStep: 1, auxVal: 14
+    },
+    stepper: {
+      desc: '【③ 步進馬達】垂直剖面展示「外圈定子 A+/B+/A-/B- 電磁極（無電刷！）與內圈多齒永磁轉子的磁力線對齒吸合」；水平剖面展示混合式步進馬達獨特的「中央軸向充磁永磁體 ＋ 前後錯開 1/2 齒距的 N 極齒盤與 S 極齒盤」。支援全步、半步、微步與單步點動！',
+      vertTitle: '垂直剖面 (A–A 徑向截面)：定子四相電磁極與多齒轉子對位吸合',
+      horizTitle: '水平剖面 (B–B 軸向縱剖面)：定子繞組、前後滾珠軸承與 N/S 錯齒永磁轉子',
+      vertCap: '觀察重點：步進馬達沒有電刷！外圍哪一相定子線圈通電，就把轉子齒吸到對齊該磁極的位置；靜止通電時產生保持轉矩鎖死。',
+      horizCap: '觀察重點：轉子中間夾著軸向永久磁鐵，使前段轉子齒全為 N 極、後段轉子齒全為 S 極且齒距錯開一半，實現高解析度步距角。',
+      modeLabel: '步進激磁與驅動模式',
+      modes: [
+        { id: 'full', text: '雙相四拍全步 (Full Step, 扭力大)' },
+        { id: 'half', text: '半步八拍 (Half Step, 解析度×2)' },
+        { id: 'micro', text: '16 微步正弦驅動 (Microstepping, 最平順)' },
+        { id: 'ccw', text: '反轉模式 (DIR = LOW)' }
+      ],
+      cmdLabel: 'STEP 脈波頻率命令 (0 Hz = 靜止通電鎖定位置)',
+      cmdMin: 0, cmdMax: 100, cmdVal: 40,
+      auxLabel: '線圈相電流設定 (影響最大保持轉矩與抗失步能力)',
+      auxMin: 30, auxMax: 100, auxStep: 5, auxVal: 80
+    },
+    servo: {
+      desc: '【④ RC 伺服舵機 (Hobby Servo)】垂直剖面展示「馬達軸小齒 → 減速齒輪群 → 最終輸出大齒輪（含 0°~180° 機械限位凸塊 Pin）」；水平剖面呈現舵機著名的三層結構：「上層減速齒輪箱 ＋ 中層直流馬達與同軸可變電阻（電位器）＋ 下層單迴路比例控制與 H 橋 PCB」。注意重載下因無積分項會有幾度的穩態下垂誤差！',
+      vertTitle: '垂直剖面 (A–A 俯視截面)：齒輪傳動鏈、輸出舵盤與 0°~180° 物理限位擋塊',
+      horizTitle: '水平剖面 (B–B 三層立體縱剖面)：上層齒輪箱 ＋ 中層馬達與同軸電位器 ＋ 下層控制 PCB',
+      vertCap: '觀察重點：紅色虛線為 50Hz 脈寬指定的目標角度，綠色舵臂為實際角度；最終大齒輪上有凸塊防止轉超過 0°~180° 損壞電位器。',
+      horizCap: '觀察重點：輸出大齒輪的軸心往下直接插進可變電阻（電位器），底層 PCB 即時比較「目標脈寬電壓」與「電位器電壓 V_pos」驅動馬達。',
+      modeLabel: 'RC 舵機控制方法與型式',
+      modes: [
+        { id: 'direct', text: '180° 標準舵機：直接跳躍定位 (全速甩動)' },
+        { id: 'smooth', text: '180° 標準舵機：分段插值平滑控速 (Smooth Sweep)' },
+        { id: 'cont360', text: '360° 連續旋轉舵機 (電位器固定 1500µs 中立點)' }
+      ],
+      cmdLabel: '目標角度 / 脈波寬度命令 (0°~180° 對應 500~2500 µs)',
+      cmdMin: 0, cmdMax: 180, cmdVal: 120,
+      auxLabel: '平滑插值限制轉速 (僅在「分段插值平滑控速」模式下生效)',
+      auxMin: 15, auxMax: 180, auxStep: 5, auxVal: 55
+    },
+    indservo: {
+      desc: '【⑤ 工業用伺服馬達 (Industrial AC/BLDC Servo)】垂直剖面展示「三相 (U/V/W) 定子分佈繞組 ＋ 多極釹鐵硼永磁轉子 ＋ FOC 磁場導向控制（定子合成電流向量 Iq 永遠超前轉子磁極 90° 電氣角以產生最大正交轉矩）」；水平剖面展示「同軸直驅轉子 ＋ 尾端 20-bit 高解析度光學玻璃碼盤與讀頭 ＋ 外接三迴路串級（位置 P → 速度 PI → 電流 FOC）伺服驅動器」！',
+      vertTitle: '垂直剖面 (A–A 徑向截面)：三相 U/V/W 定子、永磁轉子與 FOC 90° 正交電流向量 Iq',
+      horizTitle: '水平剖面 (B–B 軸向縱剖面)：PMSM 無刷本體 ＋ 尾端 20-bit 光學編碼器 ＋ 外接三環伺服驅動器',
+      vertCap: '觀察重點：綠色箭頭為 FOC 控制的定子合成磁場向量 Iq，不管轉子轉到哪裡、轉多快，驅動器都根據編碼器角度讓 Iq 永遠垂直於轉子磁軸 (90° 正交)，全速域輸出 100% 轉矩且絕不失步！',
+      horizCap: '觀察重點：馬達本體無電刷也無內建減速箱，尾軸同軸安裝高解析度光學編碼器碼盤，透過雙向回饋線將 20-bit 位置 θ 送回外部伺服驅動器執行三環串級控制。',
+      modeLabel: '工業伺服驅動器三大工作模式 (P / V / T 模式切換)',
+      modes: [
+        { id: 'pos_multi', text: '位置模式 (Position Loop：支援跨多圈 0°~1080° 零誤差定位)' },
+        { id: 'vel_foc', text: '速度模式 (Velocity PI Loop：0~3000 rpm 高速恆轉矩穩速)' },
+        { id: 'torque_iq', text: '轉矩/力控模式 (Torque Iq Loop：直接控制恆定輸出扭力)' }
+      ],
+      cmdLabel: '多圈目標位置 (0°~1080° = 3圈) ／ 目標轉速 ／ 目標轉矩電流',
+      cmdMin: 0, cmdMax: 1080, cmdVal: 720,
+      auxLabel: '速度環積分增益 Ki_vel (決定消除外力負載穩態誤差的剛性速度)',
+      auxMin: 10, auxMax: 100, auxStep: 5, auxVal: 75
+    }
+  };
+
+  function switchMotor(m) {
+    currentMotor = m;
+    const cfg = CONFIG[m];
+    mDesc.textContent = cfg.desc;
+    titleVert.textContent = cfg.vertTitle;
+    titleHoriz.textContent = cfg.horizTitle;
+    capVert.textContent = cfg.vertCap;
+    capHoriz.textContent = cfg.horizCap;
+
+    lblMode.textContent = cfg.modeLabel;
+    segMode.innerHTML = '';
+    cfg.modes.forEach((md, idx) => {
+      const b = document.createElement('button');
+      b.textContent = md.text;
+      b.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
+      b.addEventListener('click', () => {
+        subMode = md.id;
+        [...segMode.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', 'false'));
+        b.setAttribute('aria-pressed', 'true');
+        if (currentMotor === 'indservo') {
+          if (subMode === 'pos_multi') {
+            lblCmd.textContent = '多圈目標角度命令 θ_ref (0° ~ 1080° 跨 3 圈精準定位)';
+            slCmd.min = 0; slCmd.max = 1080; slCmd.value = 720;
+          } else if (subMode === 'vel_foc') {
+            lblCmd.textContent = '目標轉速命令 ω_ref (0 ~ 3000 rpm 全速域恆轉矩)';
+            slCmd.min = 0; slCmd.max = 3000; slCmd.value = 1500;
+          } else {
+            lblCmd.textContent = '目標交軸轉矩電流 Iq_ref (10% ~ 100% 恆扭力控制)';
+            slCmd.min = 0; slCmd.max = 100; slCmd.value = 50;
+          }
+        }
+      });
+      segMode.appendChild(b);
+    });
+    subMode = cfg.modes[0].id;
+
+    lblCmd.textContent = cfg.cmdLabel;
+    slCmd.min = cfg.cmdMin;
+    slCmd.max = cfg.cmdMax;
+    slCmd.value = cfg.cmdVal;
+
+    lblAux.textContent = cfg.auxLabel;
+    slAux.min = cfg.auxMin;
+    slAux.max = cfg.auxMax;
+    slAux.step = cfg.auxStep;
+    slAux.value = cfg.auxVal;
+
+    boxStepBtns.style.display = m === 'stepper' ? 'flex' : 'none';
+    piIntegral = 0;
+    indVelIntegral = 0;
+    histWave.fill(0);
+    histTarget.fill(0);
+  }
+
+  document.querySelectorAll('#motor-tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#motor-tabs button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+      switchMotor(btn.dataset.m);
+    });
+  });
+
+  btnPlay.addEventListener('click', () => {
+    isPlaying = !isPlaying;
+    manualOverride = false;
+    btnPlay.setAttribute('aria-pressed', String(isPlaying));
+    btnPlay.textContent = isPlaying ? '▶ 動態運轉中' : '⏸ 已暫停 (可拖曳角度)';
+  });
+
+  btnSlow.addEventListener('click', () => {
+    isSlow = !isSlow;
+    btnSlow.setAttribute('aria-pressed', String(isSlow));
+  });
+
+  slManual.addEventListener('input', () => {
+    manualOverride = true;
+    isPlaying = false;
+    btnPlay.setAttribute('aria-pressed', 'false');
+    btnPlay.textContent = '⏸ 手動角度檢視中';
+    const deg = Number(slManual.value);
+    outManual.textContent = deg + '°';
+    rotorAngle = (deg * Math.PI) / 180;
+    outputAngle = (deg * Math.PI) / 180;
+    indPosDeg = deg;
+    stepperPhase = Math.floor((deg / 45) % 8);
+  });
+
+  document.getElementById('btn-step-cw').addEventListener('click', () => {
+    slCmd.value = 0;
+    stepperPhase = (stepperPhase + 1) % 8;
+    targetStepperSteps += 1;
+  });
+  document.getElementById('btn-step-ccw').addEventListener('click', () => {
+    slCmd.value = 0;
+    stepperPhase = (stepperPhase + 7) % 8;
+    targetStepperSteps -= 1;
+  });
+  document.getElementById('btn-step-move90').addEventListener('click', () => {
+    pendingPulseSteps += 12;
+  });
+
+  switchMotor('dc');
+
+  function getColors() {
+    const cs = getComputedStyle(document.documentElement);
+    return {
+      ink: cs.getPropertyValue('--ink').trim() || '#17212b',
+      muted: cs.getPropertyValue('--muted').trim() || '#56636f',
+      line: cs.getPropertyValue('--line').trim() || '#cdd5dc',
+      copper: cs.getPropertyValue('--copper').trim() || '#b55d1c',
+      north: cs.getPropertyValue('--north').trim() || '#c5352d',
+      south: cs.getPropertyValue('--south').trim() || '#235fb4',
+      steel: cs.getPropertyValue('--steel').trim() || '#8793a0',
+      good: cs.getPropertyValue('--good').trim() || '#1c8757',
+      warn: cs.getPropertyValue('--warn').trim() || '#c06c14',
+      pcb: cs.getPropertyValue('--pcb').trim() || '#1b6b48',
+      purple: cs.getPropertyValue('--purple').trim() || '#6f42c1',
+      panel: cs.getPropertyValue('--panel').trim() || '#ffffff',
+      plot: cs.getPropertyValue('--plot').trim() || '#f6f8fa'
+    };
+  }
+
+  // ==================== 物理模擬更新 ====================
+  function updatePhysics(dtRaw) {
+    const dt = dtRaw * (isSlow ? 0.15 : 1.0);
+    const cmd = Number(slCmd.value);
+    const aux = Number(slAux.value);
+    const load = Number(slLoad.value);
+    outLoad.textContent = load + '%';
+
+    if (!manualOverride) {
+      outManual.textContent = '自動 (' + Math.round(((outputAngle * 180 / Math.PI) % 360 + 360) % 360) + '°)';
+    }
+
+    if (currentMotor === 'dc') {
+      outCmd.textContent = `${cmd}% (PWM ${Math.round(cmd * 2.55)})`;
+      outAux.textContent = `${aux} 極電樞轉子`;
+      const dir = subMode === 'rev' ? -1 : 1;
+
+      if (isPlaying) {
+        if (subMode === 'brake') {
+          currentRpm += (0 - currentRpm) * Math.min(1, dt * 16);
+          armatureCurrent = -currentRpm / 1800;
+        } else if (subMode === 'coast') {
+          currentRpm += (0 - currentRpm) * Math.min(1, dt * 2.2);
+          armatureCurrent = 0;
+        } else {
+          const effDuty = cmd < 7 ? 0 : cmd / 100;
+          const noLoad = effDuty * 5000 * dir;
+          const loadDrop = (load / 100) * 3200 * dir;
+          let target = 0;
+          if (effDuty > 0) {
+            target = dir > 0 ? Math.max(0, noLoad - loadDrop) : Math.min(0, noLoad - loadDrop);
+          }
+          currentRpm += (target - currentRpm) * Math.min(1, dt * 6.5);
+          const backEmfRatio = Math.abs(currentRpm) / 5000;
+          armatureCurrent = Math.max(0, (effDuty - backEmfRatio) * 3.0 + (effDuty > 0 ? 0.18 : 0));
+        }
+        rotorAngle += (currentRpm * 2 * Math.PI / 60) * dt * 0.045;
+        outputAngle = rotorAngle;
+      }
+
+      const pwmVal = Math.round(cmd * 2.55);
+      rdSig.textContent = `PWM ${cmd}% (${pwmVal}/255)`;
+      rdRpm.textContent = `${Math.round(currentRpm)} rpm`;
+      rdAng.textContent = `${Math.round(((outputAngle * 180 / Math.PI) % 360 + 360) % 360)}° (連續)`;
+      rdState.textContent = `${Math.abs(armatureCurrent).toFixed(2)} A · ${
+        subMode === 'brake' ? '短路煞車' : subMode === 'coast' ? '自由滑行' : (cmd > 7 && Math.abs(currentRpm) < 20 ? '⚠️堵轉高電流' : '正常運轉')
+      }`;
+      waveSub.textContent = '綠線：實際轉速 (rpm) ｜ 虛線：無載理想轉速';
+      histWave.push(Math.abs(currentRpm) / 5000);
+      histTarget.push(cmd / 100);
+
+      codePreview.textContent = subMode === 'brake'
+        ? `// H 橋短路能耗煞車：將馬達兩端透過下臂 MOSFET 短路\ndigitalWrite(IN1, HIGH); digitalWrite(IN2, HIGH);\nanalogWrite(PWM_PIN, 255);`
+        : subMode === 'coast'
+        ? `// H 橋自由滑行：四顆開關全斷，無電流僅靠摩擦慢停\ndigitalWrite(IN1, LOW); digitalWrite(IN2, LOW);\nanalogWrite(PWM_PIN, 0);`
+        : `// 有刷直流馬達 H 橋功率 PWM 控制\ndigitalWrite(IN1, ${dir > 0 ? 'HIGH' : 'LOW'});\ndigitalWrite(IN2, ${dir > 0 ? 'LOW' : 'HIGH'});\nanalogWrite(PWM_PIN, ${pwmVal}); // 平均電壓 ${(12 * cmd / 100).toFixed(1)} V`;
+
+    } else if (currentMotor === 'tt') {
+      const kp = aux / 10;
+      outAux.textContent = `Kp = ${kp.toFixed(1)}, Ki = 2.5`;
+      let appliedDuty = cmd;
+      const targetTtRpm = (cmd / 100) * 200;
+
+      if (subMode === 'pi') {
+        outCmd.textContent = `目標 ${Math.round(targetTtRpm)} rpm`;
+        if (isPlaying) {
+          const err = targetTtRpm - currentRpm;
+          piIntegral = Math.max(-35, Math.min(65, piIntegral + err * dt * 1.1));
+          appliedDuty = targetTtRpm < 2 ? 0 : Math.max(0, Math.min(100, 28 + (err * kp * 0.25) + piIntegral));
+        }
+      } else if (subMode === 'deadzone') {
+        appliedDuty = cmd === 0 ? 0 : Math.round(28 + (cmd / 100) * 72);
+        outCmd.textContent = `速度命令 ${cmd}% ➔ 補償後 PWM ${appliedDuty}%`;
+      } else {
+        outCmd.textContent = `直接 PWM ${cmd}% (${cmd > 0 && cmd < 28 ? '處於死區!' : '有效區'})`;
+      }
+
+      if (isPlaying) {
+        let rawOutRpm = 0;
+        if (appliedDuty >= 28) {
+          rawOutRpm = ((appliedDuty - 28) / 72) * 210 - (load / 100) * 115;
+          rawOutRpm = Math.max(0, rawOutRpm);
+        }
+        currentRpm += (rawOutRpm - currentRpm) * Math.min(1, dt * 7);
+        const dAng = (currentRpm * 2 * Math.PI / 60) * dt * 0.65;
+        rotorAngle += dAng * 18;
+        outputAngle += dAng;
+        armatureCurrent = appliedDuty < 28 ? (appliedDuty / 28) * 0.45 : 0.25 + (load / 100) * 1.1;
+      }
+
+      const pwm255 = Math.round(appliedDuty * 2.55);
+      rdSig.textContent = `PWM ${Math.round(appliedDuty)}% (${pwm255}/255)`;
+      rdRpm.textContent = `馬達 ${Math.round(currentRpm * 48)} / 輪軸 ${Math.round(currentRpm)} rpm`;
+      rdAng.textContent = `碼盤計數 ${Math.floor((outputAngle / (2 * Math.PI)) * 20)} 格`;
+      rdState.textContent = (cmd > 0 && appliedDuty < 28)
+        ? '⚠️ 齒輪箱靜摩擦死區 (只耗電不轉)'
+        : (subMode === 'pi' ? `閉迴路 PI 穩速 (${armatureCurrent.toFixed(2)}A)` : `開迴路減速輸出 (${armatureCurrent.toFixed(2)}A)`);
+      waveSub.textContent = '綠線：輪軸實際轉速 (rpm) ｜ 虛線：目標轉速';
+      histWave.push(currentRpm / 210);
+      histTarget.push(targetTtRpm / 210);
+
+      codePreview.textContent = subMode === 'pi'
+        ? `// TT 馬達 + 20格光耦碼盤 M法測速 + 閉迴路 PI 控制\nfloat measuredRPM = (pulseCount / 20.0) * (60.0 / 0.05);\nfloat err = ${Math.round(targetTtRpm)} - measuredRPM;\nintegral = constrain(integral + err * 0.05, -50, 50);\nint pwm = constrain(72 + ${kp.toFixed(1)} * err + 2.5 * integral, 0, 255);\nanalogWrite(PWM_PIN, ${pwm255});`
+        : subMode === 'deadzone'
+        ? `// 開迴路死區映射補償法：跳過 PWM 0~71 的靜摩擦死區\nint pwm = (${cmd} == 0) ? 0 : map(${cmd}, 1, 100, 72, 255);\nanalogWrite(PWM_PIN, ${pwm255});`
+        : `// 開迴路直接給 PWM（當 PWM < 72 時齒輪箱靜摩擦太大不會轉）\nanalogWrite(PWM_PIN, ${pwm255});`;
+
+    } else if (currentMotor === 'stepper') {
+      const freqHz = Math.round(cmd * 6);
+      outCmd.textContent = `${freqHz} Hz (${freqHz} 步/秒)`;
+      outAux.textContent = `額定相電流 ${aux}%`;
+      const dir = subMode === 'ccw' ? -1 : 1;
+
+      const maxPullOutTorque = Math.max(12, (aux * 1.05) - (cmd * 0.62));
+      isStepperStalled = (freqHz > 0 || pendingPulseSteps > 0) && (load > maxPullOutTorque);
+
+      if (isPlaying) {
+        if (isStepperStalled) {
+          currentRpm = 0;
+          rotorAngle = ((targetStepperSteps / 16) * 2 * Math.PI) + Math.sin(performance.now() * 0.055) * 0.08;
+        } else {
+          if (pendingPulseSteps > 0) {
+            stepAccum += 18 * dt;
+            if (stepAccum >= 1) {
+              stepAccum -= 1;
+              pendingPulseSteps--;
+              stepperPhase = (stepperPhase + 1) % 8;
+              targetStepperSteps += 1;
+            }
+          } else if (freqHz > 0) {
+            if (subMode === 'micro') {
+              const radPerSec = (freqHz / 200) * 2 * Math.PI * 0.35 * dir;
+              targetStepperSteps += (radPerSec / (2 * Math.PI)) * 16 * dt;
+              stepperPhase = ((Math.floor(targetStepperSteps) % 8) + 8) % 8;
+            } else {
+              const stepRate = freqHz * 0.065;
+              stepAccum += stepRate * dt;
+              if (stepAccum >= 1) {
+                const n = Math.floor(stepAccum);
+                stepAccum -= n;
+                const stepSize = subMode === 'half' ? 1 : 2;
+                stepperPhase = (stepperPhase + dir * n * stepSize + 800) % 8;
+                targetStepperSteps += dir * n * stepSize;
+              }
+            }
+          }
+          const idealAngle = (targetStepperSteps / 16) * (2 * Math.PI);
+          const loadLagAngle = (load / Math.max(1, maxPullOutTorque)) * 0.14 * dir;
+          rotorAngle += ((idealAngle - loadLagAngle) - rotorAngle) * Math.min(1, dt * 28);
+          currentRpm = (freqHz * 60) / (subMode === 'half' ? 400 : 200) * dir;
+        }
+        outputAngle = rotorAngle;
+      }
+
+      rdSig.textContent = freqHz === 0 ? 'STEP 停止 (鎖定)' : `STEP ${freqHz} Hz`;
+      rdRpm.textContent = `${Math.round(currentRpm)} rpm`;
+      rdAng.textContent = `${((outputAngle * 180 / Math.PI)).toFixed(1)}° (累計 ${Math.round(targetStepperSteps)} 步)`;
+      rdState.textContent = isStepperStalled
+        ? '⚠️ 超載失步 (Missed Steps!)'
+        : (freqHz === 0 ? `靜止保持鎖定 (${(aux * 0.015).toFixed(2)}A)` : `同步步進運轉 (不掉速)`);
+      waveSub.textContent = '綠線：轉子實際步進角位置 ｜ 虛線：命令脈波累計角';
+      histWave.push(((outputAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI));
+      histTarget.push((((targetStepperSteps / 16 * 2 * Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI));
+
+      codePreview.textContent = subMode === 'half'
+        ? `// 28BYJ-48 + ULN2003 半步 8 拍相位查表控制 (目前相位 Step ${stepperPhase})\nconst byte HALF_SEQ[8][4] = {{1,0,0,0},{1,1,0,0},{0,1,0,0},{0,1,1,0},{0,0,1,0},{0,0,1,1},{0,0,0,1},{1,0,0,1}};\nfor(int i=0; i<4; i++) digitalWrite(pins[i], HALF_SEQ[${stepperPhase}][i]);`
+        : `// NEMA 17 + A4988 / TMC2209 (STEP/DIR 脈波控制)\ndigitalWrite(DIR_PIN, ${dir > 0 ? 'HIGH' : 'LOW'});\n// 頻率 ${freqHz} Hz (注意高速起步須加梯形加減速斜坡防失步)\ndigitalWrite(STEP_PIN, HIGH); delayMicroseconds(5);\ndigitalWrite(STEP_PIN, LOW);  delayMicroseconds(${freqHz > 0 ? Math.round(1000000 / freqHz) : 0});`;
+
+    } else if (currentMotor === 'servo') {
+      const targetDeg = cmd;
+      const pulseUs = Math.round(500 + (targetDeg / 180) * 2000);
+      outAux.textContent = `限速 ${aux}°/秒`;
+
+      if (subMode === 'cont360') {
+        outCmd.textContent = `脈寬 ${pulseUs} µs (${targetDeg < 88 ? '順時針調速' : targetDeg > 92 ? '逆時針調速' : '1500µs 停轉'})`;
+        if (isPlaying) {
+          const norm = (targetDeg - 90) / 90;
+          let spd = Math.abs(norm) < 0.03 ? 0 : norm * 75;
+          if (spd !== 0) {
+            const drop = Math.sign(spd) * (load / 100) * 35;
+            spd = Math.sign(spd) === Math.sign(spd - drop) ? spd - drop : 0;
+          }
+          currentRpm += (spd - currentRpm) * Math.min(1, dt * 8);
+          const dAng = (currentRpm * 2 * Math.PI / 60) * dt * 0.9;
+          outputAngle += dAng;
+          rotorAngle += dAng * 25;
+          armatureCurrent = Math.abs(norm) * 0.6 + (load / 100) * 0.8;
+        }
+        rdSig.textContent = `50Hz · ${pulseUs} µs`;
+        rdRpm.textContent = `${Math.round(currentRpm)} rpm`;
+        rdAng.textContent = `無角度回授 (360°連續)`;
+        rdState.textContent = Math.abs(currentRpm) < 1 ? '1500µs 中立點停轉' : `連續調速 (${armatureCurrent.toFixed(2)}A)`;
+        waveSub.textContent = '綠線：連續旋轉轉速 ｜ 虛線：脈寬速度命令';
+        histWave.push((currentRpm + 80) / 160);
+        histTarget.push(targetDeg / 180);
+
+        codePreview.textContent = `// 360° 連續旋轉舵機：內部電位器固定於 1500µs 中立點\n// 1500µs = 停轉；< 1500µs 正轉；> 1500µs 反轉\nmyServo.writeMicroseconds(${pulseUs});`;
+      } else {
+        outCmd.textContent = `目標 ${targetDeg}° (脈寬 ${pulseUs} µs)`;
+        if (isPlaying) {
+          if (subMode === 'smooth') {
+            const maxStepDeg = aux * dt;
+            const d = targetDeg - servoCmdSmooth;
+            if (Math.abs(d) <= maxStepDeg) servoCmdSmooth = targetDeg;
+            else servoCmdSmooth += Math.sign(d) * maxStepDeg;
+          } else {
+            servoCmdSmooth = targetDeg;
+          }
+
+          const cmdRad = (servoCmdSmooth * Math.PI) / 180;
+          // RC 舵機只有比例控制，加載時有明顯穩態下垂誤差 (Droop)
+          const loadDeflect = (load / 100) * 0.22;
+          const eqRad = Math.max(0, Math.min(Math.PI, cmdRad - loadDeflect));
+          const errRad = eqRad - outputAngle;
+          const maxOmega = 3.6;
+          const dOut = Math.sign(errRad) * Math.min(Math.abs(errRad) * 9, maxOmega) * dt;
+          outputAngle += dOut;
+          rotorAngle += dOut * 36;
+          currentRpm = (dOut / Math.max(0.001, dt)) * 60 / (2 * Math.PI);
+          armatureCurrent = Math.min(1.8, Math.abs(cmdRad - outputAngle) * 3.8 + 0.05);
+        }
+
+        const actualDeg = Math.round(outputAngle * 180 / Math.PI);
+        const smoothUs = Math.round(500 + (servoCmdSmooth / 180) * 2000);
+        rdSig.textContent = `50Hz · ${smoothUs} µs`;
+        rdRpm.textContent = `${Math.round(Math.abs(currentRpm))} rpm`;
+        rdAng.textContent = `實際 ${actualDeg}° (下垂誤差 ${Math.round(servoCmdSmooth - actualDeg)}°)`;
+        rdState.textContent = `${armatureCurrent.toFixed(2)} A · ${
+          load > 20 ? '⚠️ 單迴路 P 控制有穩態下垂偏差' : '到位閉迴路鎖定'
+        }`;
+        waveSub.textContent = '綠線：舵臂實際角度 (重載下有穩態下垂) ｜ 虛線：目標角';
+        histWave.push(actualDeg / 180);
+        histTarget.push(targetDeg / 180);
+
+        codePreview.textContent = subMode === 'smooth'
+          ? `// 分段插值平滑控速 (每 20ms 推進 ${(aux * 0.02).toFixed(1)}°，避免瞬間全速甩動)\nif (millis() - lastMs >= 20) {\n  lastMs += 20;\n  currentAngle += constrain(${targetDeg} - currentAngle, -${(aux * 0.02).toFixed(1)}, ${(aux * 0.02).toFixed(1)});\n  myServo.writeMicroseconds(${smoothUs});\n}`
+          : `// 180° 標準定位舵機：直接送出目標脈波寬度 (500~2500 µs)\n#include <Servo.h>\nmyServo.writeMicroseconds(${pulseUs}); // 目標 ${targetDeg}° (無狀態回傳)`;
+      }
+
+    } else if (currentMotor === 'indservo') {
+      const kiScale = aux / 50;
+      outAux.textContent = `Ki_vel 剛性 = ${aux}%`;
+
+      if (subMode === 'pos_multi') {
+        outCmd.textContent = `多圈目標 ${cmd}° (${(cmd / 360).toFixed(2)} 圈)`;
+        if (isPlaying) {
+          // 外環：位置 P 控制 -> 輸出目標轉速
+          const posErr = cmd - indPosDeg;
+          const targetVelDegS = Math.max(-1800, Math.min(1800, posErr * 10));
+          // 中環：速度 PI 控制 -> 積分項徹底消除外力負載造成的穩態位置偏差！
+          const loadDisturbanceDegS = (load / 100) * 450;
+          const velErr = targetVelDegS - (indVelRpm * 6);
+          indVelIntegral = Math.max(-600, Math.min(600, indVelIntegral + velErr * dt * 12 * kiScale));
+          const iqDrive = (velErr * 0.4 + indVelIntegral) - loadDisturbanceDegS;
+          const actualVelDegS = Math.max(-1800, Math.min(1800, iqDrive * 3.2));
+          indPosDeg += actualVelDegS * dt;
+          indVelRpm = actualVelDegS / 6;
+          indIqAmp = Math.min(9.0, Math.abs(velErr * 0.01 + (load / 100) * 4.2));
+          outputAngle = (indPosDeg * Math.PI) / 180;
+          rotorAngle = outputAngle;
+        }
+        rdSig.textContent = `位置命令 ${cmd}.00°`;
+        rdRpm.textContent = `${Math.round(indVelRpm)} rpm`;
+        rdAng.textContent = `${indPosDeg.toFixed(1)}° (誤差 ${(cmd - indPosDeg).toFixed(2)}°)`;
+        rdState.textContent = `Iq = ${indIqAmp.toFixed(2)} A · 零穩態誤差鎖定`;
+        waveSub.textContent = '綠線：20-bit 編碼器多圈實際位置 (0°~1080°) ｜ 虛線：目標位置';
+        histWave.push(indPosDeg / 1080);
+        histTarget.push(cmd / 1080);
+
+        codePreview.textContent = `// 工業伺服三環串級控制 (Position P -> Velocity PI -> Current FOC Iq)\nfloat posErr = ${cmd}.0 - encoderMultiTurnDeg; // 當前誤差 ${(cmd - indPosDeg).toFixed(2)}°\nfloat velRef = constrain(Kp_pos * posErr, -1800.0, 1800.0);\nvelIntegral += (velRef - actualVel) * dt; // 速度積分項徹底消除外力負載下垂！\nfloat Iq_ref = Kp_vel * (velRef - actualVel) + Ki_vel * velIntegral; // Iq = ${indIqAmp.toFixed(2)} A\nsetFOC_SVPWM(Iq_ref, 0.0, electricalAngle);`;
+
+      } else if (subMode === 'vel_foc') {
+        outCmd.textContent = `目標轉速 ${cmd} rpm`;
+        if (isPlaying) {
+          const velErr = cmd - indVelRpm;
+          indVelIntegral = Math.max(-1500, Math.min(3500, indVelIntegral + velErr * dt * 8 * kiScale));
+          const driveRpm = velErr * 2.5 + indVelIntegral - (load / 100) * 600;
+          indVelRpm += (Math.max(0, Math.min(3200, driveRpm)) - indVelRpm) * Math.min(1, dt * 12);
+          indPosDeg += (indVelRpm * 6) * dt;
+          outputAngle += (indVelRpm * 2 * Math.PI / 60) * dt * 0.08;
+          rotorAngle = outputAngle;
+          indIqAmp = (cmd > 0 ? 0.4 : 0) + (load / 100) * 4.5;
+        }
+        rdSig.textContent = `速度命令 ${cmd} rpm`;
+        rdRpm.textContent = `${Math.round(indVelRpm)} rpm (恆轉矩)`;
+        rdAng.textContent = `累計 ${(indPosDeg / 360).toFixed(1)} 圈`;
+        rdState.textContent = `Iq = ${indIqAmp.toFixed(2)} A · FOC 90°正交定向`;
+        waveSub.textContent = '綠線：實際轉速 (0~3000 rpm 全速域不掉速) ｜ 虛線：目標轉速';
+        histWave.push(indVelRpm / 3000);
+        histTarget.push(cmd / 3000);
+
+        codePreview.textContent = `// 工業伺服速度模式 (0 ~ 3000 rpm 全速域維持 100% 額定正交轉矩)\nfloat velErr = ${cmd}.0 - actualRpm;\nvelIntegral += velErr * dt;\nfloat Iq_ref = Kp_vel * velErr + Ki_vel * velIntegral; // 自動拉升至 ${indIqAmp.toFixed(2)} A 克服負載\nsetFOC_SVPWM(Iq_ref, 0.0, electricalAngle);`;
+
+      } else {
+        // 轉矩模式 (Torque Iq Mode)
+        const targetIq = (cmd / 100) * 5.0;
+        outCmd.textContent = `目標轉矩 ${cmd}% (Iq = ${targetIq.toFixed(2)} A)`;
+        if (isPlaying) {
+          indIqAmp = targetIq;
+          const loadEqIq = (load / 100) * 5.0;
+          const netTorque = indIqAmp - loadEqIq;
+          indVelRpm += (netTorque * 450 - indVelRpm) * Math.min(1, dt * 6);
+          outputAngle += (indVelRpm * 2 * Math.PI / 60) * dt * 0.2;
+          rotorAngle = outputAngle;
+        }
+        rdSig.textContent = `轉矩命令 Iq = ${targetIq.toFixed(2)} A`;
+        rdRpm.textContent = `${Math.round(indVelRpm)} rpm`;
+        rdAng.textContent = `柔順力控模式`;
+        rdState.textContent = Math.abs(cmd - load) <= 5 ? '轉矩與外力平衡靜止' : (cmd > load ? '輸出大於外力 (正轉收卷)' : '外力大於設定轉矩 (柔順退讓)');
+        waveSub.textContent = '綠線：交軸電流 Iq (恆定轉矩) ｜ 虛線：外部負載轉矩';
+        histWave.push(cmd / 100);
+        histTarget.push(load / 100);
+
+        codePreview.textContent = `// 工業伺服轉矩模式 (Torque Mode：直接控制交軸電流 Iq = ${targetIq.toFixed(2)} A)\n// 用於恆張力收放卷、鎖螺絲定扭力、機械手臂防撞柔順控制\nfloat Iq_ref = ${targetIq.toFixed(2)}; // Id_ref = 0.0\nsetFOC_SVPWM(Iq_ref, 0.0, electricalAngle);`;
+      }
+    }
+
+    if (histWave.length > 150) histWave.shift();
+    if (histTarget.length > 150) histTarget.shift();
+  }
+
+  // ==================== 繪製輔助函式 ====================
+  function drawGearWheel(ctx, x, y, r, teeth, angle, fill, stroke) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke || fill;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    const outer = r, inner = Math.max(4, r - 5.5);
+    for (let i = 0; i < teeth * 2; i++) {
+      const a = (i * Math.PI) / teeth;
+      const rad = i % 2 === 0 ? outer : inner;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(r - 7, 0);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(3.5, r * 0.2), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCurrentSymbol(ctx, x, y, r, isOut, color) {
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    if (isOut) {
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const d = r * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d);
+      ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawVectorArrow(ctx, x1, y1, x2, y2, color, label) {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 11 * Math.cos(ang - 0.35), y2 - 11 * Math.sin(ang - 0.35));
+    ctx.lineTo(x2 - 11 * Math.cos(ang + 0.35), y2 - 11 * Math.sin(ang + 0.35));
+    ctx.closePath();
+    ctx.fill();
+    if (label) {
+      ctx.font = 'bold 12.5px "JetBrains Mono", sans-serif';
+      ctx.fillText(label, x2 + 6 * Math.cos(ang), y2 + 6 * Math.sin(ang));
+    }
+    ctx.restore();
+  }
+
+  // ==================== 繪製左畫布：垂直剖面 (A-A 徑向截面) ====================
+  function drawVerticalSection(c) {
+    const w = cvV.width, h = cvV.height;
+    ctxV.clearRect(0, 0, w, h);
+    ctxV.font = '12.5px "Noto Sans TC", sans-serif';
+
+    if (currentMotor === 'dc') {
+      const cx = w * 0.5, cy = h * 0.52, R = 132;
+      const polesCount = Number(slAux.value);
+      const dir = subMode === 'rev' ? -1 : (subMode === 'coast' || Number(slCmd.value) === 0 ? 0 : 1);
+
+      ctxV.strokeStyle = c.steel; ctxV.lineWidth = 14;
+      ctxV.beginPath(); ctxV.arc(cx, cy, R, 0, Math.PI * 2); ctxV.stroke();
+      ctxV.fillStyle = c.muted;
+      ctxV.fillText('鋼殼磁路 (Yoke)', cx - 44, cy - R - 14);
+
+      ctxV.lineWidth = 22;
+      ctxV.strokeStyle = c.north;
+      ctxV.beginPath(); ctxV.arc(cx, cy, R - 18, Math.PI * 0.65, Math.PI * 1.35); ctxV.stroke();
+      ctxV.strokeStyle = c.south;
+      ctxV.beginPath(); ctxV.arc(cx, cy, R - 18, -Math.PI * 0.35, Math.PI * 0.35); ctxV.stroke();
+
+      ctxV.fillStyle = '#fff'; ctxV.font = 'bold 16px sans-serif';
+      ctxV.fillText('N', cx - R + 12, cy + 6);
+      ctxV.fillText('S', cx + R - 23, cy + 6);
+
+      ctxV.strokeStyle = c.line; ctxV.setLineDash([3, 4]); ctxV.lineWidth = 1;
+      for (let dy = -55; dy <= 55; dy += 27.5) {
+        ctxV.beginPath(); ctxV.moveTo(cx - R + 32, cy + dy); ctxV.lineTo(cx + R - 32, cy + dy); ctxV.stroke();
+      }
+      ctxV.setLineDash([]);
+
+      for (let i = 0; i < polesCount; i++) {
+        const a = rotorAngle + (i * Math.PI * 2) / polesCount;
+        const tipX = cx + Math.cos(a) * 76;
+        const tipY = cy + Math.sin(a) * 76;
+
+        ctxV.strokeStyle = c.steel; ctxV.lineWidth = 16;
+        ctxV.beginPath(); ctxV.moveTo(cx, cy); ctxV.lineTo(tipX, tipY); ctxV.stroke();
+        ctxV.lineWidth = 10;
+        ctxV.beginPath();
+        ctxV.arc(cx, cy, 80, a - 0.34, a + 0.34);
+        ctxV.stroke();
+
+        const coilX = cx + Math.cos(a) * 56;
+        const coilY = cy + Math.sin(a) * 56;
+        const inLeftHalf = Math.cos(a) < 0;
+        const curOut = dir >= 0 ? inLeftHalf : !inLeftHalf;
+        const coilColor = dir === 0 ? c.steel : (curOut ? c.north : c.south);
+
+        ctxV.strokeStyle = c.copper; ctxV.lineWidth = 4;
+        ctxV.beginPath(); ctxV.arc(coilX, coilY, 15, 0, Math.PI * 2); ctxV.stroke();
+        if (dir !== 0) {
+          drawCurrentSymbol(ctxV, coilX, coilY, 8.5, curOut, coilColor);
+        }
+      }
+
+      const commR = 23;
+      for (let i = 0; i < polesCount; i++) {
+        const a1 = rotorAngle + (i * Math.PI * 2) / polesCount + 0.1;
+        const a2 = rotorAngle + ((i + 1) * Math.PI * 2) / polesCount - 0.1;
+        ctxV.strokeStyle = c.copper; ctxV.lineWidth = 8;
+        ctxV.beginPath(); ctxV.arc(cx, cy, commR, a1, a2); ctxV.stroke();
+      }
+
+      ctxV.fillStyle = c.ink;
+      ctxV.fillRect(cx - commR - 14, cy - 8, 11, 16);
+      ctxV.fillRect(cx + commR + 3, cy - 8, 11, 16);
+      ctxV.font = '12px "Noto Sans TC", sans-serif';
+      ctxV.fillText('左電刷', cx - commR - 52, cy + 4);
+      ctxV.fillText('右電刷', cx + commR + 18, cy + 4);
+
+      ctxV.fillStyle = c.steel;
+      ctxV.beginPath(); ctxV.arc(cx, cy, 9, 0, Math.PI * 2); ctxV.fill();
+
+    } else if (currentMotor === 'tt') {
+      ctxV.fillStyle = c.ink;
+      ctxV.fillText('齒輪箱正面垂直截面：馬達小銅齒 ➔ 3 級減速雙聯齒輪 ➔ 輸出輪軸', 16, 24);
+
+      ctxV.strokeStyle = c.warn; ctxV.lineWidth = 3;
+      ctxV.beginPath();
+      ctxV.roundRect(26, 42, w - 52, h - 68, 18);
+      ctxV.stroke();
+
+      const x1 = 92, y1 = 190;
+      ctxV.strokeStyle = c.line; ctxV.setLineDash([4, 4]);
+      ctxV.beginPath(); ctxV.arc(x1, y1, 52, 0, Math.PI * 2); ctxV.stroke();
+      ctxV.setLineDash([]);
+      drawGearWheel(ctxV, x1, y1, 18, 8, rotorAngle, c.copper);
+      ctxV.fillStyle = c.ink;
+      ctxV.fillText('① 馬達軸銅齒', x1 - 38, y1 + 70);
+      ctxV.fillStyle = c.muted;
+      ctxV.fillText(`${Math.round(currentRpm * 48)} rpm`, x1 - 28, y1 + 88);
+
+      const x2 = 175, y2 = 145;
+      drawGearWheel(ctxV, x2, y2, 38, 14, -rotorAngle * 0.35, c.steel);
+      drawGearWheel(ctxV, x2, y2, 16, 7, -rotorAngle * 0.35, c.copper);
+      ctxV.fillStyle = c.ink;
+      ctxV.fillText('② 一級減速 (1:4)', x2 - 44, y2 - 48);
+
+      const x3 = 258, y3 = 210;
+      drawGearWheel(ctxV, x3, y3, 46, 16, rotorAngle * 0.1, c.steel);
+      drawGearWheel(ctxV, x3, y3, 18, 8, rotorAngle * 0.1, c.copper);
+      ctxV.fillStyle = c.ink;
+      ctxV.fillText('③ 二級減速 (1:16)', x3 - 48, y3 + 66);
+
+      const x4 = 368, y4 = 165;
+      drawGearWheel(ctxV, x4, y4, 64, 22, outputAngle, c.good);
+      ctxV.fillStyle = c.ink;
+      ctxV.fillText('④ 最終輸出輪軸 (1:48)', x4 - 62, y4 - 76);
+      ctxV.fillStyle = c.good; ctxV.font = 'bold 13px sans-serif';
+      ctxV.fillText(`轉速 ${Math.round(currentRpm)} rpm / 轉矩 ×36`, x4 - 72, y4 + 86);
+
+    } else if (currentMotor === 'stepper') {
+      const cx = w * 0.5, cy = h * 0.53, R = 132;
+      ctxV.strokeStyle = c.steel; ctxV.lineWidth = 12;
+      ctxV.beginPath(); ctxV.arc(cx, cy, R, 0, Math.PI * 2); ctxV.stroke();
+
+      let ia = 0, ib = 0;
+      if (subMode === 'micro') {
+        ia = Math.cos(outputAngle * 4);
+        ib = Math.sin(outputAngle * 4);
+      } else {
+        const seqA = [1, 1, 0, -1, -1, -1, 0, 1];
+        const seqB = [0, 1, 1, 1, 0, -1, -1, -1];
+        ia = seqA[stepperPhase];
+        ib = seqB[stepperPhase];
+      }
+
+      const poles = [
+        { ang: -Math.PI / 2, label: 'A+', val: ia },
+        { ang: 0,            label: 'B+', val: ib },
+        { ang: Math.PI / 2,  label: 'A-', val: -ia },
+        { ang: Math.PI,      label: 'B-', val: -ib }
+      ];
+
+      poles.forEach(p => {
+        const px = cx + Math.cos(p.ang) * (R - 28);
+        const py = cy + Math.sin(p.ang) * (R - 28);
+        const activeColor = p.val > 0.15 ? c.north : (p.val < -0.15 ? c.south : c.line);
+
+        ctxV.fillStyle = activeColor;
+        ctxV.beginPath(); ctxV.arc(px, py, 24, 0, Math.PI * 2); ctxV.fill();
+        ctxV.strokeStyle = c.copper; ctxV.lineWidth = 3;
+        ctxV.beginPath(); ctxV.arc(px, py, 24, 0, Math.PI * 2); ctxV.stroke();
+
+        ctxV.fillStyle = Math.abs(p.val) > 0.15 ? '#fff' : c.ink;
+        ctxV.font = 'bold 13px sans-serif';
+        ctxV.fillText(p.label, px - 10, py + 5);
+      });
+
+      drawGearWheel(ctxV, cx, cy, 62, 16, outputAngle + (Math.PI / 16), c.south);
+      drawGearWheel(ctxV, cx, cy, 58, 16, outputAngle, c.north);
+
+      ctxV.fillStyle = '#fff'; ctxV.font = 'bold 12px sans-serif';
+      ctxV.fillText('多齒永磁轉子', cx - 36, cy + 4);
+      if (isStepperStalled) {
+        ctxV.fillStyle = c.north; ctxV.font = 'bold 14px sans-serif';
+        ctxV.fillText('⚠️ 負載過大：磁齒滑脫失步！', 16, 26);
+      } else {
+        ctxV.fillStyle = c.muted; ctxV.font = '12px sans-serif';
+        ctxV.fillText(`目前激磁相位 Step ${stepperPhase} · 無電刷設計`, 16, 24);
+      }
+
+    } else if (currentMotor === 'servo') {
+      ctxV.fillStyle = c.ink;
+      ctxV.fillText('RC 舵機俯視垂直截面：直流馬達小齒 ➔ 減速齒輪群 ➔ 最終輸出大齒輪 (含 180° 限位擋塊)', 12, 24);
+
+      ctxV.strokeStyle = c.steel; ctxV.lineWidth = 3;
+      ctxV.strokeRect(45, 58, 390, 230);
+
+      const mx = 115, my = 175;
+      drawGearWheel(ctxV, mx, my, 20, 8, rotorAngle, c.copper);
+      ctxV.fillStyle = c.ink; ctxV.fillText('① 馬達小齒', mx - 32, my + 42);
+
+      const gx = 195, gy = 175;
+      drawGearWheel(ctxV, gx, gy, 44, 16, -rotorAngle * 0.25, c.steel);
+      drawGearWheel(ctxV, gx, gy, 16, 7, -rotorAngle * 0.25, c.copper);
+      ctxV.fillStyle = c.ink; ctxV.fillText('② 中繼雙聯齒輪', gx - 44, gy + 64);
+
+      const sx = 325, sy = 175;
+      ctxV.strokeStyle = c.line; ctxV.lineWidth = 2;
+      ctxV.beginPath(); ctxV.arc(sx, sy, 86, Math.PI * 0.5, Math.PI * 1.5, true); ctxV.stroke();
+
+      drawGearWheel(ctxV, sx, sy, 58, 20, outputAngle, c.good);
+
+      if (subMode !== 'cont360') {
+        const pinAng = -Math.PI / 2 + outputAngle;
+        const px = sx + Math.cos(pinAng) * 40;
+        const py = sy + Math.sin(pinAng) * 40;
+        ctxV.fillStyle = c.warn;
+        ctxV.beginPath(); ctxV.arc(px, py, 6, 0, Math.PI * 2); ctxV.fill();
+
+        const cmdDeg = Number(slCmd.value);
+        const tAng = Math.PI + (cmdDeg * Math.PI) / 180;
+        ctxV.strokeStyle = c.north; ctxV.setLineDash([4, 4]); ctxV.lineWidth = 2.5;
+        ctxV.beginPath(); ctxV.moveTo(sx, sy);
+        ctxV.lineTo(sx + Math.cos(tAng) * 84, sy + Math.sin(tAng) * 84);
+        ctxV.stroke(); ctxV.setLineDash([]);
+      }
+
+      const armAng = subMode === 'cont360' ? outputAngle : (Math.PI + outputAngle);
+      ctxV.strokeStyle = c.good; ctxV.lineWidth = 11; ctxV.lineCap = 'round';
+      ctxV.beginPath(); ctxV.moveTo(sx, sy);
+      ctxV.lineTo(sx + Math.cos(armAng) * 78, sy + Math.sin(armAng) * 78);
+      ctxV.stroke(); ctxV.lineCap = 'butt';
+
+      ctxV.fillStyle = c.ink;
+      ctxV.fillText('0°', sx - 96, sy + 5);
+      ctxV.fillText('90°', sx - 10, sy - 92);
+      ctxV.fillText('180°', sx + 82, sy + 5);
+
+    } else if (currentMotor === 'indservo') {
+      // 工業用永磁同步伺服馬達 (AC PMSM) 垂直剖面：三相定子槽 U/V/W + 永磁轉子 + FOC 90° 正交磁場向量 Iq
+      const cx = w * 0.5, cy = h * 0.54, R = 132;
+      ctxV.fillStyle = c.ink;
+      ctxV.fillText('工業永磁同步伺服 (PMSM) 垂直截面：三相 U/V/W 定子 ＋ 釹鐵硼轉子 ＋ FOC 90°正交向量', 10, 24);
+
+      // 鋁擠散熱外殼與定子矽鋼片
+      ctxV.strokeStyle = c.steel; ctxV.lineWidth = 14;
+      ctxV.beginPath(); ctxV.arc(cx, cy, R, 0, Math.PI * 2); ctxV.stroke();
+
+      // 6 個三相定子繞組槽 (U+, W-, V+, U-, W+, V-)
+      const phases = [
+        { ang: -Math.PI / 2, name: 'U+', phaseShift: 0 },
+        { ang: -Math.PI / 6, name: 'W-', phaseShift: (4 * Math.PI) / 3 + Math.PI },
+        { ang: Math.PI / 6,  name: 'V+', phaseShift: (2 * Math.PI) / 3 },
+        { ang: Math.PI / 2,  name: 'U-', phaseShift: Math.PI },
+        { ang: (5 * Math.PI) / 6, name: 'W+', phaseShift: (4 * Math.PI) / 3 },
+        { ang: -(5 * Math.PI) / 6, name: 'V-', phaseShift: (2 * Math.PI) / 3 + Math.PI }
+      ];
+
+      const iqAng = outputAngle + Math.PI / 2; // FOC 定子電流合成向量永遠領先轉子 d 軸 90 度！
+      phases.forEach(p => {
+        const px = cx + Math.cos(p.ang) * (R - 26);
+        const py = cy + Math.sin(p.ang) * (R - 26);
+        const curVal = Math.cos(iqAng - p.ang);
+        const col = curVal > 0.15 ? c.north : (curVal < -0.15 ? c.south : c.line);
+
+        ctxV.fillStyle = col;
+        ctxV.beginPath(); ctxV.arc(px, py, 21, 0, Math.PI * 2); ctxV.fill();
+        ctxV.strokeStyle = c.copper; ctxV.lineWidth = 2.5;
+        ctxV.beginPath(); ctxV.arc(px, py, 21, 0, Math.PI * 2); ctxV.stroke();
+
+        ctxV.fillStyle = Math.abs(curVal) > 0.15 ? '#fff' : c.ink;
+        ctxV.font = 'bold 12px sans-serif';
+        ctxV.fillText(p.name, px - 9, py + 4);
+      });
+
+      // 內部永磁轉子 (N / S 極)
+      ctxV.save();
+      ctxV.translate(cx, cy);
+      ctxV.rotate(outputAngle);
+      // N 極半圓
+      ctxV.fillStyle = c.north;
+      ctxV.beginPath(); ctxV.arc(0, 0, 56, -Math.PI / 2, Math.PI / 2); ctxV.closePath(); ctxV.fill();
+      // S 極半圓
+      ctxV.fillStyle = c.south;
+      ctxV.beginPath(); ctxV.arc(0, 0, 56, Math.PI / 2, (3 * Math.PI) / 2); ctxV.closePath(); ctxV.fill();
+
+      ctxV.fillStyle = '#fff'; ctxV.font = 'bold 14px sans-serif';
+      ctxV.fillText('N', 24, 5);
+      ctxV.fillText('S', -34, 5);
+      ctxV.restore();
+
+      // 繪製轉子磁軸 (d-axis，Id = 0) 與 FOC 正交轉矩電流向量 (q-axis，Iq 超前 90°)
+      const dX = cx + Math.cos(outputAngle) * 76;
+      const dY = cy + Math.sin(outputAngle) * 76;
+      drawVectorArrow(ctxV, cx, cy, dX, dY, c.warn, 'd軸(轉子磁場)');
+
+      const qLen = 65 + Math.min(30, indIqAmp * 5);
+      const qX = cx + Math.cos(iqAng) * qLen;
+      const qY = cy + Math.sin(iqAng) * qLen;
+      drawVectorArrow(ctxV, cx, cy, qX, qY, c.good, `q軸 Iq(超前90°)`);
+
+      ctxV.fillStyle = c.steel;
+      ctxV.beginPath(); ctxV.arc(cx, cy, 10, 0, Math.PI * 2); ctxV.fill();
+    }
+  }
+
+  // ==================== 繪製右畫布：水平剖面 (B-B 軸向縱剖面) ====================
+  function drawHorizontalSection(c) {
+    const w = cvH.width, h = cvH.height;
+    ctxH.clearRect(0, 0, w, h);
+    ctxH.font = '12.5px "Noto Sans TC", sans-serif';
+
+    function drawRotatingShaft(x, y, len, thick, angle) {
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(x, y - thick / 2, len, thick);
+      ctxH.strokeStyle = c.ink; ctxH.lineWidth = 1;
+      ctxH.strokeRect(x, y - thick / 2, len, thick);
+      ctxH.save();
+      ctxH.beginPath(); ctxH.rect(x, y - thick / 2, len, thick); ctxH.clip();
+      ctxH.strokeStyle = '#ffffff'; ctxH.lineWidth = 2;
+      const offset = ((angle * 12) % 24 + 24) % 24;
+      for (let sx = x - 24 + offset; sx < x + len + 24; sx += 24) {
+        ctxH.beginPath();
+        ctxH.moveTo(sx, y - thick / 2);
+        ctxH.lineTo(sx + 10, y + thick / 2);
+        ctxH.stroke();
+      }
+      ctxH.restore();
+    }
+
+    if (currentMotor === 'dc') {
+      const cy = h * 0.52;
+      ctxH.fillStyle = c.ink;
+      ctxH.fillText('水平軸向縱剖面 (B–B)：電流由左側端蓋電刷 ➔ 換向器銅片 ➔ 電樞線圈 ➔ 右側高速出力軸', 16, 24);
+
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(75, 58, 375, 14);
+      ctxH.fillRect(75, 298, 375, 14);
+      ctxH.fillRect(75, 58, 16, 254);
+      ctxH.fillRect(434, 58, 16, 254);
+
+      ctxH.fillStyle = c.north;
+      ctxH.fillRect(195, 72, 185, 28);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 13px sans-serif';
+      ctxH.fillText('定子永久磁鐵 (N 極)', 225, 91);
+
+      ctxH.fillStyle = c.south;
+      ctxH.fillRect(195, 270, 185, 28);
+      ctxH.fillStyle = '#fff';
+      ctxH.fillText('定子永久磁鐵 (S 極)', 225, 289);
+
+      drawRotatingShaft(48, cy, 495, 16, rotorAngle);
+      ctxH.fillStyle = c.warn;
+      ctxH.fillRect(83, cy - 22, 18, 14); ctxH.fillRect(83, cy + 8, 18, 14);
+      ctxH.fillRect(424, cy - 22, 18, 14); ctxH.fillRect(424, cy + 8, 18, 14);
+
+      const commX = 128, commW = 42;
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(commX, cy - 26, commW, 18);
+      ctxH.fillRect(commX, cy + 8, commW, 18);
+      const slotY = Math.sin(rotorAngle * 3) * 14;
+      ctxH.strokeStyle = c.ink; ctxH.lineWidth = 2;
+      ctxH.beginPath(); ctxH.moveTo(commX, cy + slotY); ctxH.lineTo(commX + commW, cy + slotY); ctxH.stroke();
+
+      ctxH.fillStyle = c.ink;
+      ctxH.fillRect(commX + 11, cy - 58, 20, 32);
+      ctxH.fillRect(commX + 11, cy + 26, 20, 32);
+      ctxH.font = '12px "Noto Sans TC", sans-serif';
+      ctxH.fillText('上電刷 (+)', commX - 10, cy - 64);
+      ctxH.fillText('下電刷 (-)', commX - 10, cy + 74);
+      ctxH.fillText('換向器', commX + 2, cy - 30);
+
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(205, cy - 62, 165, 54);
+      ctxH.fillRect(205, cy + 8, 165, 54);
+      ctxH.strokeStyle = c.line; ctxH.lineWidth = 1;
+      for (let lx = 215; lx < 365; lx += 10) {
+        ctxH.beginPath();
+        ctxH.moveTo(lx, cy - 62); ctxH.lineTo(lx, cy - 8);
+        ctxH.moveTo(lx, cy + 8);  ctxH.lineTo(lx, cy + 62);
+        ctxH.stroke();
+      }
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(188, cy - 56, 17, 42);
+      ctxH.fillRect(370, cy - 56, 17, 42);
+      ctxH.fillRect(188, cy + 14, 17, 42);
+      ctxH.fillRect(370, cy + 14, 17, 42);
+
+      ctxH.strokeStyle = c.copper; ctxH.lineWidth = 3;
+      ctxH.beginPath();
+      ctxH.moveTo(commX + commW, cy - 18); ctxH.lineTo(188, cy - 35);
+      ctxH.moveTo(commX + commW, cy + 18); ctxH.lineTo(188, cy + 35);
+      ctxH.stroke();
+
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12.5px sans-serif';
+      ctxH.fillText('矽鋼片疊壓電樞鐵芯', 230, cy - 30);
+      ctxH.fillStyle = c.good;
+      ctxH.fillText('出力軸 ➔', 515, cy - 16);
+
+    } else if (currentMotor === 'tt') {
+      ctxH.fillStyle = c.ink;
+      ctxH.fillText('水平軸向縱剖面 (B–B)：左段 130 直流馬達 ➔ 中段平行減速齒輪群 (1:48) ➔ 右段輪軸與光耦碼盤', 14, 24);
+
+      ctxH.strokeStyle = c.steel; ctxH.lineWidth = 3;
+      ctxH.strokeRect(24, 78, 170, 210);
+      ctxH.strokeStyle = c.warn; ctxH.lineWidth = 3;
+      ctxH.strokeRect(194, 52, 376, 262);
+
+      const my = 183;
+      ctxH.fillStyle = c.north; ctxH.fillRect(72, 82, 95, 18);
+      ctxH.fillStyle = c.south; ctxH.fillRect(72, 266, 95, 18);
+      drawRotatingShaft(16, my, 218, 10, rotorAngle);
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(42, my - 16, 22, 32);
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(76, my - 42, 86, 84);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText('130 直流馬達', 82, my + 4);
+      ctxH.fillStyle = c.muted;
+      ctxH.fillText(`${Math.round(currentRpm * 48)} rpm`, 86, my + 22);
+
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(212, my - 16, 16, 32);
+
+      const s2x = 265, s2y = 145;
+      drawRotatingShaft(s2x - 28, s2y, 64, 8, -rotorAngle * 0.35);
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(s2x - 16, s2y - 46, 14, 92);
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(s2x + 2, s2y - 22, 14, 44);
+
+      const s3x = 345, s3y = 200;
+      drawRotatingShaft(s3x - 28, s3y, 68, 9, rotorAngle * 0.1);
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(s3x - 14, s3y - 54, 15, 108);
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(s3x + 4, s3y - 24, 15, 48);
+
+      const s4x = 455;
+      ctxH.fillStyle = c.good;
+      ctxH.fillRect(s4x - 7, 28, 14, 310);
+      ctxH.fillStyle = c.good;
+      ctxH.fillRect(s4x - 58, 195, 116, 22);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText('最終減速大齒輪 (1:48)', s4x - 54, 210);
+
+      const discY = 76;
+      const pulseOn = Math.sin(outputAngle * 10) > 0;
+      ctxH.fillStyle = c.ink;
+      ctxH.fillRect(s4x - 46, discY, 92, 8);
+      ctxH.fillStyle = pulseOn ? c.north : c.panel;
+      for (let gx = s4x - 38; gx <= s4x + 32; gx += 14) {
+        ctxH.fillRect(gx, discY, 7, 8);
+      }
+      ctxH.fillStyle = subMode === 'pi' ? c.south : c.steel;
+      ctxH.fillRect(s4x - 58, discY - 14, 26, 10);
+      ctxH.fillRect(s4x - 58, discY + 12, 26, 10);
+      ctxH.fillRect(s4x - 58, discY - 14, 8, 36);
+
+      ctxH.fillStyle = subMode === 'pi' ? c.south : c.muted;
+      ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText(subMode === 'pi' ? '● 槽型光遮斷器 (M法測速回授中)' : '○ 20格測速碼盤 (開迴路未啟用)', s4x - 125, 45);
+      ctxH.fillStyle = c.good;
+      ctxH.fillText(`▼ 輸出軸接車輪 (${Math.round(currentRpm)} rpm)`, s4x - 65, 352);
+
+    } else if (currentMotor === 'stepper') {
+      const cy = h * 0.53;
+      ctxH.fillStyle = c.ink;
+      ctxH.fillText('水平軸向縱剖面 (B–B)：無電刷！中央軸向永久磁鐵夾在 N 極齒盤與 S 極齒盤之間，與定子齒對位', 14, 24);
+
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(65, 58, 24, 254);
+      ctxH.fillRect(465, 58, 24, 254);
+      ctxH.fillRect(89, 58, 376, 16);
+      ctxH.fillRect(89, 296, 376, 16);
+
+      ctxH.fillStyle = c.warn;
+      ctxH.fillRect(72, cy - 28, 16, 18); ctxH.fillRect(72, cy + 10, 16, 18);
+      ctxH.fillRect(466, cy - 28, 16, 18); ctxH.fillRect(466, cy + 10, 16, 18);
+
+      drawRotatingShaft(42, cy, 515, 18, outputAngle);
+
+      const aActive = [0, 1, 7, 3, 4, 5].includes(stepperPhase);
+      const bActive = [1, 2, 3, 5, 6, 7].includes(stepperPhase);
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(115, 74, 325, 46);
+      ctxH.fillRect(115, 250, 325, 46);
+
+      ctxH.fillStyle = aActive ? c.copper : c.line;
+      ctxH.fillRect(135, 80, 110, 32);
+      ctxH.fillRect(135, 258, 110, 32);
+      ctxH.fillStyle = bActive ? c.copper : c.line;
+      ctxH.fillRect(305, 80, 110, 32);
+      ctxH.fillRect(305, 258, 110, 32);
+
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText('定子 A 相繞組', 152, 100);
+      ctxH.fillText('定子 B 相繞組', 322, 100);
+
+      ctxH.fillStyle = c.north;
+      ctxH.fillRect(150, cy - 60, 82, 50);
+      ctxH.fillRect(150, cy + 10, 82, 50);
+      ctxH.fillStyle = c.warn;
+      ctxH.fillRect(232, cy - 52, 86, 42);
+      ctxH.fillRect(232, cy + 10, 86, 42);
+      ctxH.fillStyle = c.south;
+      ctxH.fillRect(318, cy - 60, 82, 50);
+      ctxH.fillRect(318, cy + 10, 82, 50);
+
+      const toothShift = ((outputAngle * 18) % 16 + 16) % 16;
+      ctxH.fillStyle = c.north;
+      for (let tx = 152 + (toothShift % 12); tx < 226; tx += 12) {
+        ctxH.fillRect(tx, cy - 66, 6, 6);
+        ctxH.fillRect(tx, cy + 60, 6, 6);
+      }
+      ctxH.fillStyle = c.south;
+      for (let tx = 320 + ((toothShift + 6) % 12); tx < 394; tx += 12) {
+        ctxH.fillRect(tx, cy - 66, 6, 6);
+        ctxH.fillRect(tx, cy + 60, 6, 6);
+      }
+
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText('轉子 N 極齒盤', 155, cy - 30);
+      ctxH.fillText('軸向永磁體', 243, cy - 28);
+      ctxH.fillText('轉子 S 極齒盤 (錯開1/2齒)', 320, cy - 30);
+
+    } else if (currentMotor === 'servo') {
+      ctxH.fillStyle = c.ink;
+      ctxH.fillText('RC 舵機三層縱剖面 (B–B)：上層減速齒輪箱 ＋ 中層直流馬達與同軸電位器 ＋ 下層單迴路控制 PCB', 12, 24);
+
+      ctxH.strokeStyle = c.steel; ctxH.lineWidth = 3;
+      ctxH.strokeRect(55, 48, 470, 286);
+      ctxH.strokeStyle = c.line; ctxH.lineWidth = 1.5;
+      ctxH.beginPath();
+      ctxH.moveTo(55, 145); ctxH.lineTo(525, 145);
+      ctxH.moveTo(55, 265); ctxH.lineTo(525, 265);
+      ctxH.stroke();
+
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(85, 155, 115, 102);
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(102, 168, 80, 76);
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(138, 105, 8, 65);
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(132, 110, 20, 16);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText('中層①：直流馬達', 95, 208);
+
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(154, 102, 76, 14);
+      ctxH.fillRect(218, 86, 86, 15);
+      const outX = 385;
+      ctxH.fillStyle = c.good;
+      ctxH.fillRect(outX - 68, 72, 136, 22);
+      if (subMode !== 'cont360') {
+        const pinOffset = Math.sin(outputAngle) * 48;
+        ctxH.fillStyle = c.warn;
+        ctxH.fillRect(outX + pinOffset - 5, 94, 10, 12);
+      }
+      ctxH.fillStyle = c.good;
+      ctxH.fillRect(outX - 8, 28, 16, 125);
+      const hornSpan = Math.cos(outputAngle) * 58;
+      ctxH.fillRect(outX - Math.abs(hornSpan) - 12, 26, Math.abs(hornSpan) * 2 + 24, 10);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText('上層：多級減速齒輪箱 (最終輸出大齒輪)', 275, 87);
+
+      ctxH.fillStyle = c.south;
+      ctxH.fillRect(outX - 58, 162, 116, 84);
+      ctxH.fillStyle = c.panel;
+      ctxH.fillRect(outX - 46, 198, 92, 12);
+      const actualDeg = Math.round(outputAngle * 180 / Math.PI);
+      const wiperRatio = subMode === 'cont360' ? 0.5 : Math.max(0, Math.min(1, outputAngle / Math.PI));
+      const wiperX = (outX - 42) + wiperRatio * 84;
+      ctxH.fillStyle = c.north;
+      ctxH.fillRect(wiperX - 5, 188, 10, 32);
+
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText('中層②：同軸可變電阻 (電位器)', outX - 50, 180);
+      ctxH.font = '11.5px "JetBrains Mono", monospace';
+      const vPos = (wiperRatio * 5.0).toFixed(2);
+      ctxH.fillText(`回授 V_pos = ${vPos} V (${subMode === 'cont360' ? '固定中立' : actualDeg + '°'})`, outX - 50, 236);
+
+      ctxH.fillStyle = c.pcb;
+      ctxH.fillRect(72, 276, 436, 44);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      const cmdUs = Math.round(500 + (servoCmdSmooth / 180) * 2000);
+      ctxH.fillText(`下層：單迴路比例控制與 H 橋 PCB (50Hz ${cmdUs}µs ➔ 比對 V_pos ➔ 驅動馬達)`, 82, 303);
+
+      ctxH.strokeStyle = c.warn; ctxH.lineWidth = 2.5;
+      ctxH.beginPath();
+      ctxH.moveTo(outX, 246); ctxH.lineTo(outX, 276);
+      ctxH.moveTo(142, 276);  ctxH.lineTo(142, 257);
+      ctxH.stroke();
+
+    } else if (currentMotor === 'indservo') {
+      // 工業用伺服馬達水平軸向縱剖面：PMSM 本體 + 尾端 20-bit 光學玻璃碼盤編碼器室 + 下方外接三環 FOC 伺服驅動器
+      const cy = 148;
+      ctxH.fillStyle = c.ink;
+      ctxH.fillText('工業伺服軸向縱剖面 (B–B)：PMSM 無刷本體 ＋ 尾端 20-bit 光學編碼器 ＋ 外接三環 FOC 驅動器', 12, 24);
+
+      // 馬達本體鋁合金機殼 (左至中) 與 尾端高精密編碼器防塵罩 (右側)
+      ctxH.fillStyle = c.steel;
+      ctxH.fillRect(90, 48, 280, 14);
+      ctxH.fillRect(90, 234, 280, 14);
+      ctxH.fillRect(90, 48, 20, 200);
+      ctxH.fillRect(352, 48, 18, 200);
+
+      // 尾端編碼器外罩 (深藍/紫色外殼)
+      ctxH.strokeStyle = c.south; ctxH.lineWidth = 3;
+      ctxH.strokeRect(370, 56, 175, 184);
+
+      // 貫穿軸與前後重載滾珠軸承
+      drawRotatingShaft(28, cy, 435, 18, outputAngle);
+      ctxH.fillStyle = c.warn;
+      ctxH.fillRect(94, cy - 26, 16, 16); ctxH.fillRect(94, cy + 10, 16, 16);
+      ctxH.fillRect(353, cy - 26, 16, 16); ctxH.fillRect(353, cy + 10, 16, 16);
+
+      // 定子三相繞組 (U / V / W)
+      ctxH.fillStyle = c.copper;
+      ctxH.fillRect(126, 64, 65, 34);  ctxH.fillRect(126, 198, 65, 34);
+      ctxH.fillRect(202, 64, 65, 34);  ctxH.fillRect(202, 198, 65, 34);
+      ctxH.fillRect(278, 64, 65, 34);  ctxH.fillRect(278, 198, 65, 34);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12px sans-serif';
+      ctxH.fillText('定子 U 相', 134, 85);
+      ctxH.fillText('定子 V 相', 210, 85);
+      ctxH.fillText('定子 W 相', 286, 85);
+
+      // 轉子高磁能積釹鐵硼永久磁鐵 (N / S 交錯貼片)
+      ctxH.fillStyle = c.north;
+      ctxH.fillRect(135, cy - 42, 95, 32);
+      ctxH.fillRect(240, cy + 10, 95, 32);
+      ctxH.fillStyle = c.south;
+      ctxH.fillRect(240, cy - 42, 95, 32);
+      ctxH.fillRect(135, cy + 10, 95, 32);
+      ctxH.fillStyle = '#fff';
+      ctxH.fillText('釹鐵硼永磁轉子 (N/S)', 175, cy - 22);
+
+      // 尾端編碼器室內部：同軸旋轉 20-bit 光學玻璃光柵碼盤 + 左側 LED 光源 + 右側光電感測 ASIC
+      const discX = 445;
+      ctxH.fillStyle = c.south;
+      ctxH.fillRect(discX - 5, cy - 66, 10, 132);
+      // 碼盤光柵刻線動態閃爍
+      const encBlink = Math.sin(outputAngle * 16) > 0;
+      ctxH.fillStyle = encBlink ? '#ffffff' : c.warn;
+      for (let gy = cy - 58; gy <= cy + 52; gy += 12) {
+        ctxH.fillRect(discX - 4, gy, 8, 6);
+      }
+      // LED 與光電接收器讀頭
+      ctxH.fillStyle = c.warn;
+      ctxH.fillRect(discX - 28, cy - 55, 16, 26);
+      ctxH.fillStyle = c.pcb;
+      ctxH.fillRect(discX + 14, cy - 60, 26, 120);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 11.5px sans-serif';
+      ctxH.fillText('20-bit 光學碼盤', 410, 76);
+      ctxH.fillText('ASIC', discX + 15, cy + 4);
+
+      // 下方：外接工業伺服驅動器 (三迴路串級控制：位置 P -> 速度 PI -> 電流 FOC -> 三相 SVPWM)
+      ctxH.fillStyle = c.pcb;
+      ctxH.fillRect(68, 272, 478, 66);
+      ctxH.fillStyle = '#fff'; ctxH.font = 'bold 12.5px sans-serif';
+      ctxH.fillText('外接工業伺服驅動器：【位置環 P】➔【速度環 PI】➔【電流環 FOC (Id=0, Iq正交)】➔ SVPWM 逆變器', 80, 296);
+      ctxH.font = '12px "JetBrains Mono", monospace';
+      ctxH.fillText(`即時回傳：多圈位置 θ = ${indPosDeg.toFixed(1)}° ｜ 轉速 ω = ${Math.round(indVelRpm)} rpm ｜ 交軸電流 Iq = ${indIqAmp.toFixed(2)} A`, 80, 322);
+
+      // 動力電纜 (U,V,W) 與 編碼器回饋電纜連線
+      ctxH.strokeStyle = c.copper; ctxH.lineWidth = 3;
+      ctxH.beginPath(); ctxH.moveTo(235, 248); ctxH.lineTo(235, 272); ctxH.stroke();
+      ctxH.strokeStyle = c.south; ctxH.lineWidth = 3;
+      ctxH.beginPath(); ctxH.moveTo(475, 240); ctxH.lineTo(475, 272); ctxH.stroke();
+    }
+  }
+
+  // ==================== 繪製下方示波器 ====================
+  function drawOscilloscope(c) {
+    const w = cvW.width, h = cvW.height;
+    ctxW.clearRect(0, 0, w, h);
+    ctxW.font = '12px "Noto Sans TC", sans-serif';
+
+    const midX = Math.floor(w * 0.45);
+    ctxW.fillStyle = c.ink;
+    ctxW.fillText('輸入控制訊號 / 驅動電流波形', 10, 18);
+    ctxW.strokeStyle = c.line; ctxW.lineWidth = 1;
+    ctxW.strokeRect(10, 26, midX - 20, h - 50);
+
+    const cmd = Number(slCmd.value);
+    ctxW.strokeStyle = c.copper; ctxW.lineWidth = 2.2;
+    ctxW.beginPath();
+
+    const bx = 16, by = h - 34, th = 44, bw = midX - 32;
+    if (currentMotor === 'dc' || currentMotor === 'tt') {
+      const duty = currentMotor === 'tt' && subMode === 'deadzone' && cmd > 0
+        ? (28 + cmd * 0.72) / 100
+        : cmd / 100;
+      const pW = 52;
+      for (let x = bx; x < bx + bw - 10; x += pW) {
+        const hw = pW * duty;
+        ctxW.moveTo(x, by);
+        if (hw > 0) {
+          ctxW.lineTo(x, th);
+          ctxW.lineTo(x + hw, th);
+          ctxW.lineTo(x + hw, by);
+        }
+        ctxW.lineTo(Math.min(bx + bw, x + pW), by);
+      }
+      ctxW.stroke();
+      ctxW.fillStyle = c.muted;
+      ctxW.fillText(`功率 PWM 佔空比 ${Math.round(duty * 100)}% (調平均電壓)`, 10, h - 7);
+    } else if (currentMotor === 'stepper') {
+      if (cmd === 0) {
+        ctxW.moveTo(bx, by); ctxW.lineTo(bx + bw, by);
+      } else {
+        const pW = Math.max(10, 75 - cmd * 0.63);
+        for (let x = bx; x < bx + bw - 6; x += pW) {
+          ctxW.moveTo(x, by); ctxW.lineTo(x, th);
+          ctxW.lineTo(x + 5, th); ctxW.lineTo(x + 5, by);
+          ctxW.lineTo(Math.min(bx + bw, x + pW), by);
+        }
+      }
+      ctxW.stroke();
+      ctxW.fillStyle = c.muted;
+      ctxW.fillText(`STEP 脈波頻率 ${cmd * 6} Hz (頻率=轉速，脈波數=角度)`, 10, h - 7);
+    } else if (currentMotor === 'servo') {
+      const pulseUs = Math.round(500 + (servoCmdSmooth / 180) * 2000);
+      const pW = 96;
+      const hw = (pulseUs / 20000) * pW * 2.2;
+      for (let x = bx; x < bx + bw - 10; x += pW) {
+        ctxW.moveTo(x, by); ctxW.lineTo(x, th);
+        ctxW.lineTo(x + hw, th); ctxW.lineTo(x + hw, by);
+        ctxW.lineTo(Math.min(bx + bw, x + pW), by);
+      }
+      ctxW.stroke();
+      ctxW.fillStyle = c.muted;
+      ctxW.fillText(`固定 50Hz (20ms 週期)，脈寬 ${pulseUs} µs 指定目標角`, 10, h - 7);
+    } else if (currentMotor === 'indservo') {
+      // 繪製 SVPWM 三相正弦電流波形 (Iu, Iv, Iw 相差 120 度)
+      const midY = (th + by) / 2;
+      const amp = Math.min(42, 12 + indIqAmp * 6);
+      const phaseCols = [c.north, c.good, c.south];
+      [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3].forEach((pShift, idx) => {
+        ctxW.strokeStyle = phaseCols[idx];
+        ctxW.lineWidth = 1.8;
+        ctxW.beginPath();
+        for (let x = bx; x <= bx + bw; x += 3) {
+          const a = outputAngle * 2 + (x - bx) * 0.07 + pShift;
+          const py = midY - Math.sin(a) * amp;
+          if (x === bx) ctxW.moveTo(x, py); else ctxW.lineTo(x, py);
+        }
+        ctxW.stroke();
+      });
+      ctxW.fillStyle = c.muted;
+      ctxW.fillText(`FOC 三相正弦電流 (U/V/W 相差120°，幅值隨 Iq=${indIqAmp.toFixed(1)}A 變化)`, 10, h - 7);
+    }
+
+    const rx = midX + 6, rw = w - rx - 12, ry = 26, rh = h - 50;
+    ctxW.fillStyle = c.ink;
+    ctxW.fillText('動態響應曲線 (拉動「外部負載」觀察掉速/下垂/零誤差抗擾)', rx, 18);
+    ctxW.strokeStyle = c.line; ctxW.lineWidth = 1;
+    ctxW.strokeRect(rx, ry, rw, rh);
+
+    ctxW.strokeStyle = c.muted; ctxW.setLineDash([4, 4]); ctxW.lineWidth = 1.5;
+    ctxW.beginPath();
+    histTarget.forEach((v, i) => {
+      const px = rx + (i / (histTarget.length - 1)) * rw;
+      const py = (ry + rh - 8) - Math.max(0, Math.min(1, v)) * (rh - 16);
+      if (i === 0) ctxW.moveTo(px, py); else ctxW.lineTo(px, py);
+    });
+    ctxW.stroke();
+    ctxW.setLineDash([]);
+
+    ctxW.strokeStyle = c.good; ctxW.lineWidth = 2.4;
+    ctxW.beginPath();
+    histWave.forEach((v, i) => {
+      const px = rx + (i / (histWave.length - 1)) * rw;
+      const py = (ry + rh - 8) - Math.max(0, Math.min(1, v)) * (rh - 16);
+      if (i === 0) ctxW.moveTo(px, py); else ctxW.lineTo(px, py);
+    });
+    ctxW.stroke();
+  }
+
+  // ==================== 第二區：RC 舵機 vs 工業伺服 深度對比模擬器 ====================
+  const slSvTarget = document.getElementById('sl-sv-target');
+  const outSvTarget = document.getElementById('out-sv-target');
+  const slSvLoad = document.getElementById('sl-sv-load');
+  const outSvLoad = document.getElementById('out-sv-load');
+  const ctxCompRc = document.getElementById('cv-comp-rc').getContext('2d');
+  const ctxCompInd = document.getElementById('cv-comp-ind').getContext('2d');
+
+  const rcCmdDegEl = document.getElementById('rc-cmd-deg');
+  const rcActDegEl = document.getElementById('rc-act-deg');
+  const indCmdDegEl = document.getElementById('ind-cmd-deg');
+  const indActDegEl = document.getElementById('ind-act-deg');
+  const indIqStatEl = document.getElementById('ind-iq-stat');
+
+  let compRcDeg = 90;
+  let compIndDeg = 90;
+  let compIndVel = 0;
+  let compIndInt = 0;
+  const histCompRc = new Array(120).fill(90);
+  const histCompInd = new Array(120).fill(90);
+
+  document.getElementById('btn-sv-test1').addEventListener('click', () => {
+    slSvTarget.value = 135;
+    slSvLoad.value = 80;
+  });
+  document.getElementById('btn-sv-test2').addEventListener('click', () => {
+    slSvTarget.value = 540;
+    slSvLoad.value = 50;
+  });
+
+  function updateAndDrawServoVsInd(dt, c) {
+    const rawTarget = Number(slSvTarget.value);
+    const sLoad = Number(slSvLoad.value);
+    outSvTarget.textContent = `${rawTarget}° (${(rawTarget / 360).toFixed(2)} 圈)`;
+    outSvLoad.textContent = `${sLoad}%`;
+
+    // 1. RC 舵機：受物理擋塊限制在 0~180 度，且單一 P 控制在負載下有明顯穩態下垂 (Droop)
+    const rcTargetClamped = Math.min(180, rawTarget);
+    const rcDroop = (sLoad / 100) * 18.0; // 100% 負載下被壓偏約 18 度
+    const rcEquilibrium = Math.max(0, rcTargetClamped - rcDroop);
+    const rcErr = rcEquilibrium - compRcDeg;
+    const rcStep = Math.sign(rcErr) * Math.min(Math.abs(rcErr) * 7, 260) * dt;
+    compRcDeg += rcStep;
+
+    rcCmdDegEl.textContent = rawTarget > 180 ? `180° (擋塊卡死!)` : `${rcTargetClamped}°`;
+    const rcErrDisp = (rcTargetClamped - compRcDeg).toFixed(1);
+    rcActDegEl.textContent = `${compRcDeg.toFixed(1)}° (下垂 -${rcErrDisp}°)`;
+
+    // 2. 工業用伺服馬達：三環串級控制 (Position P + Velocity PI + Current FOC)，可多圈且積分器徹底消除穩態誤差
+    const indPosErr = rawTarget - compIndDeg;
+    const indVelRef = Math.max(-1400, Math.min(1400, indPosErr * 11));
+    const indVelErr = indVelRef - compIndVel;
+    compIndInt = Math.max(-900, Math.min(900, compIndInt + indVelErr * dt * 18));
+    const loadTorqueDegS = (sLoad / 100) * 520;
+    const netAccel = (indVelErr * 1.8 + compIndInt - loadTorqueDegS) * 4.5;
+    compIndVel = Math.max(-1400, Math.min(1400, netAccel));
+    compIndDeg += compIndVel * dt;
+    const compIq = Math.min(8.5, (sLoad / 100) * 4.5 + Math.abs(indPosErr) * 0.03 + 0.15);
+
+    indCmdDegEl.textContent = `${rawTarget.toFixed(1)}°`;
+    indActDegEl.textContent = `${compIndDeg.toFixed(2)}° (誤差 ${Math.abs(rawTarget - compIndDeg).toFixed(2)}°)`;
+    indIqStatEl.textContent = `Iq=${compIq.toFixed(2)}A (已回傳)`;
+
+    histCompRc.push(compRcDeg); if (histCompRc.length > 120) histCompRc.shift();
+    histCompInd.push(compIndDeg); if (histCompInd.length > 120) histCompInd.shift();
+
+    // 繪製左畫布 (RC 舵機視覺化 + 曲線)
+    drawServoCompareCanvas(ctxCompRc, c, true, rawTarget, rcTargetClamped, compRcDeg, sLoad, histCompRc);
+    // 繪製右畫布 (工業伺服視覺化 + 曲線)
+    drawServoCompareCanvas(ctxCompInd, c, false, rawTarget, rawTarget, compIndDeg, sLoad, histCompInd);
+  }
+
+  function drawServoCompareCanvas(ctx, c, isRc, rawTarget, effTarget, actualDeg, sLoad, hist) {
+    const w = 520, h = 230;
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '12px "Noto Sans TC", sans-serif';
+
+    const cx = 115, cy = 125, r = 68;
+    // 角度刻度圈
+    ctx.strokeStyle = c.line; ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (isRc) {
+      ctx.arc(cx, cy, r, Math.PI, Math.PI * 2);
+    } else {
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+
+    // 目標角度紅色虛線
+    const tRad = (isRc ? Math.PI : 0) + (effTarget * Math.PI) / 180;
+    ctx.strokeStyle = c.north; ctx.setLineDash([4, 4]); ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(tRad) * (r + 8), cy + Math.sin(tRad) * (r + 8));
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // 實際輸出指針 / 舵臂
+    const aRad = (isRc ? Math.PI : 0) + (actualDeg * Math.PI) / 180;
+    ctx.strokeStyle = isRc ? c.warn : c.good;
+    ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(aRad) * r, cy + Math.sin(aRad) * r);
+    ctx.stroke(); ctx.lineCap = 'butt';
+
+    ctx.fillStyle = c.ink;
+    if (isRc) {
+      ctx.fillText('0°', cx - r - 18, cy + 4);
+      ctx.fillText('90°', cx - 10, cy - r - 10);
+      ctx.fillText('180°(擋塊)', cx + r - 10, cy + 16);
+      if (rawTarget > 180) {
+        ctx.fillStyle = c.north; ctx.font = 'bold 12.5px sans-serif';
+        ctx.fillText(`⚠️ 目標 ${rawTarget}° 超出 180° 機械擋塊！`, 18, 22);
+      } else if (sLoad > 15) {
+        ctx.fillStyle = c.warn; ctx.font = 'bold 12.5px sans-serif';
+        ctx.fillText(`⚠️ 無積分項：外力壓出 -${(effTarget - actualDeg).toFixed(1)}° 穩態下垂誤差`, 18, 22);
+      }
+    } else {
+      ctx.fillStyle = c.good; ctx.font = 'bold 12.5px sans-serif';
+      ctx.fillText(`✔ 已轉 ${(actualDeg / 360).toFixed(2)} 圈 · 速度環積分器消除外力下垂 (誤差 0.0°)`, 18, 22);
+    }
+
+    // 右側位置跟隨曲線圖
+    const gx = 235, gy = 36, gw = 268, gh = 165;
+    ctx.strokeStyle = c.line; ctx.lineWidth = 1;
+    ctx.strokeRect(gx, gy, gw, gh);
+    ctx.fillStyle = c.muted; ctx.font = '11.5px sans-serif';
+    ctx.fillText('角度追蹤曲線 (紅虛線=命令, 實線=實際角度)', gx + 6, gy + 15);
+
+    const maxDegScale = 720;
+    // 命令線
+    const cmdY = (gy + gh - 10) - (Math.min(maxDegScale, rawTarget) / maxDegScale) * (gh - 28);
+    ctx.strokeStyle = c.north; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(gx, cmdY); ctx.lineTo(gx + gw, cmdY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 實際歷史線
+    ctx.strokeStyle = isRc ? c.warn : c.good; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    hist.forEach((degVal, idx) => {
+      const px = gx + (idx / (hist.length - 1)) * gw;
+      const py = (gy + gh - 10) - (Math.max(0, Math.min(maxDegScale, degVal)) / maxDegScale) * (gh - 28);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  }
+
+  // ==================== 第三區：五馬達同台 PK 模擬 ====================
+  const slPkLoad = document.getElementById('sl-pk-load');
+  const outPkLoad = document.getElementById('out-pk-load');
+  const pkCanvases = {
+    dc: document.getElementById('cv-pk-dc').getContext('2d'),
+    tt: document.getElementById('cv-pk-tt').getContext('2d'),
+    step: document.getElementById('cv-pk-step').getContext('2d'),
+    servo: document.getElementById('cv-pk-servo').getContext('2d'),
+    ind: document.getElementById('cv-pk-ind').getContext('2d')
+  };
+  const pkStats = {
+    dc: document.getElementById('pk-stat-dc'),
+    tt: document.getElementById('pk-stat-tt'),
+    step: document.getElementById('pk-stat-step'),
+    servo: document.getElementById('pk-stat-servo'),
+    ind: document.getElementById('pk-stat-ind')
+  };
+  const pkAng = { dc: 0, tt: 0, step: 0, servo: Math.PI * 0.66, ind: Math.PI * 0.66 };
+
+  function updateAndDrawPK(dt, c) {
+    const pLoad = Number(slPkLoad.value);
+    outPkLoad.textContent = pLoad + '%';
+
+    // 1. DC Motor
+    const dcRpm = Math.max(0, 3500 - pLoad * 52);
+    pkAng.dc += (dcRpm * 2 * Math.PI / 60) * dt * 0.03;
+    drawPkDial(pkCanvases.dc, pkAng.dc, c.copper, false, c);
+    pkStats.dc.innerHTML = `<span>轉速：<strong>${Math.round(dcRpm)} rpm</strong></span><span>${dcRpm === 0 ? '⚠️ 被壓停堵轉' : '隨負載線性掉速'}</span>`;
+
+    // 2. TT Gear Motor
+    const ttRpm = Math.max(0, 145 - pLoad * 0.95);
+    pkAng.tt += (ttRpm * 2 * Math.PI / 60) * dt * 0.4;
+    drawPkDial(pkCanvases.tt, pkAng.tt, c.warn, false, c);
+    pkStats.tt.innerHTML = `<span>輪速：<strong>${Math.round(ttRpm)} rpm</strong></span><span>減速增扭，仍略掉速</span>`;
+
+    // 3. Stepper Motor
+    const stepStall = pLoad > 80;
+    const stepRpm = stepStall ? 0 : 90;
+    if (stepStall) pkAng.step += Math.sin(performance.now() * 0.06) * 0.05;
+    else pkAng.step += (stepRpm * 2 * Math.PI / 60) * dt * 0.4;
+    drawPkDial(pkCanvases.step, pkAng.step, stepStall ? c.north : c.south, false, c);
+    pkStats.step.innerHTML = `<span>轉速：<strong>${stepRpm} rpm</strong></span><span>${stepStall ? '⚠️ 超載失步卡死!' : '未超載嚴格同步'}</span>`;
+
+    // 4. RC Hobby Servo
+    const targetRad = (120 * Math.PI) / 180;
+    const rcActualRad = targetRad - (pLoad / 100) * 0.25;
+    pkAng.servo += (rcActualRad - pkAng.servo) * Math.min(1, dt * 10);
+    drawPkDial(pkCanvases.servo, pkAng.servo, c.good, true, c);
+    const rcDeg = Math.round(pkAng.servo * 180 / Math.PI);
+    pkStats.servo.innerHTML = `<span>角度：<strong>${rcDeg}°</strong> (目標120°)</span><span>單環P控制下垂 -${120 - rcDeg}°</span>`;
+
+    // 5. Industrial FOC Servo (三環控制：位置死死釘在 120.0°，零穩態誤差)
+    pkAng.ind += (targetRad - pkAng.ind) * Math.min(1, dt * 20);
+    drawPkDial(pkCanvases.ind, pkAng.ind, c.purple, true, c);
+    const iqVal = (0.2 + (pLoad / 100) * 4.5).toFixed(1);
+    pkStats.ind.innerHTML = `<span>角度：<strong>120.0°</strong> (零誤差)</span><span>三環FOC補 Iq=${iqVal}A</span>`;
+  }
+
+  function drawPkDial(ctx, ang, color, isServo, c) {
+    const w = 210, h = 125, cx = 105, cy = 66, r = 40;
+    ctx.clearRect(0, 0, w, h);
+    if (isServo) {
+      ctx.strokeStyle = c.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy + 14, r, Math.PI, Math.PI * 2); ctx.stroke();
+      const a = Math.PI + ang;
+      ctx.strokeStyle = color; ctx.lineWidth = 7.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx, cy + 14);
+      ctx.lineTo(cx + Math.cos(a) * r, cy + 14 + Math.sin(a) * r);
+      ctx.stroke(); ctx.lineCap = 'butt';
+    } else {
+      drawGearWheel(ctx, cx, cy, r, 14, ang, color);
+    }
+  }
+
+  let lastNow = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastNow) / 1000);
+    lastNow = now;
+    const c = getColors();
+
+    updatePhysics(dt);
+    drawVerticalSection(c);
+    drawHorizontalSection(c);
+    drawOscilloscope(c);
+    updateAndDrawServoVsInd(dt, c);
+    updateAndDrawPK(dt, c);
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
