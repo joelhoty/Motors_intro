@@ -10,7 +10,7 @@ s=s.split('\n').map(l=>{if(l.startsWith('|')||l.startsWith('```'))return l;const
 s=s.replace(/b01 版：改寫自 dc-motor\.html，加強敘述、解釋與圖解。Markdown 版見 \[dc-motor-b01\.md\]\(dc-motor-b01\.md\)。/,
  '> 本文件是 [dc-motor-b01.html](dc-motor-b01.html) 的 Markdown 版，兩者內容相同（b01 版，改寫自 dc-motor.html 與 dc-motor.md，加強敘述、解釋與圖解）。\n> 文中的圖與四個互動實驗只以一行說明代替，請開啟 [dc-motor-b01.html](dc-motor-b01.html) 觀看與操作。\n> 五種馬達的總覽：[motor-types-b01.html](motor-types-b01.html)。');
 // 文中的 (#id) 連結：在對應標題前放 <a id>，Markdown 裡也點得到
-const anchors={'## 先認識：直流馬達的兩大類':'basics','## 有刷馬達與無刷馬達':'brushless','### 無刷馬達：同樣的零件，位置對調':'bldc-parts'};
+const anchors={'## 先認識：直流馬達的兩大類':'basics','## 有刷馬達與無刷馬達':'brushless','## 馬達特性與動態模擬':'dynamics','### 無刷馬達：同樣的零件，位置對調':'bldc-parts'};
 s=s.split('\n').map(l=>anchors[l.trim()]?`<a id="${anchors[l.trim()]}"></a>\n\n${l}`:l).join('\n');
 for(const m of s.matchAll(/\]\(#([^)]+)\)/g))if(!s.includes(`<a id="${m[1]}">`))throw new Error('md 缺少錨點 #'+m[1]);
 fs.writeFileSync(process.argv[3],s);
