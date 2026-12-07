@@ -1,0 +1,1597 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>L298N 與 PCA9685 控制器（b01 版）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版面：單欄講義。先比較兩塊板子的角色，再各自依「功能 → 適用馬達 → 板子部位 → 運作原理 → 控制 → 接線 → 程式」說明，最後講合併使用。
+   b01 版：每節開頭加「這一節回答什麼」，每張圖下加「怎麼看這張圖」，重要小節後加重點回顧。 */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --plot:#f6f8fa; --ink:#17212b; --muted:#56636f; --line:#cdd5dc;
+  --copper:#b55d1c; --north:#c5352d; --south:#235fb4; --steel:#8793a0; --good:#1c8757;
+  --font-body:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding-block:40px 72px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:52px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.2;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:25px;line-height:1.3;margin:0;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:8px 0 0;font-weight:700}
+p{margin:0}
+.lead{font-size:18px;color:var(--muted);max-width:40em}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+a{color:var(--copper);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:18px}
+.prose{display:flex;flex-direction:column;gap:14px;max-width:42em}
+.prose ul,.prose ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
+code{font-family:var(--font-mono);font-size:.9em}
+.key{border-left:4px solid var(--copper);background:var(--panel);padding:12px 18px;font-size:17px;line-height:1.7;max-width:44em;margin:0}
+.warn{border-left:4px solid var(--north);background:var(--panel);padding:12px 18px;max-width:44em;margin:0}
+.term{font-weight:700;color:var(--copper)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14.5px;width:100%;min-width:620px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{white-space:nowrap;font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+tbody th{color:var(--ink);font-size:14.5px;font-weight:700;letter-spacing:0}
+td.m{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.code{font-variant-ligatures:none;font-family:var(--font-mono);font-size:13px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--copper);padding:12px 14px;margin:0;overflow-x:auto;white-space:pre;tab-size:2}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:760px;height:auto}
+.fig text{font-family:var(--font-body);font-size:13px;fill:var(--ink)}
+.fig text.s{font-size:11.5px;fill:var(--muted)}
+.fig text.p{font-family:var(--font-mono);font-size:11px}
+.fig text.t{font-size:15px;font-weight:700}
+.fig .box{fill:var(--plot);stroke:var(--ink);stroke-width:1.5}
+.fig .w{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.fig .red{stroke:var(--north)}.fig .blk{stroke:var(--ink)}.fig .sig{stroke:var(--copper)}.fig .i2c{stroke:var(--south)}.fig .v5{stroke:var(--good)}
+.fig .dot{fill:var(--ink)}
+.fig .pulse{fill:none;stroke:var(--copper);stroke-width:2}
+.fig .ax{stroke:var(--line);stroke-width:1}
+.fig.real{background:#eef0f2;border-color:#cfd5db}
+.fig.real svg{min-width:780px}
+.fig.real text{fill:#17212b;font-size:12.5px}
+.fig.real text.s{fill:#4d5965;font-size:11.5px}
+.fig.real text.w{fill:#ffffff;font-family:var(--font-mono);font-size:9px}
+.fig.real text.wb{fill:#ffffff;font-weight:700;font-size:15px}
+.fig.real .jw{fill:none;stroke-width:4.5;stroke-linecap:round}
+.fig.real .lead{fill:none;stroke-width:3;stroke-linecap:round}
+.fig.real .cap{font-size:13px;color:#4d5965;margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}
+.gloss{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0;font-size:15px;line-height:1.7;border-top:1px solid var(--line);padding-top:12px}
+.gloss dt{font-weight:700;max-width:11em}
+.gloss dd{margin:0}
+@media (max-width:560px){ .gloss{grid-template-columns:minmax(0,1fr);gap:2px} .gloss dt{max-width:none;margin-top:10px} }
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+.fig .avg{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4;fill:none}
+.fig .thin{stroke:var(--ink);stroke-width:1.8;fill:none}
+.fig .flow{stroke:var(--copper);stroke-width:3.5;stroke-dasharray:7 5;fill:none}
+.fig .arf{fill:var(--copper)}
+.fig.real .num circle{fill:#17212b;stroke:#ffffff;stroke-width:2}
+.fig.real .num text{fill:#ffffff;font-family:var(--font-mono);font-size:13px;font-weight:700;text-anchor:middle}
+/* ---- b01 新增 ---- */
+.intro{font-size:16.5px;color:var(--muted);max-width:42em;border-left:3px solid var(--line);padding-left:14px}
+.recap{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--good);border-radius:4px;padding:12px 18px;max-width:44em}
+.recap.myth{border-left-color:var(--south)}
+.recap p{font-weight:700;margin:0 0 6px}
+.recap ul{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.fig .cap{font-size:13.5px;color:var(--muted);margin-top:10px;line-height:1.7;max-width:56em}
+.fig .cap b{color:var(--ink)}
+.fig.real .cap b{color:#17212b}
+.fig.real .legend{color:#4d5965}
+.fig.real .legend i{height:4px}
+.fig .ok{fill:var(--good)}.fig .ng{fill:var(--north)}
+.fig .sw-on{fill:var(--copper);stroke:var(--ink);stroke-width:1.2}
+.fig .sw-off{fill:var(--plot);stroke:var(--ink);stroke-width:1.2}
+.fig .bus{stroke:var(--ink);stroke-width:2;fill:none}
+.fig .hv{stroke:var(--north);stroke-width:4;fill:none}
+.fig .lv{stroke:var(--copper);stroke-width:2;fill:none}
+.fig .arr-red{fill:var(--north)}.fig .arr-cu{fill:var(--copper)}.fig .arr-bl{fill:var(--south)}.fig .arr-gd{fill:var(--good)}
+.fig .dim{fill:var(--plot);stroke:var(--steel);stroke-width:1.5;stroke-dasharray:4 3}
+.fig.real .lk{stroke:#17212b;stroke-width:1.3;fill:none}
+.fig.real text.mono{font-family:var(--font-mono);font-size:11px}
+.fig.real text.bad{fill:#c5352d;font-weight:700}
+.fig.real text.good{fill:#1c8757;font-weight:700}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">馬達的類型與驅動 · 控制器 · b01 版</div>
+  <h1>馬達控制器：L298N 與 PCA9685</h1>
+  <p class="lead">兩塊最常見的馬達周邊板子。各自的功能、適合搭配哪些馬達、內部怎麼運作、怎麼控制，以及完整的接線。</p>
+  <p class="intro">這是 b01 版：內容和原版相同，另外加上每一節在回答什麼問題、背後的「為什麼」、接線步驟圖，以及「圖上的腳位 ↔ 程式裡的變數」對照。第一次接觸馬達的話，建議照順序讀。</p>
+  <nav aria-label="章節">
+    <a href="#overview">先分清楚兩者</a><a href="#l298n">L298N</a><a href="#enable">ENA 與 ENB</a><a href="#l298n-wiring">L298N 接線</a><a href="#l298n-code">L298N 程式</a><a href="#pca9685">PCA9685</a><a href="#pca-wiring">PCA9685 接線</a><a href="#pca-code">PCA9685 程式</a><a href="#together">兩塊一起用</a><a href="#debug">排錯</a><a href="#terms">名詞</a>
+  </nav>
+</header>
+
+<section id="overview">
+  <h2>先分清楚：這兩塊板子做的是不同的事</h2>
+  <p class="intro">這一節回答：L298N 和 PCA9685 各負責什麼？我的作品該用哪一塊？先把這件事分清楚，後面才不會把直流馬達接到 PCA9685、或替舵機去買 L298N。</p>
+  <p class="key">L298N 是「出力」的：它把電池的大電流送進馬達。PCA9685 是「發號施令」的：它產生控制訊號，自己推不動任何馬達。兩者不是二選一，而是用在不同的環節。</p>
+  <div class="prose">
+    <p>從微控制器到馬達，中間其實有兩件工作。第一件是<b class="term">產生控制訊號</b>，決定要轉多快、轉到哪裡，這種訊號電流很小。第二件是<b class="term">功率放大</b>，依照訊號把電源的大電流接到馬達上。</p>
+    <p>為什麼不能讓 Arduino 直接推馬達？因為 Arduino 一支腳位最多只能安全地輸出約 20 mA（典型值），而一顆小小的 TT 馬達運轉時就要幾百 mA，啟動或卡住的瞬間更多。差了十倍以上，硬接只會讓馬達不動、甚至燒掉腳位。所以需要一個「用小電流指揮大電流」的中間人。</p>
+    <p>可以想成餐廳：Arduino 是點菜的服務生，只負責把單子遞進去；L298N 是廚房裡真正出力做菜的師傅，用的是另一條瓦斯管（電池）。</p>
+    <p>直流馬達與 TT 馬達本身沒有任何電路，兩件工作都要外面的板子做：Arduino 產生訊號，L298N 負責功率放大。伺服馬達（舵機）的盒子裡已經內建功率放大，只需要外面給訊號，所以它用不到 L298N，需要的是穩定的訊號來源，這就是 PCA9685 的角色。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 400" role="img" aria-label="兩條控制路線：直流馬達要經過 L298N 放大電流；舵機內建驅動電路，PCA9685 只送訊號，舵機的大電流從外接電源經過板子走線直接供應">
+      <defs>
+        <marker id="aR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="arr-red"/></marker>
+        <marker id="aC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arr-cu"/></marker>
+        <marker id="aB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arr-bl"/></marker>
+      </defs>
+      <text class="t" x="30" y="28">情況一：直流馬達、TT 馬達（馬達裡沒有電路）</text>
+      <rect class="box" x="350" y="44" width="160" height="34" rx="4"/><text x="430" y="66" text-anchor="middle">電池（大電流）</text>
+      <rect class="box" x="30" y="104" width="160" height="64" rx="4"/><text class="t" x="110" y="132" text-anchor="middle">Arduino</text><text class="s" x="110" y="152" text-anchor="middle">產生控制訊號</text>
+      <rect class="box" x="340" y="104" width="180" height="64" rx="4"/><text class="t" x="430" y="132" text-anchor="middle">L298N</text><text class="s" x="430" y="152" text-anchor="middle">功率放大（驅動器）</text>
+      <circle class="box" cx="780" cy="136" r="30"/><text class="t" x="780" y="141" text-anchor="middle">M</text><text class="s" x="780" y="186" text-anchor="middle">直流馬達</text>
+      <path class="lv" d="M190 136H332" marker-end="url(#aC)"/>
+      <text class="s" x="262" y="126" text-anchor="middle">EN、IN 訊號</text><text class="s" x="262" y="156" text-anchor="middle">約 0.02 A 以下</text>
+      <path class="hv" d="M430 78V98" marker-end="url(#aR)"/>
+      <path class="hv" d="M520 136H740" marker-end="url(#aR)"/>
+      <text class="s" x="630" y="126" text-anchor="middle">大電流（每通道可達 2 A）</text>
+      <line class="ax" x1="20" y1="212" x2="880" y2="212"/>
+      <text class="t" x="30" y="244">情況二：舵機（盒子裡已經有驅動電路）</text>
+      <rect class="box" x="350" y="260" width="160" height="34" rx="4"/><text x="430" y="282" text-anchor="middle">5–6 V 電源</text>
+      <rect class="box" x="30" y="316" width="160" height="64" rx="4"/><text class="t" x="110" y="344" text-anchor="middle">Arduino</text><text class="s" x="110" y="364" text-anchor="middle">下指令</text>
+      <rect class="box" x="340" y="316" width="180" height="64" rx="4"/><text class="t" x="430" y="344" text-anchor="middle">PCA9685</text><text class="s" x="430" y="364" text-anchor="middle">產生 16 路訊號</text>
+      <rect class="box" x="690" y="300" width="180" height="90" rx="4"/><text class="t" x="780" y="322" text-anchor="middle">舵機</text>
+      <rect class="dim" x="704" y="334" width="96" height="44" rx="3"/><text class="s" x="752" y="352" text-anchor="middle">內建驅動</text><text class="s" x="752" y="368" text-anchor="middle">電路</text>
+      <circle class="box" cx="836" cy="356" r="20"/><text x="836" y="361" text-anchor="middle">M</text>
+      <path class="lv" d="M190 348H332" stroke="var(--south)" style="stroke:var(--south)" marker-end="url(#aB)"/>
+      <text class="s" x="262" y="338" text-anchor="middle">I²C 兩條線</text><text class="s" x="262" y="368" text-anchor="middle">SDA、SCL</text>
+      <path class="hv" d="M430 294V310" marker-end="url(#aR)"/>
+      <path class="lv" d="M520 332H682" marker-end="url(#aC)"/>
+      <text class="s" x="600" y="324" text-anchor="middle">訊號（小電流）</text>
+      <path class="hv" d="M520 366H682" marker-end="url(#aR)"/>
+      <text class="s" x="600" y="390" text-anchor="middle">V+ 電源：只是經過板子</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--north)"></i>大電流（電源 → 馬達）</span>
+      <span><i style="background:var(--copper)"></i>控制訊號（小電流）</span>
+      <span><i style="background:var(--south)"></i>I²C 通訊</span>
+    </div>
+    <p class="cap"><b>怎麼看這張圖：</b>先看粗紅線（大電流）從哪裡來、流到哪裡。上面那一列，大電流必須「經過」L298N 才進馬達，L298N 依照細線的訊號決定放多少電過去。下面那一列，大電流只是沿著 PCA9685 板子上的走線直接送到舵機，PCA9685 晶片本身只負責那條細細的訊號線。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>L298N</th><th>PCA9685</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">它是什麼</th><td>馬達驅動器（雙 H 橋）</td><td>PWM 訊號產生器（16 通道）</td></tr>
+      <tr><th scope="row">做的事</th><td>把電源的大電流依訊號接到馬達，可正可反</td><td>同時產生 16 路寬度可調的脈波訊號</td></tr>
+      <tr><th scope="row">能輸出的電流</th><td>每通道 2 A</td><td>每通道約 0.01–0.025 A，只夠當訊號</td></tr>
+      <tr><th scope="row">適用的馬達</th><td>直流馬達、TT 馬達 ×2；或兩相步進馬達 ×1</td><td>RC 舵機 ×16；不能直接接直流馬達</td></tr>
+      <tr><th scope="row">和 Arduino 怎麼溝通</th><td>每顆馬達 3 支腳位，直接給高低電位與 PWM</td><td>I²C，固定 2 支腳位，用指令設定數值</td></tr>
+      <tr><th scope="row">佔用 Arduino 腳位</th><td>兩顆馬達共 6 支</td><td>2 支，不管接幾顆舵機</td></tr>
+      <tr><th scope="row">需要程式庫</th><td>不需要</td><td>Adafruit PWM Servo Driver Library</td></tr>
+      <tr><th scope="row">什麼時候需要它</th><td>只要用直流馬達或 TT 馬達就需要某種驅動器</td><td>舵機超過 3、4 顆，或 Arduino 腳位、計時器不夠用時</td></tr>
+    </tbody></table></div>
+  <div class="recap myth">
+    <p><b>常見誤會</b></p>
+    <ul>
+      <li>「PCA9685 是馬達驅動板，可以直接接 TT 馬達。」不行，它每通道只有約 0.01–0.025 A，只能送訊號。</li>
+      <li>「舵機也要接 L298N。」不需要，舵機裡已經有驅動電路，給它訊號和電源就好。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================= L298N ======================= -->
+<section id="l298n">
+  <h2>L298N：雙 H 橋馬達驅動模組</h2>
+  <p class="intro">這一節回答：L298N 能做什麼、適合哪些馬達、板子上每個端子是什麼、它怎麼讓馬達反轉，以及怎麼供電。接線之前先認得板子，才不會把電池接到 5V 端子這類錯誤。</p>
+  <div class="prose">
+    <h3>功能</h3>
+    <p>L298N 是一顆晶片的型號，裡面有兩組 <b class="term">H 橋</b>（四個電子開關排成 H 形的電路，後面會詳細說明）。市面上賣的紅色板子是把這顆晶片加上散熱片、接線端子、保護用的二極體和一顆 5 V 穩壓晶片做成的模組，接上就能用。它能做三件事：</p>
+    <ul>
+      <li>讓馬達正轉或反轉，靠的是改變電流流過馬達的方向。</li>
+      <li>調整馬達的轉速，靠的是用 PWM 快速接通與切斷電源。</li>
+      <li>讓馬達滑行或煞車停止。</li>
+    </ul>
+    <p>一片模組有 A、B 兩個<b class="term">通道</b>（一組獨立的輸出），可以分別控制兩顆直流馬達，或合起來控制一顆兩相步進馬達。兩輪自走車的左右輪剛好用掉 A、B 兩個通道。</p>
+    <h3>適用的馬達</h3>
+    <p>判斷能不能用，主要看兩個數字：馬達的電壓夠不夠高（L298N 自己會吃掉約 2 V），以及馬達卡住時的電流（叫<b class="term">堵轉電流</b>，是馬達最耗電的情況）有沒有超過 2 A。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>馬達</th><th>適不適合</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">TT 馬達、小型直流馬達</th><td>適合</td><td>最典型的用途。一片驅動兩顆，電流餘裕大</td></tr>
+      <tr><th scope="row">12 V 直流減速馬達</th><td>適合</td><td>堵轉電流在 2 A 以內的都可以</td></tr>
+      <tr><th scope="row">兩相四線步進馬達</th><td>有條件</td><td>只適合額定電壓高、線圈電阻大的型號（例如 12 V）。它沒有限流功能，低電阻的 NEMA 17 會過熱，那種要用 A4988 之類的專用驅動器</td></tr>
+      <tr><th scope="row">28BYJ-48 步進馬達</th><td>不建議</td><td>那是五線單極馬達，搭配 ULN2003 比較合適</td></tr>
+      <tr><th scope="row">RC 舵機</th><td>不需要</td><td>舵機內部已經有驅動電路，訊號線直接接 Arduino 或 PCA9685</td></tr>
+      <tr><th scope="row">堵轉電流超過 2 A 的大馬達</th><td>不適合</td><td>會過熱。改用 BTS7960 這類大電流驅動器</td></tr>
+      <tr><th scope="row">3 V 的小馬達</th><td>不適合</td><td>它本身會吃掉約 2 V，而且馬達電源至少要 5 V。改用 TB6612FNG 或 DRV8833</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <h3>規格</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>項目</th><th>數值</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">馬達電源電壓</th><td class="n">5–35 V</td><td>接在標示 12V 的端子。超過 12 V 時要拔掉 5V-EN 跳線帽，見「供電」</td></tr>
+      <tr><th scope="row">每通道連續電流</th><td class="n">2 A</td><td>瞬間最大 3 A</td></tr>
+      <tr><th scope="row">邏輯電壓</th><td class="n">5 V</td><td>控制腳位高於 2.3 V 就視為高電位，所以 3.3 V 的開發板也能直接控制</td></tr>
+      <tr><th scope="row">本身的壓降</th><td class="n">約 1.8–3 V</td><td>電流越大損失越多。馬達實際得到的電壓 = 電源電壓 − 壓降</td></tr>
+      <tr><th scope="row">板上 5 V 輸出</th><td class="n">約 0.5 A</td><td>可以供電給 Arduino，不要拿來推舵機</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <h3>為什麼會有約 2 V 的壓降</h3>
+    <p>電流從電源進到馬達、再回到 GND，一路上要經過 H 橋裡的兩個開關：上面一個、下面一個。L298N 是很早期的設計，開關用的是雙極性電晶體，這種電晶體就算完全導通，兩端也還有約 1 V 的電壓差（典型值）。兩個開關加起來，就是約 2 V，而且電流越大，這個損失越大。</p>
+    <p>算一次：用 2 顆 18650 鋰電池串聯（7.4 V），馬達實際得到約 7.4 − 2 = 5.4 V，剛好落在 TT 馬達常見的 3–6 V 範圍。如果改用 4 顆 AA 電池（約 6 V），馬達只剩約 4 V，會明顯沒力。被吃掉的電壓乘上電流就是晶片的發熱，這也是它需要一大片散熱片的原因。</p>
+  </div>
+
+  <div class="prose"><h3>認識板子上的每個部位</h3>
+    <p>把手上的模組轉成「散熱片在上、藍色接線端子在下」的方向，就會和下圖一致。先找三個藍色螺絲端子，再找右下角那一排細針。</p>
+  </div>
+  <div class="fig real">
+    <svg viewBox="0 0 900 440" role="img" aria-label="L298N 模組的各個部位，以編號和引線標示">
+      <g transform="translate(280,50)">
+        <rect width="340" height="340" rx="8" fill="#b93a32"/>
+        <rect x="106" y="12" width="128" height="98" rx="3" fill="#1b1b1d"/>
+        <line x1="118" y1="16" x2="118" y2="106" stroke="#3a3a3e" stroke-width="4"/><line x1="135" y1="16" x2="135" y2="106" stroke="#3a3a3e" stroke-width="4"/><line x1="152" y1="16" x2="152" y2="106" stroke="#3a3a3e" stroke-width="4"/><line x1="170" y1="16" x2="170" y2="106" stroke="#3a3a3e" stroke-width="4"/><line x1="188" y1="16" x2="188" y2="106" stroke="#3a3a3e" stroke-width="4"/><line x1="205" y1="16" x2="205" y2="106" stroke="#3a3a3e" stroke-width="4"/><line x1="222" y1="16" x2="222" y2="106" stroke="#3a3a3e" stroke-width="4"/>
+        <rect x="132" y="116" width="76" height="26" rx="2" fill="#18181a"/><text class="w" x="170" y="133" text-anchor="middle">L298N</text>
+        <circle cx="46" cy="44" r="20" fill="#23324a"/><circle cx="294" cy="44" r="20" fill="#23324a"/>
+        <rect x="-6" y="120" width="36" height="76" rx="2" fill="#2f6fb5"/><circle cx="12" cy="139" r="8" fill="#c9ccd1"/><circle cx="12" cy="177" r="8" fill="#c9ccd1"/>
+        <text class="w" x="36" y="143">OUT1</text><text class="w" x="36" y="181">OUT2</text>
+        <rect x="310" y="120" width="36" height="76" rx="2" fill="#2f6fb5"/><circle cx="328" cy="139" r="8" fill="#c9ccd1"/><circle cx="328" cy="177" r="8" fill="#c9ccd1"/>
+        <text class="w" x="304" y="143" text-anchor="end">OUT3</text><text class="w" x="304" y="181" text-anchor="end">OUT4</text>
+        <!-- 5V-EN 跳線帽 -->
+        <text class="w" x="73" y="200" text-anchor="middle">5V-EN</text>
+        <rect x="56" y="207" width="36" height="16" rx="2" fill="#e0b21f"/>
+        <!-- 穩壓晶片 -->
+        <rect x="40" y="236" width="50" height="26" rx="2" fill="#18181a"/><text class="w" x="65" y="253" text-anchor="middle">78M05</text>
+        <!-- 電源端子 -->
+        <text class="w" x="34" y="282" text-anchor="middle">12V</text><text class="w" x="76" y="282" text-anchor="middle">GND</text><text class="w" x="118" y="282" text-anchor="middle">5V</text>
+        <rect x="14" y="288" width="124" height="36" rx="2" fill="#2f6fb5"/><circle cx="34" cy="306" r="8" fill="#c9ccd1"/><circle cx="76" cy="306" r="8" fill="#c9ccd1"/><circle cx="118" cy="306" r="8" fill="#c9ccd1"/>
+        <!-- 控制排針：一排 6 支，ENA、ENB 上方各多一支 5 V 針 -->
+        <rect x="176" y="294" width="132" height="20" fill="#111"/>
+        <rect x="181" y="299" width="10" height="10" fill="#c9a227"/><rect x="203" y="299" width="10" height="10" fill="#c9a227"/><rect x="225" y="299" width="10" height="10" fill="#c9a227"/><rect x="247" y="299" width="10" height="10" fill="#c9a227"/><rect x="269" y="299" width="10" height="10" fill="#c9a227"/><rect x="291" y="299" width="10" height="10" fill="#c9a227"/>
+        <rect x="178" y="276" width="16" height="20" fill="#111"/><rect x="288" y="276" width="16" height="20" fill="#111"/>
+        <rect x="177" y="274" width="18" height="40" rx="2" fill="#e0b21f" opacity=".92"/><rect x="287" y="274" width="18" height="40" rx="2" fill="#e0b21f" opacity=".92"/>
+        <text class="w" x="186" y="328" text-anchor="middle">ENA</text><text class="w" x="208" y="328" text-anchor="middle">IN1</text><text class="w" x="230" y="328" text-anchor="middle">IN2</text><text class="w" x="252" y="328" text-anchor="middle">IN3</text><text class="w" x="274" y="328" text-anchor="middle">IN4</text><text class="w" x="296" y="328" text-anchor="middle">ENB</text>
+      </g>
+      <!-- 引線 -->
+      <path class="lk" d="M450 39V62"/>
+      <path class="lk" d="M253 208H274"/>
+      <path class="lk" d="M647 208H626"/>
+      <path class="lk" d="M253 265H336"/>
+      <path class="lk" d="M253 299H320"/>
+      <path class="lk" d="M253 356H294"/>
+      <path class="lk" d="M253 418H466V392"/>
+      <path class="lk" d="M488 388V396H554V388M521 396V418H687"/>
+      <path class="lk" d="M647 330H586"/>
+      <g class="num">
+        <circle cx="450" cy="26" r="13"/><text x="450" y="31">1</text>
+        <circle cx="240" cy="208" r="13"/><text x="240" y="213">2</text>
+        <circle cx="660" cy="208" r="13"/><text x="660" y="213">3</text>
+        <circle cx="240" cy="356" r="13"/><text x="240" y="361">4</text>
+        <circle cx="240" cy="299" r="13"/><text x="240" y="304">5</text>
+        <circle cx="240" cy="265" r="13"/><text x="240" y="270">6</text>
+        <circle cx="700" cy="418" r="13"/><text x="700" y="423">7</text>
+        <circle cx="240" cy="418" r="13"/><text x="240" y="423">8</text>
+        <circle cx="660" cy="330" r="13"/><text x="660" y="335">8</text>
+      </g>
+      <text x="470" y="31">L298N 晶片＋散熱片</text>
+      <text x="222" y="203" text-anchor="end">馬達 A 接這裡</text><text class="s" x="222" y="221" text-anchor="end">OUT1、OUT2</text>
+      <text x="678" y="203">馬達 B 接這裡</text><text class="s" x="678" y="221">OUT3、OUT4</text>
+      <text x="222" y="270" text-anchor="end">5V-EN 跳線帽</text>
+      <text x="222" y="304" text-anchor="end">5 V 穩壓晶片</text>
+      <text x="222" y="351" text-anchor="end">電源端子</text><text class="s" x="222" y="369" text-anchor="end">12V・GND・5V</text>
+      <text x="222" y="423" text-anchor="end">ENA＋跳線帽（速度）</text>
+      <text x="718" y="423">IN1–IN4（方向）</text>
+      <text x="678" y="335">ENB＋跳線帽（速度）</text>
+    </svg>
+    <p class="cap"><b>怎麼看這張圖：</b>左右兩個藍色端子（2、3）各接一顆馬達；下方三孔端子（4）是電源；右下角那排針（7、8）接 Arduino。黃色小方塊都是跳線帽，出廠時 6、8 都套著。示意圖，不同廠牌的模組零件位置可能略有不同，請以板子上印的字為準。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>編號</th><th>部位</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><th scope="row">晶片與散熱片</th><td>L298N 本體。工作時會發熱，溫熱是正常的</td></tr>
+      <tr><td class="n">2</td><th scope="row">OUT1、OUT2</th><td>接馬達 A 的兩條線。螺絲端子，用螺絲起子鎖緊</td></tr>
+      <tr><td class="n">3</td><th scope="row">OUT3、OUT4</th><td>接馬達 B 的兩條線</td></tr>
+      <tr><td class="n">4</td><th scope="row">電源端子</th><td><code>12V</code> 接馬達電源的正極（5–35 V 都接這裡）；<code>GND</code> 接電源負極與 Arduino 的 GND；<code>5V</code> 是輸出或輸入，取決於 5V-EN 跳線帽</td></tr>
+      <tr><td class="n">5</td><th scope="row">5 V 穩壓晶片</th><td>把馬達電源降成 5 V，供應晶片內部的邏輯電路，並從 5V 端子輸出</td></tr>
+      <tr><td class="n">6</td><th scope="row">5V-EN 跳線帽</th><td>套著：啟用板上穩壓，5V 端子是輸出。拔掉：停用穩壓，要自己從 5V 端子送 5 V 進來</td></tr>
+      <tr><td class="n">7</td><th scope="row">IN1–IN4</th><td>方向控制。IN1、IN2 管馬達 A，IN3、IN4 管馬達 B</td></tr>
+      <tr><td class="n">8</td><th scope="row">ENA、ENB</th><td>致能，也就是速度控制。出廠時各套著一個跳線帽把它固定在高電位（永遠全速）。要調速就拔掉跳線帽，改接 Arduino 的 PWM 腳位</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>注意 <code>12V</code> 這個名稱只是標籤，意思是「馬達電源的正極接這裡」，不是說一定要接 12 V。用 7.4 V 電池時，正極一樣接在 <code>12V</code> 端子。</p>
+  </div>
+
+  <div class="prose">
+    <h3>運作原理：H 橋</h3>
+    <p>要讓直流馬達反轉，只要把接在它兩端的正負極對調。手動做的話，就是把電池兩條線拆下來交換再接回去。H 橋就是用四個電子開關自動做這件事。四個開關與馬達排起來像英文字母 H，馬達在中間的橫槓上。</p>
+    <p>下圖把開關編號為 Q1–Q4：Q1、Q2 在左邊一直排，中間的點就是 <code>OUT1</code>；Q3、Q4 在右邊一直排，中間的點是 <code>OUT2</code>。只要讓「左上＋右下」或「右上＋左下」這兩對開關之一導通，電流就會從不同方向穿過馬達。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 340" role="img" aria-label="H 橋的兩種狀態：左圖 Q1 與 Q4 導通電流由 OUT1 流向 OUT2 為正轉，右圖 Q3 與 Q2 導通電流由 OUT2 流向 OUT1 為反轉">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arf"/></marker></defs>
+      <g>
+        <path class="w thin" d="M70 50H330M70 240H330M120 50V90M120 130V160M120 200V240M280 50V90M280 130V160M280 200V240M120 145H170M230 145H280"/>
+        <circle class="box" cx="200" cy="145" r="30"/><text class="t" x="200" y="150" text-anchor="middle">M</text>
+        <text class="s" x="62" y="54" text-anchor="end">電源＋</text><text class="s" x="62" y="244" text-anchor="end">GND</text>
+        <circle class="dot" cx="120" cy="145" r="4"/><circle class="dot" cx="280" cy="145" r="4"/>
+        <text class="p" x="145" y="136" text-anchor="middle">OUT1</text><text class="p" x="255" y="136" text-anchor="middle">OUT2</text>
+      </g>
+      <g transform="translate(460,0)">
+        <path class="w thin" d="M70 50H330M70 240H330M120 50V90M120 130V160M120 200V240M280 50V90M280 130V160M280 200V240M120 145H170M230 145H280"/>
+        <circle class="box" cx="200" cy="145" r="30"/><text class="t" x="200" y="150" text-anchor="middle">M</text>
+        <text class="s" x="62" y="54" text-anchor="end">電源＋</text><text class="s" x="62" y="244" text-anchor="end">GND</text>
+        <circle class="dot" cx="120" cy="145" r="4"/><circle class="dot" cx="280" cy="145" r="4"/>
+        <text class="p" x="145" y="136" text-anchor="middle">OUT1</text><text class="p" x="255" y="136" text-anchor="middle">OUT2</text>
+      </g>
+      <!-- 左：正轉 Q1 Q4 -->
+      <path class="w thin" d="M120 90V130"/><path class="w thin" d="M120 200L134 166"/><path class="w thin" d="M280 90L266 124"/><path class="w thin" d="M280 160V200"/>
+      <path class="w flow" d="M70 50H120V145H170M230 145H280V240H70" marker-end="url(#ar)"/>
+      <text class="p" x="106" y="114" text-anchor="end">Q1 通</text><text class="p" x="106" y="184" text-anchor="end">Q2 斷</text><text class="p" x="294" y="114">Q3 斷</text><text class="p" x="294" y="184">Q4 通</text>
+      <text class="t" x="200" y="278" text-anchor="middle">正轉：電流 OUT1 → OUT2</text>
+      <text class="p" x="200" y="302" text-anchor="middle">IN1 = HIGH、IN2 = LOW</text>
+      <text class="s" x="200" y="322" text-anchor="middle">程式 L1 的 forward()</text>
+      <!-- 右：反轉 Q3 Q2 -->
+      <path class="w thin" d="M580 90L594 124"/><path class="w thin" d="M580 160V200"/><path class="w thin" d="M740 90V130"/><path class="w thin" d="M740 200L726 166"/>
+      <path class="w flow" d="M530 50H740V145H690M630 145H580V240H530" marker-end="url(#ar)"/>
+      <text class="p" x="566" y="114" text-anchor="end">Q1 斷</text><text class="p" x="566" y="184" text-anchor="end">Q2 通</text><text class="p" x="754" y="114">Q3 通</text><text class="p" x="754" y="184">Q4 斷</text>
+      <text class="t" x="660" y="278" text-anchor="middle">反轉：電流 OUT2 → OUT1</text>
+      <text class="p" x="660" y="302" text-anchor="middle">IN1 = LOW、IN2 = HIGH</text>
+      <text class="s" x="660" y="322" text-anchor="middle">程式 L1 的 backward()</text>
+    </svg>
+    <p class="cap"><b>怎麼看這張圖：</b>沿著橘色虛線箭頭走一遍：從「電源＋」出發，經過一個上方開關、穿過馬達 M、再經過對角的下方開關回到 GND。左右兩圖唯一的差別是穿過 M 的方向相反，所以轉向相反。<code>IN1</code> 管左邊那一直排（Q1、Q2），<code>IN2</code> 管右邊那一直排（Q3、Q4）：腳位 HIGH 就讓上面的開關通，LOW 就讓下面的開關通。</p>
+  </div>
+  <div class="prose">
+    <p>你不需要自己控制四個開關。晶片把它們包裝成三支腳位：兩支 <code>IN</code> 決定哪一對開關導通，也就是方向；一支 <code>EN</code> 是總開關，決定這個通道有沒有通電。</p>
+    <p>晶片還保證同一側的上下兩個開關不會同時導通。如果同時導通，電流會從電源＋直接穿過兩個開關流到 GND，完全不經過馬達，等於把電源短路，這種情況叫<b class="term">貫穿</b>，會燒毀驅動器。用現成的模組不必擔心這件事。</p>
+    <h3>控制方式：三支腳位</h3>
+    <p>下表就是 L298N 一個通道的「真值表」：左邊三欄是你在程式裡設定的腳位電位，右邊是馬達的反應。下面那張圖把每一列畫成 H 橋的樣子，並標出程式 L1 裡對應的函式。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>EN</th><th>IN1</th><th>IN2</th><th>馬達的動作</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="m">PWM</td><td class="m">HIGH</td><td class="m">LOW</td><td>正轉</td><td>PWM 數值越大轉越快</td></tr>
+      <tr><td class="m">PWM</td><td class="m">LOW</td><td class="m">HIGH</td><td>反轉</td><td></td></tr>
+      <tr><td class="m">LOW</td><td class="m">任意</td><td class="m">任意</td><td>滑行</td><td>通道斷電，馬達靠慣性慢慢停</td></tr>
+      <tr><td class="m">HIGH</td><td class="m">HIGH</td><td class="m">HIGH</td><td>煞車</td><td>馬達兩端都接到電源正極，等於短接</td></tr>
+      <tr><td class="m">HIGH</td><td class="m">LOW</td><td class="m">LOW</td><td>煞車</td><td>馬達兩端都接地，效果相同</td></tr>
+    </tbody></table></div>
+  <div class="fig">
+    <svg viewBox="0 0 900 330" role="img" aria-label="四種狀態對照：正轉、反轉、滑行、煞車時 H 橋四個開關的通斷，以及對應的腳位設定與程式 L1 的函式">
+      <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0L10 5L0 10z" class="arf"/></marker></defs>
+            <g transform="translate(0,0)">
+        <text class="s" x="36" y="44" text-anchor="end">＋</text><text class="s" x="36" y="184" text-anchor="end">GND</text>
+        <path class="thin" d="M40 40H185M40 180H185M62 40V62M62 88V122M62 148V180M163 40V62M163 88V122M163 148V180M62 110H92M133 110H163"/>
+        <circle class="box" cx="112" cy="110" r="20"/><text x="112" y="115" text-anchor="middle">M</text>
+        <rect class="sw-on" x="55" y="62" width="14" height="26" rx="2"/><rect class="sw-off" x="55" y="122" width="14" height="26" rx="2"/>
+        <rect class="sw-off" x="156" y="62" width="14" height="26" rx="2"/><rect class="sw-on" x="156" y="122" width="14" height="26" rx="2"/>
+        <path class="flow" d="M74 46V100H90M134 100H150V172" marker-end="url(#ar4)"/>
+      </g>
+      <g transform="translate(225,0)">
+        <text class="s" x="36" y="44" text-anchor="end">＋</text><text class="s" x="36" y="184" text-anchor="end">GND</text>
+        <path class="thin" d="M40 40H185M40 180H185M62 40V62M62 88V122M62 148V180M163 40V62M163 88V122M163 148V180M62 110H92M133 110H163"/>
+        <circle class="box" cx="112" cy="110" r="20"/><text x="112" y="115" text-anchor="middle">M</text>
+        <rect class="sw-off" x="55" y="62" width="14" height="26" rx="2"/><rect class="sw-on" x="55" y="122" width="14" height="26" rx="2"/>
+        <rect class="sw-on" x="156" y="62" width="14" height="26" rx="2"/><rect class="sw-off" x="156" y="122" width="14" height="26" rx="2"/>
+        <path class="flow" d="M151 46V100H135M90 100H74V172" marker-end="url(#ar4)"/>
+      </g>
+      <g transform="translate(450,0)">
+        <text class="s" x="36" y="44" text-anchor="end">＋</text><text class="s" x="36" y="184" text-anchor="end">GND</text>
+        <path class="thin" d="M40 40H185M40 180H185M62 40V62M62 88V122M62 148V180M163 40V62M163 88V122M163 148V180M62 110H92M133 110H163"/>
+        <circle class="box" cx="112" cy="110" r="20"/><text x="112" y="115" text-anchor="middle">M</text>
+        <rect class="sw-off" x="55" y="62" width="14" height="26" rx="2"/><rect class="sw-off" x="55" y="122" width="14" height="26" rx="2"/>
+        <rect class="sw-off" x="156" y="62" width="14" height="26" rx="2"/><rect class="sw-off" x="156" y="122" width="14" height="26" rx="2"/>
+        <text class="s" x="112" y="152" text-anchor="middle">四個全斷</text><text class="s" x="112" y="167" text-anchor="middle">馬達兩端懸空</text>
+      </g>
+      <g transform="translate(675,0)">
+        <text class="s" x="36" y="44" text-anchor="end">＋</text><text class="s" x="36" y="184" text-anchor="end">GND</text>
+        <path class="thin" d="M40 40H185M40 180H185M62 40V62M62 88V122M62 148V180M163 40V62M163 88V122M163 148V180M62 110H92M133 110H163"/>
+        <circle class="box" cx="112" cy="110" r="20"/><text x="112" y="115" text-anchor="middle">M</text>
+        <rect class="sw-on" x="55" y="62" width="14" height="26" rx="2"/><rect class="sw-off" x="55" y="122" width="14" height="26" rx="2"/>
+        <rect class="sw-on" x="156" y="62" width="14" height="26" rx="2"/><rect class="sw-off" x="156" y="122" width="14" height="26" rx="2"/>
+        <path class="flow" d="M150 100V48H75V100H90" marker-end="url(#ar4)"/>
+        <text class="s" x="112" y="160" text-anchor="middle">兩端短接</text>
+      </g>
+      <g>
+        <text class="t" x="112" y="210" text-anchor="middle">正轉</text><text class="t" x="337" y="210" text-anchor="middle">反轉</text><text class="t" x="562" y="210" text-anchor="middle">滑行</text><text class="t" x="787" y="210" text-anchor="middle">煞車</text>
+        <text class="p" x="112" y="236" text-anchor="middle">IN1 HIGH · IN2 LOW</text><text class="p" x="337" y="236" text-anchor="middle">IN1 LOW · IN2 HIGH</text><text class="p" x="562" y="236" text-anchor="middle">IN1、IN2 任意</text><text class="p" x="787" y="236" text-anchor="middle">IN1 HIGH · IN2 HIGH</text>
+        <text class="p" x="112" y="256" text-anchor="middle">EN = PWM</text><text class="p" x="337" y="256" text-anchor="middle">EN = PWM</text><text class="p" x="562" y="256" text-anchor="middle">EN = 0（LOW）</text><text class="p" x="787" y="256" text-anchor="middle">EN = 255（HIGH）</text>
+        <text class="p" x="112" y="284" text-anchor="middle">forward(pwm)</text><text class="p" x="337" y="284" text-anchor="middle">backward(pwm)</text><text class="p" x="562" y="284" text-anchor="middle">coast()</text><text class="p" x="787" y="284" text-anchor="middle">brake()</text>
+        <text class="s" x="112" y="306" text-anchor="middle">轉速由 PWM 決定</text><text class="s" x="337" y="306" text-anchor="middle">轉速由 PWM 決定</text><text class="s" x="562" y="306" text-anchor="middle">靠慣性慢慢停</text><text class="s" x="787" y="306" text-anchor="middle">很快停下</text>
+        <line class="ax" x1="225" y1="30" x2="225" y2="316"/><line class="ax" x1="450" y1="30" x2="450" y2="316"/><line class="ax" x1="675" y1="30" x2="675" y2="316"/>
+      </g>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--copper);height:12px;width:10px"></i>實心＝開關導通</span>
+      <span><i style="background:var(--plot);border:1px solid var(--ink);height:12px;width:10px"></i>空心＝開關斷開</span>
+      <span><i style="background:var(--copper)"></i>電流路徑</span>
+    </div>
+    <p class="cap"><b>怎麼看這張圖：</b>每一格上半是 H 橋（左直排由 <code>IN1</code> 控制、右直排由 <code>IN2</code> 控制），下半是讓它變成這樣的腳位設定，以及程式 L1 裡對應的函式名稱。對照上面的表一列一列看。煞車時馬達還在轉，它這時像一個發電機，電流在被短接的迴路裡繞圈，反過來阻止它轉，所以停得快。</p>
+  </div>
+  <div class="prose">
+    <p>調速靠 <code>EN</code> 腳位上的 PWM。PWM 是快速開關的方波，開的時間比例越高，馬達得到的平均電壓越高。Arduino 用 <code>analogWrite(腳位, 0–255)</code> 輸出，255 是全開。</p>
+    <p>為什麼快速開關也能調速？馬達有轉動慣量，像一個很重的飛輪：每秒開關幾百次，它根本來不及在「關」的瞬間停下來，只會感受到平均的推力。就像用手一下一下推旋轉木馬，推得越密，它轉得越快。</p>
+    <p>如果不需要調速，可以把 ENA、ENB 的跳線帽留著，這樣每顆馬達只要兩支 <code>IN</code> 腳位就能控制正轉、反轉與停止，只是永遠全速。<code>EN</code> 腳位的三種用法、跳線帽的細節與常見錯誤，在<a href="#enable">「ENA 與 ENB」一節</a>有完整說明。</p>
+    <h3>供電：5V-EN 跳線帽決定 5V 端子的方向</h3>
+    <p>L298N 其實需要兩種電：給馬達的大電（接 <code>12V</code> 端子），以及給晶片內部邏輯電路用的 5 V 小電。模組上的穩壓晶片可以從馬達電源「順便」做出 5 V，5V-EN 跳線帽就是這個功能的開關。</p>
+    <p>套著時，穩壓晶片工作，<code>5V</code> 端子是<b>輸出</b>，還可以拿去供電給 Arduino。拔掉時，穩壓晶片停用，<code>5V</code> 端子變成<b>輸入</b>，要你從外面送 5 V 進來。同一個端子，電流方向相反，這是初學者最容易混淆的地方。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 280" role="img" aria-label="5V-EN 跳線帽套著時 5V 端子輸出 5 伏供給 Arduino；拔掉時 5V 端子改由 Arduino 送 5 伏進來">
+      <defs>
+        <marker id="g5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="arr-gd"/></marker>
+        <marker id="r5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="arr-red"/></marker>
+      </defs>
+      <text class="t" x="20" y="26">馬達電源 7–12 V：跳線帽套著</text>
+      <rect class="box" x="20" y="70" width="80" height="50" rx="4"/><text x="60" y="92" text-anchor="middle">電池</text><text class="s" x="60" y="110" text-anchor="middle">7.4 V</text>
+      <rect x="130" y="44" width="200" height="170" rx="6" fill="none" stroke="var(--steel)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text class="s" x="230" y="62" text-anchor="middle">L298N 模組</text>
+      <rect class="box" x="180" y="78" width="100" height="36" rx="3"/><text x="230" y="101" text-anchor="middle">穩壓晶片</text>
+      <rect class="box" x="180" y="160" width="100" height="36" rx="3"/><text x="230" y="183" text-anchor="middle">邏輯電路</text>
+      <text class="p" x="138" y="90">12V</text><text class="p" x="334" y="138">5V</text>
+      <text class="s" x="240" y="138">5V-EN 套著</text>
+      <path class="hv" d="M100 96H174" marker-end="url(#r5)"/>
+      <path class="w v5" d="M230 114V154" marker-end="url(#g5)"/>
+      <path class="w v5" d="M280 96H310V146H352" marker-end="url(#g5)"/>
+      <rect class="box" x="360" y="120" width="76" height="52" rx="4"/><text x="398" y="143" text-anchor="middle">Arduino</text><text class="s" x="398" y="161" text-anchor="middle">5V 腳</text>
+      <text class="t" x="230" y="246" text-anchor="middle" style="fill:var(--good)">5V 端子 ＝ 輸出</text>
+      <text class="s" x="230" y="268" text-anchor="middle">一組電池同時供電給馬達和 Arduino</text>
+      <line class="ax" x1="458" y1="20" x2="458" y2="270"/>
+      <text class="t" x="480" y="26">馬達電源超過 12 V：一定要拔掉</text>
+      <rect class="box" x="480" y="70" width="80" height="50" rx="4"/><text x="520" y="92" text-anchor="middle">電池</text><text class="s" x="520" y="110" text-anchor="middle">24 V</text>
+      <rect x="590" y="44" width="200" height="170" rx="6" fill="none" stroke="var(--steel)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text class="s" x="690" y="62" text-anchor="middle">L298N 模組</text>
+      <rect class="dim" x="640" y="78" width="100" height="36" rx="3"/><text class="s" x="690" y="101" text-anchor="middle">穩壓晶片（停用）</text>
+      <rect class="box" x="640" y="160" width="100" height="36" rx="3"/><text x="690" y="183" text-anchor="middle">邏輯電路</text>
+      <text class="p" x="598" y="90">12V</text><text class="p" x="794" y="138">5V</text>
+      <text class="s" x="690" y="134" text-anchor="middle">5V-EN 拔掉</text>
+      <path class="hv" d="M560 96H634" marker-end="url(#r5)"/>
+      <path class="w v5" d="M820 146H770V178H748" marker-end="url(#g5)"/>
+      <rect class="box" x="820" y="120" width="70" height="52" rx="4"/><text x="855" y="143" text-anchor="middle">Arduino</text><text class="s" x="855" y="161" text-anchor="middle">USB 供電</text>
+      <text class="t" x="690" y="246" text-anchor="middle" style="fill:var(--north)">5V 端子 ＝ 輸入</text>
+      <text class="s" x="690" y="268" text-anchor="middle">Arduino 自己供電，再送 5 V 給模組的邏輯電路</text>
+    </svg>
+    <p class="cap"><b>怎麼看這張圖：</b>看綠色箭頭的方向。左圖箭頭從模組指向 Arduino：模組在「送電」。右圖箭頭從 Arduino 指向模組：模組在「收電」。兩種情況下，紅色的馬達電源都一樣接在 <code>12V</code> 端子。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>馬達電源電壓</th><th>5V-EN 跳線帽</th><th>5V 端子</th><th>Arduino 怎麼供電</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">7–12 V</th><td>套著</td><td>輸出 5 V</td><td>可以把 5V 端子接到 Arduino 的 5V 腳位，一組電池供應全部</td></tr>
+      <tr><th scope="row">5–7 V</th><td>套著</td><td>輸出不足 5 V，不穩定</td><td>Arduino 另外供電（USB 或其他電源），5V 端子不接</td></tr>
+      <tr><th scope="row">12–35 V</th><td>一定要拔掉</td><td>變成輸入</td><td>Arduino 另外供電，再從 Arduino 的 5V 腳位接一條線到 5V 端子，供電給晶片的邏輯電路</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>這張表的每一列都有原因：</p>
+    <ul>
+      <li><b>為什麼低於 7 V 不穩</b>：這種穩壓晶片（78M05）的輸入至少要比輸出高約 2 V（典型值）才能穩定輸出。要輸出 5 V，輸入就要 7 V 左右。</li>
+      <li><b>為什麼超過 12 V 要拔掉</b>：它是「線性」穩壓，多出來的電壓全部變成熱：發熱 ≈（輸入電壓 − 5 V）× 電流。假設 5V 端子總共供應 0.1 A（典型值），12 V 時發熱約 (12 − 5) × 0.1 = 0.7 W；24 V 時變成 (24 − 5) × 0.1 = 1.9 W，將近三倍，而這顆小晶片沒有散熱片，很容易過熱燒毀。</li>
+    </ul>
+  </div>
+  <div class="warn"><b>馬達電源超過 12 V 時沒有拔掉 5V-EN 跳線帽，會燒掉板上的穩壓晶片。</b>另外，不管哪一種供電方式，L298N 的 GND 都必須和 Arduino 的 GND 相連。</div>
+  <div class="prose">
+    <h3>為什麼一定要共地</h3>
+    <p>電壓永遠是「兩點之間的差」。Arduino 說「這支腳是 5 V」，意思是「比我自己的 GND 高 5 V」。L298N 要判斷這是高電位，也得拿它自己的 GND 當基準來量。如果兩塊板子的 GND 沒接在一起，兩邊的「0 V」根本不是同一個點，就像兩個人各自從不同樓層的地板量身高，數字沒有意義。訊號只能把「訊號線」送過去，必須再加一條 GND 線，電流才有回去的路、高低電位才有共同的基準。</p>
+  </div>
+  <div class="recap">
+    <p><b>重點回顧</b></p>
+    <ul>
+      <li>電池正極接 <code>12V</code> 端子（只是名稱），負極接 <code>GND</code>；馬達接 <code>OUT1/2</code>、<code>OUT3/4</code>。</li>
+      <li><code>IN</code> 管方向，<code>EN</code> 管有沒有電、給多少。</li>
+      <li>馬達會少拿到約 2 V，電池要選高一點。</li>
+      <li>超過 12 V 拔 5V-EN；不管怎樣都要共地。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="enable">
+  <h2>ENA 與 ENB：致能腳位詳解</h2>
+  <p class="intro">這一節回答：ENA、ENB 上那兩個跳線帽要不要拔？拔掉之後線接哪一根針、接 Arduino 哪一支腳？程式裡的數值怎麼變成轉速？新手遇到「馬達只會全速」或「完全不轉」，九成跟這一節有關。</p>
+  <p class="key">EN 是每個通道的總開關。IN 決定馬達「往哪邊轉」，EN 決定「給不給電、給多少」。用車子來比喻，IN 是排檔的前進與倒車，EN 是油門。</p>
+  <div class="prose">
+    <h3>名稱與對應</h3>
+    <p>EN 是 Enable 的縮寫，中文稱為<b class="term">致能</b>，意思是「允許動作」。L298N 有兩個通道，各有一支致能腳位：</p>
+  </div>
+  <div class="tbl"><table style="min-width:520px">
+    <thead><tr><th>致能腳位</th><th>管的通道</th><th>搭配的方向腳位</th><th>對應的輸出端子</th></tr></thead>
+    <tbody>
+      <tr><td class="m">ENA</td><td>通道 A</td><td class="m">IN1、IN2</td><td class="m">OUT1、OUT2</td></tr>
+      <tr><td class="m">ENB</td><td>通道 B</td><td class="m">IN3、IN4</td><td class="m">OUT3、OUT4</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>兩個通道完全獨立。ENA 不會影響馬達 B，ENB 也不會影響馬達 A。</p>
+    <h3>它在晶片內部做什麼</h3>
+    <p>每個通道的 H 橋有四個開關。<code>IN</code> 腳位的高低電位決定「該由哪兩個開關導通」。但開關真正能不能導通，還要 <code>EN</code> 同意：</p>
+    <ul>
+      <li><code>EN</code> 是高電位：通道啟用。四個開關照 <code>IN</code> 的指示動作，馬達得到電。</li>
+      <li><code>EN</code> 是低電位：通道停用。四個開關全部斷開，不管 <code>IN</code> 是什麼，馬達都沒有電，可以自由轉動。</li>
+    </ul>
+    <p>所以 <code>EN</code> 就像接在通道前面的一道閘門。閘門關著，後面怎麼設定都沒用。</p>
+    <h3>三種用法</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>用法</th><th>跳線帽</th><th>EN 接到</th><th>效果</th><th>適合</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">固定啟用</th><td>套著</td><td>不用接線，跳線帽已把它接到 5 V</td><td>通道永遠啟用，馬達永遠全速，只能用 IN 控制方向與停止</td><td>不需要調速的場合；步進馬達</td></tr>
+      <tr><th scope="row">調速</th><td>拔掉</td><td>Arduino 有 ~ 記號的 PWM 腳位</td><td>用 <code>analogWrite()</code> 的 0–255 控制轉速</td><td>大多數直流馬達與 TT 馬達的應用</td></tr>
+      <tr><th scope="row">開關</th><td>拔掉</td><td>Arduino 任一數位腳位</td><td><code>HIGH</code> 啟用、<code>LOW</code> 停用。只有全速與滑行兩種狀態</td><td>PWM 腳位不夠用，或只是想要一個總開關</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <h3>跳線帽下面的兩根針</h3>
+    <p><b class="term">跳線帽</b>是一個裡面有金屬片的小塑膠套，套在兩根針上就把它們接通，拔掉就斷開。它的作用就像一個不用焊接、可以手動切換的開關。</p>
+    <p>ENA、ENB 的位置各有兩根排針。一根是 <code>EN</code> 本身，另一根是板上的 5 V。出廠時套著的跳線帽把兩根接在一起，等於把 <code>EN</code> 固定在高電位，這就是為什麼新買的模組不接 EN 也會轉，而且永遠全速。</p>
+    <p>要調速時拔掉跳線帽，把 Arduino 的線接到 <code>EN</code> 那一根。多數模組上，<code>EN</code> 是和 IN1–IN4 排在同一直線上的那一根，另一根是 5 V。不確定的話用電表確認：通電後對 GND 量，一直有 5 V 的那一根是 5 V，另一根才是 <code>EN</code>。</p>
+  </div>
+  <div class="fig real">
+    <svg viewBox="0 0 900 330" role="img" aria-label="ENA 跳線帽的三種情況：出廠套著時 EN 永遠高電位；拔掉後 Arduino D5 接到與 IN 同一排的 EN 針為正確；接到 5V 針為錯誤">
+      <!-- 共用：每格寬 300，排針放大畫 -->
+      <g>
+        <text class="t" x="20" y="28" style="font-weight:700;font-size:14px">① 出廠：跳線帽套著</text>
+        <rect x="40" y="60" width="44" height="40" fill="#111"/><rect x="40" y="132" width="200" height="40" fill="#111"/>
+        <rect x="55" y="73" width="14" height="14" fill="#c9a227"/>
+        <rect x="55" y="145" width="14" height="14" fill="#c9a227"/><rect x="115" y="145" width="14" height="14" fill="#c9a227"/><rect x="175" y="145" width="14" height="14" fill="#c9a227"/>
+        <rect x="46" y="62" width="32" height="106" rx="3" fill="#e0b21f" opacity=".92"/>
+        <text class="mono" x="36" y="85" text-anchor="end">5V</text>
+        <text class="mono" x="62" y="190" text-anchor="middle">ENA</text><text class="mono" x="122" y="190" text-anchor="middle">IN1</text><text class="mono" x="182" y="190" text-anchor="middle">IN2</text><text class="mono" x="222" y="190">…</text>
+        <text x="96" y="90">跳線帽把 5V 針</text><text x="96" y="108">和 EN 針接在一起</text>
+        <text x="20" y="236">EN 一直是 HIGH</text>
+        <text x="20" y="256">→ 通道永遠啟用、永遠全速</text>
+        <text class="s" x="20" y="282">適合：不調速、步進馬達</text>
+      </g>
+      <line x1="300" y1="14" x2="300" y2="316" stroke="#cfd5db" stroke-width="1.5"/>
+      <g transform="translate(300,0)">
+        <text class="t" x="20" y="28" style="font-weight:700;font-size:14px">② 要調速：拔掉，線接 EN 針</text>
+        <rect x="40" y="60" width="44" height="40" fill="#111"/><rect x="40" y="132" width="200" height="40" fill="#111"/>
+        <rect x="55" y="73" width="14" height="14" fill="#c9a227"/>
+        <rect x="55" y="145" width="14" height="14" fill="#c9a227"/><rect x="115" y="145" width="14" height="14" fill="#c9a227"/><rect x="175" y="145" width="14" height="14" fill="#c9a227"/>
+        <text class="mono" x="36" y="85" text-anchor="end">5V</text>
+        <text class="mono" x="62" y="190" text-anchor="middle">ENA</text><text class="mono" x="122" y="190" text-anchor="middle">IN1</text><text class="mono" x="182" y="190" text-anchor="middle">IN2</text><text class="mono" x="222" y="190">…</text>
+        <rect x="200" y="52" width="26" height="40" rx="3" fill="#e0b21f" opacity=".92"/>
+        <text class="s" x="213" y="108" text-anchor="middle">拔下來收好</text>
+        <path class="jw" d="M62 152H28V214H108" stroke="#8a4fc7"/>
+        <circle cx="62" cy="152" r="6" fill="#8a4fc7"/>
+        <rect x="110" y="200" width="150" height="30" rx="4" fill="#1d7a8c"/><text class="wb" x="185" y="221" text-anchor="middle" style="font-size:13px">Arduino D5 (~)</text>
+        <text class="good" x="20" y="256">✔ 正確：EN 是和 IN 同一排那根</text>
+        <text class="mono" x="20" y="280">analogWrite(ENA, 0–255)</text>
+        <text class="s" x="20" y="302">程式裡 const int ENA = 5;</text>
+      </g>
+      <line x1="600" y1="14" x2="600" y2="316" stroke="#cfd5db" stroke-width="1.5"/>
+      <g transform="translate(600,0)">
+        <text class="t" x="20" y="28" style="font-weight:700;font-size:14px">③ 錯誤：線接到 5V 針</text>
+        <rect x="40" y="60" width="44" height="40" fill="#111"/><rect x="40" y="132" width="200" height="40" fill="#111"/>
+        <rect x="55" y="73" width="14" height="14" fill="#c9a227"/>
+        <rect x="55" y="145" width="14" height="14" fill="#c9a227"/><rect x="115" y="145" width="14" height="14" fill="#c9a227"/><rect x="175" y="145" width="14" height="14" fill="#c9a227"/>
+        <text class="mono" x="36" y="85" text-anchor="end">5V</text>
+        <text class="mono" x="62" y="190" text-anchor="middle">ENA</text><text class="mono" x="122" y="190" text-anchor="middle">IN1</text><text class="mono" x="182" y="190" text-anchor="middle">IN2</text><text class="mono" x="222" y="190">…</text>
+        <path class="jw" d="M62 80H100V214H108" stroke="#8a4fc7"/>
+        <circle cx="62" cy="80" r="6" fill="#8a4fc7"/>
+        <path d="M128 66l20 20M148 66l-20 20" stroke="#c5352d" stroke-width="4" stroke-linecap="round"/>
+        <rect x="110" y="200" width="150" height="30" rx="4" fill="#1d7a8c"/><text class="wb" x="185" y="221" text-anchor="middle" style="font-size:13px">Arduino D5 (~)</text>
+        <text class="bad" x="20" y="256">✘ 腳位輸出 LOW 時，</text>
+        <text class="bad" x="20" y="276">5 V 直接被拉到 GND（短路）</text>
+        <text class="s" x="20" y="302">而且 EN 針空著，馬達亂動或不動</text>
+      </g>
+    </svg>
+    <p class="cap"><b>怎麼看這張圖：</b>先在自己的板子上找到 ENA：它和 IN1、IN2 排在同一直線上，旁邊多出來的那一根是 5V。三格從左到右是：出廠狀態、正確的調速接法、最常見的錯誤接法。紫色是從 Arduino D5 拉過來的杜邦線，對應程式裡的 <code>const int ENA = 5</code>。實際板子上 5V 針可能在 EN 針的上方或下方，用電表確認最保險。</p>
+  </div>
+  <div class="warn"><b>不要把 Arduino 的線接到 5 V 那一根。</b>那樣 Arduino 的腳位在輸出低電位時，等於把 5 V 直接接地，可能損壞腳位。另外，拔掉跳線帽之後 <code>EN</code> 一定要接線。讓它空著不接，電位不確定，馬達可能不動，也可能亂動。</div>
+  <div class="prose">
+    <h3>PWM 接在 EN 上，為什麼能調速</h3>
+    <p>PWM 是快速在高低電位之間切換的訊號。接到 <code>EN</code> 上，通道就跟著快速地「啟用、停用、啟用、停用」，每秒幾百到上千次。啟用的時間比例越高，馬達得到的平均電壓越高，轉得越快。這個比例叫<b class="term">佔空比</b>，<code>analogWrite(ENA, 數值)</code> 的數值 0 到 255 對應佔空比 0% 到 100%。</p>
+    <p>換算方式：佔空比 = 數值 ÷ 255。例如 <code>analogWrite(ENA, 191)</code>，191 ÷ 255 ≈ 75%。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 300" role="img" aria-label="IN1 固定為高電位時，ENA 的 PWM 佔空比決定馬達得到的平均電壓：左半佔空比 25%，右半 75%">
+      <text x="126" y="58" text-anchor="end">IN1</text><text x="126" y="128" text-anchor="end">ENA</text><text x="126" y="204" text-anchor="end">馬達電壓</text>
+      <line class="ax" x1="140" y1="70" x2="860" y2="70"/><line class="ax" x1="140" y1="140" x2="860" y2="140"/><line class="ax" x1="140" y1="225" x2="860" y2="225"/>
+      <path class="pulse" d="M140 70V40H860"/>
+      <path class="pulse" d="M140 140V105H161.3V140H225.0V105H246.3V140H310.0V105H331.3V140H395.0V105H416.3V140H480.0"/><path class="pulse" d="M520 140V105H583.8V140H605.0V105H668.8V140H690.0V105H753.8V140H775.0V105H838.8V140H860.0"/>
+      <path class="pulse" d="M140 225V185H161.3V225H225.0V185H246.3V225H310.0V185H331.3V225H395.0V185H416.3V225H480.0"/><path class="pulse" d="M520 225V185H583.8V225H605.0V185H668.8V225H690.0V185H753.8V225H775.0V185H838.8V225H860.0"/>
+      <path class="avg" d="M140 215H480"/><path class="avg" d="M520 195H860"/>
+      <text class="s" x="150" y="32">digitalWrite(IN1, HIGH)：方向固定為正轉</text>
+      <text class="t" x="310" y="96" text-anchor="middle">佔空比 25%</text><text class="t" x="690" y="96" text-anchor="middle">佔空比 75%</text>
+      <text class="s" x="310" y="250" text-anchor="middle">平均電壓低，轉得慢</text><text class="s" x="690" y="250" text-anchor="middle">平均電壓高，轉得快</text>
+      <text class="p" x="310" y="278" text-anchor="middle">analogWrite(ENA, 64)</text><text class="p" x="690" y="278" text-anchor="middle">analogWrite(ENA, 191)</text>
+      <text class="s" x="486" y="219">平均</text><text class="s" x="866" y="199">平均</text>
+    </svg>
+    <p class="cap"><b>怎麼看這張圖：</b>由上往下三條線共用同一條時間軸。最上面 IN1 一直是高電位，只負責「方向」。中間是 ENA 上的 PWM 方波，凸起的部分是通道「啟用」的時間。最下面是馬達兩端的電壓，它跟著 ENA 一開一關；虛線是平均值，也就是馬達實際感受到的電壓。左右兩段只差在凸起佔的比例。</p>
+  </div>
+  <div class="tbl"><table style="min-width:560px">
+    <thead><tr><th>analogWrite 的數值</th><th>佔空比</th><th>7.4 V 電池時馬達大約得到</th><th>實際表現</th></tr></thead>
+    <tbody>
+      <tr><td class="n">0</td><td class="n">0%</td><td class="n">0 V</td><td>通道停用，滑行</td></tr>
+      <tr><td class="n">64</td><td class="n">25%</td><td class="n">約 1.4 V</td><td>多半在死區內，不轉或只發出聲音</td></tr>
+      <tr><td class="n">128</td><td class="n">50%</td><td class="n">約 2.7 V</td><td>慢速</td></tr>
+      <tr><td class="n">191</td><td class="n">75%</td><td class="n">約 4 V</td><td>中速</td></tr>
+      <tr><td class="n">255</td><td class="n">100%</td><td class="n">約 5.4 V</td><td>全速，等同套著跳線帽</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>表中的電壓是「（電池電壓 − L298N 的壓降）× 佔空比」的估算。以 128 為例：(7.4 − 2) × 50% = 2.7 V。實際轉速和數值不是完全成正比：數值太小時馬達不轉，這段範圍叫<b class="term">死區</b>，原因是馬達要先克服齒輪和軸承的靜摩擦才能起步，每顆馬達不同。</p>
+    <h3>EN 與兩種停止方式</h3>
+    <p>要讓馬達停下來有兩種做法，差別就在 <code>EN</code>：</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>停止方式</th><th>EN</th><th>IN1、IN2</th><th>晶片內部</th><th>結果</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">滑行</th><td class="m">LOW 或 PWM 為 0</td><td>任意</td><td>四個開關全斷，馬達兩端懸空</td><td>靠慣性與摩擦慢慢停</td></tr>
+      <tr><th scope="row">煞車</th><td class="m">HIGH 或 PWM 為 255</td><td>兩支相同（都高或都低）</td><td>馬達兩端被接到同一點，等於短接</td><td>轉動的馬達變成發電機，產生反向的力，很快停下</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>常見的錯誤是想煞車卻寫成 <code>analogWrite(ENA, 0)</code>。這樣通道被停用，不管 IN 怎麼設都只是滑行。煞車時 <code>EN</code> 必須是高電位，因為煞車需要開關「導通」把馬達兩端接在一起，而 EN 為低時所有開關都被強制斷開。</p>
+    <h3>該接 Arduino 的哪支腳位</h3>
+    <p>要調速就必須接有 ~ 記號的腳位（Uno 板子上數字旁邊印著小波浪）。Arduino Uno 上是 D3、D5、D6、D9、D10、D11。PWM 是由晶片裡的<b class="term">計時器</b>（專門數時間的硬體）產生的，Uno 有三個計時器，每個管兩支腳，所以這六支分成三組，PWM 頻率不同：</p>
+  </div>
+  <div class="tbl"><table style="min-width:560px">
+    <thead><tr><th>腳位</th><th>PWM 頻率</th><th>注意</th></tr></thead>
+    <tbody>
+      <tr><td class="m">D5、D6</td><td class="n">約 980 Hz</td><td>建議用這一組接 ENA、ENB。改動這組計時器會影響 <code>millis()</code> 與 <code>delay()</code>，不要去改它的頻率</td></tr>
+      <tr><td class="m">D9、D10</td><td class="n">約 490 Hz</td><td>使用 <code>Servo</code> 程式庫時，這兩支的 PWM 會失效</td></tr>
+      <tr><td class="m">D3、D11</td><td class="n">約 490 Hz</td><td>使用 <code>tone()</code> 發聲時，這兩支的 PWM 會受影響</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>ENA 與 ENB 要選同一組的兩支腳位。如果一支接 D5（980 Hz）、另一支接 D9（490 Hz），兩顆馬達在相同數值下的表現會略有不同，車子更難走直。</p>
+    <h3>另一種調速法：EN 固定，PWM 接在 IN 上</h3>
+    <p>PWM 也可以不接 <code>EN</code>，而是接在 <code>IN</code> 上。這時 <code>EN</code> 的跳線帽套著（固定啟用），正轉時讓 <code>IN1</code> 輸出 PWM、<code>IN2</code> 固定為低電位。兩種做法在 PWM「關」的那一小段時間裡，馬達的狀態不一樣：</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>PWM 接在 EN</th><th>PWM 接在 IN（EN 固定啟用）</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">PWM「關」的期間</th><td>通道停用，馬達滑行</td><td>IN1、IN2 都是低電位，馬達被短接（煞車）</td></tr>
+      <tr><th scope="row">低速時的表現</th><td>力氣較弱，轉速隨負載變化大</td><td>力氣較足，轉速較穩</td></tr>
+      <tr><th scope="row">數值與轉速的關係</th><td>不太成正比</td><td>比較接近正比</td></tr>
+      <tr><th scope="row">放開時</th><td>數值降到 0 時滑行</td><td>數值降到 0 時煞車</td></tr>
+      <tr><th scope="row">每顆馬達用掉的腳位</th><td>1 支 PWM ＋ 2 支數位</td><td>2 支 PWM，不需要接 EN</td></tr>
+      <tr><th scope="row">發熱</th><td>較低</td><td>略高</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>差別的來源可以用上面「四種狀態」那張圖理解：PWM 接 EN 時，每個「關」的瞬間是滑行那一格；PWM 接 IN 時，每個「關」的瞬間是煞車那一格（兩支 IN 都 LOW）。煞車狀態下馬達一直被「拉住」，所以低速時轉速比較穩，但也比較耗電、比較熱。</p>
+    <p>初學時用第一種（PWM 接 EN）就好，觀念最清楚，本系列的 TT 馬達教學也用這種。第二種適合需要低速平穩、或想少接一條線的時候。程式寫法見下面的程式 L4。</p>
+    <h3>接步進馬達時的 EN</h3>
+    <p>步進馬達需要兩個通道一直通電才能維持位置，所以 ENA、ENB 的跳線帽通常套著。如果希望馬達不動的時候不要發熱，可以拔掉跳線帽，把 ENA 和 ENB 接到同一支數位腳位：要轉動前設為高電位，停下來不需要保持位置時設為低電位。注意設為低電位後馬達會失去保持的力量，可以被外力轉動。</p>
+    <h3>常見的問題</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>狀況</th><th>原因</th><th>處理</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">程式裡怎麼改數值，馬達都是全速</th><td>跳線帽沒有拔掉，EN 被固定在 5 V</td><td>拔掉 ENA、ENB 的跳線帽，EN 接到 PWM 腳位</td></tr>
+      <tr><th scope="row">拔掉跳線帽後馬達完全不轉</th><td>EN 沒有接線，或程式沒有對 EN 腳位輸出</td><td>EN 接到 Arduino；程式裡要有 <code>pinMode(ENA, OUTPUT)</code> 與 <code>analogWrite(ENA, 數值)</code></td></tr>
+      <tr><th scope="row">只有 0 和全速，中間的數值沒有差別</th><td>EN 接到沒有 ~ 記號的腳位，<code>analogWrite()</code> 在那裡只會輸出高或低</td><td>改接 D5 或 D6</td></tr>
+      <tr><th scope="row">數值很小時只有嗡嗡聲不轉</th><td>在死區內，平均電壓推不動馬達</td><td>正常現象。把最小數值提高，或用程式做死區補償</td></tr>
+      <tr><th scope="row">想煞車卻慢慢滑行</th><td>EN 被設成 0</td><td>煞車時 EN 要是 255，IN1、IN2 設成相同</td></tr>
+      <tr><th scope="row">加了舵機之後馬達不能調速</th><td>EN 接在 D9 或 D10，被 <code>Servo</code> 程式庫佔用</td><td>EN 改接 D5、D6</td></tr>
+      <tr><th scope="row">一邊的馬達明顯比較快</th><td>ENA、ENB 接在不同計時器的腳位；或馬達本身的差異</td><td>兩支都接 D5、D6；剩下的差異用程式校正</td></tr>
+    </tbody></table></div>
+  <div class="recap">
+    <p><b>重點回顧</b></p>
+    <ul>
+      <li>要調速：拔掉 ENA、ENB 跳線帽，線接到和 IN 同一排的那根針，另一端接 D5、D6。</li>
+      <li><code>analogWrite(ENA, n)</code>：佔空比 = n ÷ 255，平均電壓 ≈（電池 − 2 V）× 佔空比。</li>
+      <li>EN = 0 是滑行；煞車要 EN 高、IN1 與 IN2 相同。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="l298n-wiring">
+  <h2>L298N 的接線</h2>
+  <p class="intro">這一節回答：兩顆直流馬達（或一顆步進馬達）要怎麼接到 L298N 和 Arduino？照著編號一步一步接，每條線都能在程式裡找到對應的那一行。</p>
+  <div class="prose">
+    <h3>接兩顆直流馬達或 TT 馬達</h3>
+    <p>這是最常見的接法。接線前先拔掉 ENA、ENB 的跳線帽，保留 5V-EN 的跳線帽。下表與下圖以 7.4 V 電池為例。</p>
+  </div>
+  <div class="fig real">
+    <svg viewBox="0 0 900 610" role="img" aria-label="L298N 接兩顆 TT 馬達與 Arduino Uno 的實體接線圖，含電池、開關與編號的接線步驟">
+      <!-- L298N 模組 -->
+      <g transform="translate(470,40)">
+        <rect width="260" height="260" rx="8" fill="#b93a32"/>
+        <rect x="80" y="10" width="100" height="70" rx="3" fill="#1b1b1d"/>
+        <line x1="92" y1="14" x2="92" y2="76" stroke="#3a3a3e" stroke-width="4"/><line x1="108" y1="14" x2="108" y2="76" stroke="#3a3a3e" stroke-width="4"/><line x1="124" y1="14" x2="124" y2="76" stroke="#3a3a3e" stroke-width="4"/><line x1="140" y1="14" x2="140" y2="76" stroke="#3a3a3e" stroke-width="4"/><line x1="156" y1="14" x2="156" y2="76" stroke="#3a3a3e" stroke-width="4"/><line x1="172" y1="14" x2="172" y2="76" stroke="#3a3a3e" stroke-width="4"/>
+        <rect x="92" y="86" width="76" height="20" rx="2" fill="#18181a"/><text class="w" x="130" y="100" text-anchor="middle">L298N</text>
+        <circle cx="36" cy="36" r="15" fill="#23324a"/><circle cx="224" cy="36" r="15" fill="#23324a"/>
+        <rect x="-6" y="90" width="32" height="64" rx="2" fill="#2f6fb5"/><circle cx="10" cy="106" r="7" fill="#c9ccd1"/><circle cx="10" cy="138" r="7" fill="#c9ccd1"/>
+        <text class="w" x="30" y="110">OUT1</text><text class="w" x="30" y="142">OUT2</text>
+        <rect x="234" y="90" width="32" height="64" rx="2" fill="#2f6fb5"/><circle cx="250" cy="106" r="7" fill="#c9ccd1"/><circle cx="250" cy="138" r="7" fill="#c9ccd1"/>
+        <text class="w" x="230" y="110" text-anchor="end">OUT3</text><text class="w" x="230" y="142" text-anchor="end">OUT4</text>
+        <text class="w" x="55" y="171" text-anchor="middle">5V-EN</text>
+        <rect x="40" y="176" width="30" height="12" rx="2" fill="#e0b21f"/>
+        <text class="w" x="76" y="186">保留</text>
+        <text class="w" x="27" y="198" text-anchor="middle">12V</text><text class="w" x="60" y="198" text-anchor="middle">GND</text><text class="w" x="93" y="198" text-anchor="middle">5V</text>
+        <rect x="10" y="204" width="100" height="32" rx="2" fill="#2f6fb5"/><circle cx="27" cy="220" r="7" fill="#c9ccd1"/><circle cx="60" cy="220" r="7" fill="#c9ccd1"/><circle cx="93" cy="220" r="7" fill="#c9ccd1"/>
+        <rect x="130" y="214" width="120" height="16" fill="#111"/>
+        <rect x="134" y="186" width="12" height="12" fill="#111"/><rect x="234" y="186" width="12" height="12" fill="#111"/>
+        <rect x="136" y="188" width="8" height="8" fill="#c9a227"/><rect x="236" y="188" width="8" height="8" fill="#c9a227"/>
+        <rect x="136" y="218" width="8" height="8" fill="#c9a227"/><rect x="156" y="218" width="8" height="8" fill="#c9a227"/><rect x="176" y="218" width="8" height="8" fill="#c9a227"/><rect x="196" y="218" width="8" height="8" fill="#c9a227"/><rect x="216" y="218" width="8" height="8" fill="#c9a227"/><rect x="236" y="218" width="8" height="8" fill="#c9a227"/>
+        <text class="w" x="140" y="210" text-anchor="middle">ENA</text><text class="w" x="160" y="210" text-anchor="middle">IN1</text><text class="w" x="180" y="210" text-anchor="middle">IN2</text><text class="w" x="200" y="210" text-anchor="middle">IN3</text><text class="w" x="220" y="210" text-anchor="middle">IN4</text><text class="w" x="240" y="210" text-anchor="middle">ENB</text>
+      </g>
+      <text x="600" y="30" text-anchor="middle" style="font-weight:700">L298N 模組</text>
+      <!-- 馬達 A -->
+      <rect x="250" y="128" width="100" height="60" rx="4" fill="#f2c230"/><circle cx="290" cy="158" r="11" fill="#ffffff"/><rect x="286" y="152" width="8" height="12" fill="#cfd5db"/>
+      <rect x="350" y="136" width="42" height="44" rx="6" fill="#c9ccd1"/>
+      <text x="300" y="118" text-anchor="middle" style="font-weight:700">馬達 A</text>
+      <!-- 馬達 B -->
+      <rect x="814" y="128" width="78" height="60" rx="4" fill="#f2c230"/><circle cx="852" cy="158" r="11" fill="#ffffff"/><rect x="848" y="152" width="8" height="12" fill="#cfd5db"/>
+      <rect x="772" y="136" width="42" height="44" rx="6" fill="#c9ccd1"/>
+      <text x="853" y="118" text-anchor="middle" style="font-weight:700">馬達 B</text>
+      <!-- 電池盒 -->
+      <rect x="40" y="230" width="190" height="60" rx="6" fill="#2b2b2e"/>
+      <rect x="52" y="238" width="160" height="20" rx="9" fill="#3d6fb0"/><rect x="52" y="262" width="160" height="20" rx="9" fill="#3d6fb0"/>
+      <text class="wb" x="132" y="253" text-anchor="middle" style="font-size:11px">18650</text><text class="wb" x="132" y="277" text-anchor="middle" style="font-size:11px">18650</text>
+      <text class="wb" x="222" y="250" text-anchor="middle" style="font-size:13px">+</text><text class="wb" x="222" y="281" text-anchor="middle" style="font-size:13px">−</text>
+      <text x="135" y="310" text-anchor="middle" style="font-weight:700">電池 2 × 18650（7.4 V）</text>
+      <!-- Arduino Uno -->
+      <rect x="40" y="420" width="320" height="150" rx="8" fill="#1d7a8c"/>
+      <rect x="28" y="436" width="40" height="36" rx="2" fill="#b9bec5"/><rect x="28" y="520" width="34" height="34" rx="2" fill="#222"/>
+      <rect x="122" y="426" width="236" height="16" fill="#111"/>
+      <g fill="#c9a227"><rect x="127" y="431" width="7" height="7"/><rect x="143" y="431" width="7" height="7"/><rect x="159" y="431" width="7" height="7"/><rect x="175" y="431" width="7" height="7"/><rect x="191" y="431" width="7" height="7"/><rect x="207" y="431" width="7" height="7"/><rect x="229" y="431" width="7" height="7"/><rect x="245" y="431" width="7" height="7"/><rect x="261" y="431" width="7" height="7"/><rect x="277" y="431" width="7" height="7"/><rect x="293" y="431" width="7" height="7"/><rect x="309" y="431" width="7" height="7"/><rect x="325" y="431" width="7" height="7"/><rect x="341" y="431" width="7" height="7"/></g>
+      <g style="font-size:8px"><text class="w" style="font-size:8px" x="130" y="455" text-anchor="middle">13</text><text class="w" style="font-size:8px" x="146" y="455" text-anchor="middle">12</text><text class="w" style="font-size:8px" x="162" y="455" text-anchor="middle">~11</text><text class="w" style="font-size:8px" x="178" y="455" text-anchor="middle">~10</text><text class="w" style="font-size:8px" x="194" y="455" text-anchor="middle">~9</text><text class="w" style="font-size:8px" x="210" y="455" text-anchor="middle">8</text><text class="w" style="font-size:8px" x="232" y="455" text-anchor="middle">7</text><text class="w" style="font-size:8px" x="248" y="455" text-anchor="middle">~6</text><text class="w" style="font-size:8px" x="264" y="455" text-anchor="middle">~5</text><text class="w" style="font-size:8px" x="280" y="455" text-anchor="middle">4</text><text class="w" style="font-size:8px" x="296" y="455" text-anchor="middle">~3</text><text class="w" style="font-size:8px" x="312" y="455" text-anchor="middle">2</text><text class="w" style="font-size:8px" x="328" y="455" text-anchor="middle">1</text><text class="w" style="font-size:8px" x="344" y="455" text-anchor="middle">0</text></g>
+      <text class="wb" x="220" y="500" text-anchor="middle">Arduino Uno</text>
+      <rect x="142" y="548" width="216" height="16" fill="#111"/>
+      <g fill="#c9a227"><rect x="147" y="553" width="7" height="7"/><rect x="163" y="553" width="7" height="7"/><rect x="179" y="553" width="7" height="7"/><rect x="195" y="553" width="7" height="7"/><rect x="211" y="553" width="7" height="7"/><rect x="227" y="553" width="7" height="7"/><rect x="243" y="553" width="7" height="7"/><rect x="267" y="553" width="7" height="7"/><rect x="283" y="553" width="7" height="7"/><rect x="299" y="553" width="7" height="7"/><rect x="315" y="553" width="7" height="7"/><rect x="331" y="553" width="7" height="7"/><rect x="347" y="553" width="7" height="7"/></g>
+      <text class="w" style="font-size:8px" x="182" y="542" text-anchor="middle">3V3</text><text class="w" style="font-size:8px" x="198" y="542" text-anchor="middle">5V</text><text class="w" style="font-size:8px" x="214" y="542" text-anchor="middle">GND</text><text class="w" style="font-size:8px" x="230" y="542" text-anchor="middle">GND</text><text class="w" style="font-size:8px" x="246" y="542" text-anchor="middle">VIN</text>
+      <text class="w" style="font-size:8px" x="270" y="542" text-anchor="middle">A0</text><text class="w" style="font-size:8px" x="286" y="542" text-anchor="middle">A1</text><text class="w" style="font-size:8px" x="302" y="542" text-anchor="middle">A2</text><text class="w" style="font-size:8px" x="318" y="542" text-anchor="middle">A3</text><text class="w" style="font-size:8px" x="334" y="542" text-anchor="middle">A4</text><text class="w" style="font-size:8px" x="350" y="542" text-anchor="middle">A5</text>
+      <!-- 馬達線 -->
+      <path d="M392 146H473" stroke="#c5352d" stroke-width="3" fill="none"/><path d="M392 170H440V178H473" stroke="#222" stroke-width="3" fill="none"/>
+      <path d="M772 146H727" stroke="#c5352d" stroke-width="3" fill="none"/><path d="M772 170H750V178H727" stroke="#222" stroke-width="3" fill="none"/>
+      <!-- 電源線 -->
+      <path class="jw" d="M230 245H285M325 245H400V318H497V262" stroke="#d13b30"/>
+      <rect x="285" y="236" width="40" height="18" rx="3" fill="#333"/><rect x="298" y="239" width="14" height="12" rx="2" fill="#777"/>
+      <path class="jw" d="M230 275H380V326H526V262" stroke="#1b1b1d"/>
+      <path class="jw" d="M214 556V596H8V336H534V262" stroke="#1b1b1d"/>
+      <path class="jw" d="M198 556V584H16V346H563V262" stroke="#e07b00"/>
+      <!-- 訊號線 -->
+      <path class="jw" d="M178 434V372H690V262" stroke="#7d8790"/>
+      <path class="jw" d="M194 434V382H670V262" stroke="#d9a400"/>
+      <path class="jw" d="M210 434V392H650V262" stroke="#2f6fd0"/>
+      <path class="jw" d="M232 434V402H630V262" stroke="#2e9b4f"/>
+      <path class="jw" d="M248 434V412H710V262" stroke="#9a5b2a"/>
+      <path class="jw" d="M264 434V362H610V262" stroke="#8a4fc7"/>
+      <!-- 步驟編號 -->
+      <g class="num">
+        <circle cx="752" cy="240" r="12"/><text x="752" y="245">1</text>
+        <circle cx="432" cy="124" r="12"/><text x="432" y="129">2</text>
+        <circle cx="752" cy="112" r="12"/><text x="752" y="117">3</text>
+        <circle cx="300" cy="312" r="12"/><text x="300" y="317">4</text>
+        <circle cx="100" cy="368" r="12"/><text x="100" y="373">5</text>
+        <circle cx="400" cy="436" r="12"/><text x="400" y="441">6</text>
+        <circle cx="305" cy="216" r="12"/><text x="305" y="221">7</text>
+      </g>
+      <text class="s" x="322" y="221">開關</text>
+      <text class="s" x="420" y="440">六條訊號線</text>
+      <text class="s" x="286" y="317" text-anchor="end">GND 共地</text>
+      <text class="s" x="86" y="373" text-anchor="end">5V 供電</text>
+      <text class="s" x="770" y="244">拔掉 ENA、ENB 跳線帽</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:#d13b30"></i>紅：電池＋ → 開關 → 12V</span>
+      <span><i style="background:#1b1b1d"></i>黑：GND（電池− 與 Arduino GND）</span>
+      <span><i style="background:#e07b00"></i>橘：L298N 5V → Arduino 5V</span>
+      <span><i style="background:#8a4fc7"></i>紫：D5 → ENA</span>
+      <span><i style="background:#2e9b4f"></i>綠：D7 → IN1</span>
+      <span><i style="background:#2f6fd0"></i>藍：D8 → IN2</span>
+      <span><i style="background:#9a5b2a"></i>棕：D6 → ENB</span>
+      <span><i style="background:#d9a400"></i>黃：D9 → IN3</span>
+      <span><i style="background:#7d8790"></i>灰：D10 → IN4</span>
+    </div>
+    <p class="cap"><b>怎麼看這張圖：</b>先看粗的紅、黑線：電池的電只進 L298N 的 <code>12V</code> 和 <code>GND</code>，不會直接進 Arduino。再看六條彩色訊號線，Arduino 那一端的腳位號碼，就是程式 L1 裡 <code>const int</code> 寫的數字（例如紫線 D5 → <code>const int ENA = 5</code>）。圓圈數字是建議的接線順序。杜邦線顏色沒有統一規定，這裡只是為了好分辨；實際接線時唯一要堅持的是紅色只用在電源正極、黑色只用在 GND。馬達本身的紅黑線只是用來分辨兩端，接反只會讓轉向相反。</p>
+  </div>
+  <div class="prose">
+    <ol>
+      <li>拔掉 ENA、ENB 的跳線帽（收好備用），5V-EN 的跳線帽保留。</li>
+      <li>馬達 A 的兩條線鎖進 <code>OUT1</code>、<code>OUT2</code>。</li>
+      <li>馬達 B 的兩條線鎖進 <code>OUT3</code>、<code>OUT4</code>。</li>
+      <li>電池負極和 Arduino 的 GND 兩條黑線，一起鎖進 L298N 的 <code>GND</code> 端子，這就是共地。</li>
+      <li>L298N 的 <code>5V</code> 端子接到 Arduino 的 5V 腳位，由模組供電給 Arduino。</li>
+      <li>接六條訊號線：D5 → ENA、D7 → IN1、D8 → IN2；D6 → ENB、D9 → IN3、D10 → IN4。</li>
+      <li>開關保持關著，最後才把電池正極經過開關接到 <code>12V</code> 端子。對照下表檢查一遍，再打開開關。</li>
+    </ol>
+    <p>電源線放在最後接，是因為接線過程中手或螺絲起子很容易碰到其他端子；沒有電的時候碰到不會怎樣，有電的時候就可能短路。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>類別</th><th>L298N</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="4">電源</td><td class="m">12V</td><td>電池 ＋</td><td>經過開關</td></tr>
+      <tr><td class="m">GND</td><td>電池 −</td><td rowspan="2">兩條線鎖在同一個端子，這就是共地</td></tr>
+      <tr><td class="m">GND</td><td class="m">Arduino GND</td></tr>
+      <tr><td class="m">5V</td><td class="m">Arduino 5V</td><td>由模組供電給 Arduino</td></tr>
+      <tr><td rowspan="3">馬達 A</td><td class="m">ENA</td><td class="m">D5（PWM）</td><td>速度</td></tr>
+      <tr><td class="m">IN1、IN2</td><td class="m">D7、D8</td><td>方向</td></tr>
+      <tr><td class="m">OUT1、OUT2</td><td>馬達 A 的兩個端子</td><td>方向反了就對調這兩條</td></tr>
+      <tr><td rowspan="3">馬達 B</td><td class="m">ENB</td><td class="m">D6（PWM）</td><td>速度</td></tr>
+      <tr><td class="m">IN3、IN4</td><td class="m">D9、D10</td><td>方向</td></tr>
+      <tr><td class="m">OUT3、OUT4</td><td>馬達 B 的兩個端子</td><td></td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>為什麼 ENA、ENB 選 D5、D6？因為它們是同一個計時器的兩支 PWM 腳（見上一節），兩顆馬達的行為才會一致；IN 只需要高低電位，接任何數位腳都可以。另外注意：IN3、IN4 用了 D9、D10，如果之後要加 <code>Servo</code> 程式庫控制舵機，D9、D10 的 PWM 會失效，但它們在這裡只當一般數位腳使用，所以不受影響。</p>
+    <p>這個接法的線路圖、實物配置圖，以及從單顆馬達測試到閉迴路控制的五支程式，都在 <a href="tt-motor-b01.html">TT 馬達實作教學</a>裡。</p>
+    <h3>接一顆兩相步進馬達</h3>
+    <p>步進馬達有兩組線圈，各佔用一個通道。這時 ENA、ENB 的跳線帽要<b>套著</b>，讓兩個通道一直通電，四支 <code>IN</code> 腳位直接決定兩組線圈的電流方向。</p>
+    <p>先找出哪兩條線是同一組線圈：四條線裡任選兩條用電表量電阻，量得到幾 Ω 到幾十 Ω 的就是同一組（A 相）；量不到（無限大）的就不是同一組。剩下的兩條是 B 相。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>L298N</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="m">OUT1、OUT2</td><td>步進馬達的 A 相線圈（兩條線）</td><td rowspan="2">用電表量電阻：兩條線之間量得到電阻的就是同一組線圈</td></tr>
+      <tr><td class="m">OUT3、OUT4</td><td>步進馬達的 B 相線圈（兩條線）</td></tr>
+      <tr><td class="m">IN1、IN2、IN3、IN4</td><td class="m">D8、D9、D10、D11</td><td>相序由程式輸出</td></tr>
+      <tr><td class="m">ENA、ENB</td><td>跳線帽套著</td><td>兩個通道保持通電</td></tr>
+      <tr><td class="m">12V</td><td>馬達電源 ＋</td><td>電壓要等於步進馬達的額定電壓</td></tr>
+      <tr><td class="m">GND</td><td>馬達電源 − 與 Arduino GND</td><td>共地</td></tr>
+    </tbody></table></div>
+  <div class="warn"><b>L298N 不會限制電流。</b>線圈電流完全由「電源電壓 ÷ 線圈電阻」決定。常見的 NEMA 17 線圈只有 1–2 Ω、額定電流 1.5 A，接上 12 V 會流過 6 A 以上（12 V ÷ 2 Ω = 6 A），馬達和驅動器都會燒毀。L298N 只適合額定電壓標示為 12 V 這類高電阻的步進馬達。</div>
+</section>
+
+<section id="l298n-code">
+  <h2>L298N 的程式</h2>
+  <p class="intro">這一節回答：上面的接線要配什麼程式？四支程式由淺入深：L1 示範四種狀態、L2 不調速、L3 步進馬達、L4 另一種調速法。先跑 L1，確認接線正確再往下。</p>
+  <div class="prose">
+    <p>這些程式沒有編譯過，也沒有在實體電路上測試。</p>
+    <h3>程式 L1：一顆直流馬達的四種狀態</h3>
+    <p>依序示範正轉、滑行、反轉、煞車。把馬達架空（輪子離開桌面），比較滑行和煞車停下來的快慢。程式最上面三行 <code>const int</code> 就是接線圖裡紫、綠、藍三條線：改了接線，只要改這三個數字。</p>
+  </div>
+<pre class="code">// 程式 L1：L298N 控制一顆直流馬達（通道 A）
+// 接線：ENA → D5（紫線）、IN1 → D7（綠線）、IN2 → D8（藍線）
+const int ENA = 5;   // 速度，PWM。跳線帽要拔掉
+const int IN1 = 7;   // 方向
+const int IN2 = 8;
+
+void forward(int pwm) {            // 正轉：Q1、Q4 導通，電流 OUT1 → OUT2
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  analogWrite(ENA, pwm);           // pwm 0–255，越大越快
+}
+
+void backward(int pwm) {           // 反轉：Q3、Q2 導通，電流 OUT2 → OUT1
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  analogWrite(ENA, pwm);
+}
+
+void coast() {                     // 滑行：通道斷電（四個開關全斷）
+  analogWrite(ENA, 0);
+}
+
+void brake() {                     // 煞車：馬達兩端短接
+  digitalWrite(IN1, HIGH);         // IN1、IN2 相同
+  digitalWrite(IN2, HIGH);
+  analogWrite(ENA, 255);           // EN 一定要是高電位，煞車才有效
+}
+
+void setup() {
+  pinMode(ENA, OUTPUT);            // 三支腳都設成輸出
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  forward(200);   delay(2000);
+  coast();        delay(2000);     // 慢慢停
+  backward(200);  delay(2000);
+  brake();        delay(2000);     // 很快停
+}</pre>
+  <div class="prose">
+    <p>如果 <code>forward()</code> 時馬達反而倒轉，不用改程式，把 OUT1、OUT2 上的兩條馬達線對調即可。兩輪車的左右馬達通常是面對面裝的，其中一顆常常需要這樣對調。</p>
+    <h3>程式 L2：不調速，只用兩支腳位</h3>
+    <p>ENA 的跳線帽套著，馬達永遠全速，只控制方向與停止。適合只需要開、關、正反轉的場合，例如捲簾、小型輸送帶。</p>
+  </div>
+<pre class="code">// 程式 L2：ENA 跳線帽套著，只用 IN1、IN2
+const int IN1 = 7;
+const int IN2 = 8;
+
+void setup() {
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);   // 全速正轉
+  delay(2000);
+  digitalWrite(IN1, LOW);  digitalWrite(IN2, LOW);   // 煞車停止（EN 被跳線帽固定為高，所以是煞車不是滑行）
+  delay(1000);
+  digitalWrite(IN1, LOW);  digitalWrite(IN2, HIGH);  // 全速反轉
+  delay(2000);
+  digitalWrite(IN1, LOW);  digitalWrite(IN2, LOW);
+  delay(1000);
+}</pre>
+  <div class="prose">
+    <h3>程式 L3：控制一顆兩相步進馬達</h3>
+    <p>使用 Arduino 內建的 <code>Stepper</code> 程式庫。它會依序輸出四支腳位的相序。<code>STEPS_PER_REV</code> 是這顆馬達轉一圈的步數，1.8° 的馬達是 200（360° ÷ 1.8° = 200）。</p>
+  </div>
+<pre class="code">// 程式 L3：L298N 驅動兩相步進馬達。ENA、ENB 跳線帽套著
+#include &lt;Stepper.h&gt;
+
+const int STEPS_PER_REV = 200;                    // 1.8° 的馬達一圈 200 步
+Stepper stepper(STEPS_PER_REV, 8, 9, 10, 11);     // IN1、IN2、IN3、IN4 依序接 D8–D11
+
+void setup() {
+  stepper.setSpeed(60);                           // 每分鐘 60 轉
+}
+
+void loop() {
+  stepper.step(STEPS_PER_REV);                    // 正轉一圈（200 步）
+  delay(1000);
+  stepper.step(-STEPS_PER_REV / 2);               // 負數是反轉；半圈 = 100 步
+  delay(1000);
+}</pre>
+  <div class="prose">
+    <p>如果馬達只抖動不轉，通常是同一組線圈的兩條線被分到不同通道了。斷電後重新用電表確認哪兩條線是一組。</p>
+  </div>
+  <div class="prose">
+    <h3>程式 L4：EN 固定，PWM 接在 IN 上</h3>
+    <p>ENA 的跳線帽套著，不用接線。IN1、IN2 改接到兩支 PWM 腳位。正轉時 IN1 輸出 PWM、IN2 為低；反轉時相反。PWM「關」的期間兩支都是低電位，馬達處於煞車狀態，所以低速比較穩。兩種調速法的比較見<a href="#enable">「ENA 與 ENB」一節</a>。</p>
+    <p>注意這支程式的接線和上面的接線圖不同：IN1 接 D5、IN2 接 D6，ENA 不接線。</p>
+  </div>
+<pre class="code">// 程式 L4：ENA 跳線帽套著，用 IN1、IN2 的 PWM 調速
+const int IN1 = 5;   // 兩支都要接有 ~ 記號的 PWM 腳位
+const int IN2 = 6;
+
+// speed：-255 ~ 255，正數正轉、負數反轉、0 煞車
+void setMotor(int speed) {
+  speed = constrain(speed, -255, 255);   // 超出範圍就截斷
+  if (speed &gt;= 0) {
+    analogWrite(IN1, speed);             // IN1 輸出 PWM
+    digitalWrite(IN2, LOW);              // IN2 固定低電位
+  } else {
+    digitalWrite(IN1, LOW);
+    analogWrite(IN2, -speed);            // 反轉時換 IN2 輸出 PWM（取正值）
+  }
+}
+
+void setup() {
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  setMotor(0);
+}
+
+void loop() {
+  setMotor(80);    delay(2000);   // 慢速正轉，和程式 L1 的同數值比較看看
+  setMotor(200);   delay(2000);
+  setMotor(0);     delay(1000);   // 0 是煞車，不是滑行
+  setMotor(-200);  delay(2000);
+  setMotor(0);     delay(1000);
+}</pre>
+  <div class="prose">
+    <h3>使用上的重點</h3>
+    <ul>
+      <li>散熱片溫熱是正常的。燙到不能碰表示電流太大或馬達被堵住，先斷電檢查。</li>
+      <li>馬達實際得到的電壓會比電源低約 2 V。覺得馬達沒力時，先檢查是不是電源電壓選得太低。</li>
+      <li>不要在通電狀態下接拔馬達線，瞬間的高壓可能損壞晶片。馬達的線圈會「抗拒電流突然改變」，線一拔開，線圈會瞬間產生很高的電壓。</li>
+      <li>PWM 頻率用 Arduino 的預設值就可以。兩顆馬達的速度腳位建議選同一組計時器的腳位，例如 D5 與 D6，兩邊的行為才會一致。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================= PCA9685 ======================= -->
+<section id="pca9685">
+  <h2>PCA9685：16 通道 PWM 訊號產生板</h2>
+  <p class="intro">這一節回答：PCA9685 能幫你解決什麼問題、它能接什麼、板子上每個部位是什麼，以及它怎麼用「數格子」產生舵機要的訊號。如果你的作品舵機超過三、四顆，這一節值得仔細讀。</p>
+  <div class="prose">
+    <h3>功能</h3>
+    <p>PCA9685 是一顆專門產生 PWM 訊號的晶片。Arduino 透過 <b class="term">I²C</b> 這種只需要兩條線的通訊方式告訴它：「第 3 號輸出，脈波寬度 1500 微秒」。之後晶片就自己持續輸出這個訊號，不需要 Arduino 再管它。</p>
+    <p>I²C 可以想成一條只有兩條線的「公車路線」：一條送資料（SDA），一條打拍子讓雙方同步（SCL）。同一條線上可以掛很多晶片，每顆晶片有自己的門牌號碼，叫 <b class="term">I²C 位址</b>，PCA9685 預設是 <code>0x40</code>。Arduino 說話時會先喊門牌，只有被叫到的晶片會回應。</p>
+    <p>它解決三個問題：</p>
+    <ul>
+      <li><b>腳位不夠</b>。不管接幾顆舵機，Arduino 只用掉兩支腳位。</li>
+      <li><b>訊號不穩</b>。Arduino 自己產生舵機訊號時，程式一忙，脈波寬度就可能飄動，舵機跟著抖。PCA9685 由獨立的晶片計時，不受程式影響。</li>
+      <li><b>電源分配</b>。板子把舵機電源分配到 16 組三針排針，舵機直接插上就好。</li>
+    </ul>
+    <p>要特別記住它的限制：<b>它只產生訊號，不出力</b>。每支輸出腳只能提供約百分之一安培，直接接馬達是推不動的。舵機能動，是因為舵機的電另外從 V+ 端子供應，PCA9685 只給它訊號。</p>
+    <h3>適用的馬達與負載</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>負載</th><th>適不適合</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">RC 舵機（SG90、MG996R 等）</th><td>適合</td><td>最主要的用途。一片 16 顆</td></tr>
+      <tr><th scope="row">連續旋轉舵機</th><td>適合</td><td>接法相同，脈波寬度代表轉速</td></tr>
+      <tr><th scope="row">無刷馬達的電子調速器（ESC）</th><td>適合</td><td>ESC 吃的也是舵機格式的訊號</td></tr>
+      <tr><th scope="row">LED 調光</th><td>適合</td><td>小電流的 LED 可以直接接，每通道 4096 階亮度</td></tr>
+      <tr><th scope="row">直流馬達、TT 馬達</th><td>不能直接接</td><td>要透過 L298N 這類驅動器，由 PCA9685 提供控制訊號，見「兩塊一起用」</td></tr>
+      <tr><th scope="row">步進馬達</th><td>不適合</td><td>步進馬達需要的是精確計數的脈波，不是固定頻率的 PWM</td></tr>
+    </tbody></table></div>
+  <div class="prose"><h3>規格</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>項目</th><th>數值</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">通道數</th><td class="n">16</td><td>編號 0 到 15</td></tr>
+      <tr><th scope="row">解析度</th><td class="n">12 位元，4096 階</td><td>一個週期切成 4096 格</td></tr>
+      <tr><th scope="row">PWM 頻率</th><td class="n">約 24–1526 Hz</td><td>16 個通道共用同一個頻率。舵機用 50 Hz</td></tr>
+      <tr><th scope="row">通訊介面</th><td>I²C</td><td>Uno 上是 A4（SDA）與 A5（SCL）</td></tr>
+      <tr><th scope="row">I²C 位址</th><td class="n">預設 0x40</td><td>可用板上的焊點改成 0x40–0x7F，最多串接 62 片</td></tr>
+      <tr><th scope="row">邏輯電源 VCC</th><td class="n">3.3–5 V</td><td>給晶片用，電流很小</td></tr>
+      <tr><th scope="row">舵機電源 V+</th><td class="n">最高 6 V</td><td>給舵機用，從綠色端子接入</td></tr>
+      <tr><th scope="row">每通道輸出電流</th><td class="n">約 10–25 mA</td><td>只能當訊號，不能推動馬達</td></tr>
+    </tbody></table></div>
+
+  <div class="prose"><h3>認識板子上的每個部位</h3>
+    <p>把板子轉成「綠色端子在上、16 組三排針在下」的方向，就會和下圖一致。最重要的是分清楚兩個電源入口：上方綠色端子（舵機用）和左邊排針的 VCC（晶片用）。</p>
+  </div>
+  <div class="fig real">
+    <svg viewBox="0 0 900 370" role="img" aria-label="PCA9685 控制板的各個部位，以編號和引線標示">
+      <g transform="translate(170,80)">
+        <rect width="560" height="230" rx="8" fill="#2a4d9c"/>
+        <rect x="244" y="-8" width="72" height="34" rx="2" fill="#2f9e5b"/><circle cx="262" cy="9" r="8" fill="#c9ccd1"/><circle cx="298" cy="9" r="8" fill="#c9ccd1"/>
+        <text class="w" x="262" y="42" text-anchor="middle">V+</text><text class="w" x="298" y="42" text-anchor="middle">GND</text>
+        <rect x="250" y="70" width="60" height="60" rx="2" fill="#18181a"/><text class="w" x="280" y="104" text-anchor="middle">PCA9685</text>
+        <circle cx="390" cy="70" r="22" fill="#23324a"/>
+        <g fill="#c9a227"><rect x="446" y="20" width="10" height="12"/><rect x="462" y="20" width="10" height="12"/><rect x="478" y="20" width="10" height="12"/><rect x="494" y="20" width="10" height="12"/><rect x="510" y="20" width="10" height="12"/><rect x="526" y="20" width="10" height="12"/></g>
+        <text class="w" x="451" y="46" text-anchor="middle">A0</text><text class="w" x="467" y="46" text-anchor="middle">A1</text><text class="w" x="483" y="46" text-anchor="middle">A2</text><text class="w" x="499" y="46" text-anchor="middle">A3</text><text class="w" x="515" y="46" text-anchor="middle">A4</text><text class="w" x="531" y="46" text-anchor="middle">A5</text>
+        <rect x="8" y="44" width="16" height="114" fill="#111"/>
+        <g fill="#c9a227"><rect x="12" y="50" width="8" height="8"/><rect x="12" y="68" width="8" height="8"/><rect x="12" y="86" width="8" height="8"/><rect x="12" y="104" width="8" height="8"/><rect x="12" y="122" width="8" height="8"/><rect x="12" y="140" width="8" height="8"/></g>
+        <rect x="536" y="44" width="16" height="114" fill="#111"/>
+        <g fill="#c9a227"><rect x="540" y="50" width="8" height="8"/><rect x="540" y="68" width="8" height="8"/><rect x="540" y="86" width="8" height="8"/><rect x="540" y="104" width="8" height="8"/><rect x="540" y="122" width="8" height="8"/><rect x="540" y="140" width="8" height="8"/></g>
+        <text class="w" x="30" y="58">GND</text><text class="w" x="30" y="76" style="fill:#9fb3d9">OE</text><text class="w" x="30" y="94">SCL</text><text class="w" x="30" y="112">SDA</text><text class="w" x="30" y="130">VCC</text><text class="w" x="30" y="148" style="fill:#9fb3d9">V+</text>
+        <rect x="48" y="168" width="470" height="16" fill="#e0b21f"/><rect x="48" y="186" width="470" height="16" fill="#c5352d"/><rect x="48" y="204" width="470" height="16" fill="#1b1b1d"/>
+        <g fill="#fbfbf8"><rect x="58" y="172" width="8" height="8"/><rect x="86" y="172" width="8" height="8"/><rect x="114" y="172" width="8" height="8"/><rect x="142" y="172" width="8" height="8"/><rect x="178" y="172" width="8" height="8"/><rect x="206" y="172" width="8" height="8"/><rect x="234" y="172" width="8" height="8"/><rect x="262" y="172" width="8" height="8"/><rect x="298" y="172" width="8" height="8"/><rect x="326" y="172" width="8" height="8"/><rect x="354" y="172" width="8" height="8"/><rect x="382" y="172" width="8" height="8"/><rect x="418" y="172" width="8" height="8"/><rect x="446" y="172" width="8" height="8"/><rect x="474" y="172" width="8" height="8"/><rect x="502" y="172" width="8" height="8"/>
+        <rect x="58" y="190" width="8" height="8"/><rect x="86" y="190" width="8" height="8"/><rect x="114" y="190" width="8" height="8"/><rect x="142" y="190" width="8" height="8"/><rect x="178" y="190" width="8" height="8"/><rect x="206" y="190" width="8" height="8"/><rect x="234" y="190" width="8" height="8"/><rect x="262" y="190" width="8" height="8"/><rect x="298" y="190" width="8" height="8"/><rect x="326" y="190" width="8" height="8"/><rect x="354" y="190" width="8" height="8"/><rect x="382" y="190" width="8" height="8"/><rect x="418" y="190" width="8" height="8"/><rect x="446" y="190" width="8" height="8"/><rect x="474" y="190" width="8" height="8"/><rect x="502" y="190" width="8" height="8"/></g>
+        <g fill="#8a8f96"><rect x="58" y="208" width="8" height="8"/><rect x="86" y="208" width="8" height="8"/><rect x="114" y="208" width="8" height="8"/><rect x="142" y="208" width="8" height="8"/><rect x="178" y="208" width="8" height="8"/><rect x="206" y="208" width="8" height="8"/><rect x="234" y="208" width="8" height="8"/><rect x="262" y="208" width="8" height="8"/><rect x="298" y="208" width="8" height="8"/><rect x="326" y="208" width="8" height="8"/><rect x="354" y="208" width="8" height="8"/><rect x="382" y="208" width="8" height="8"/><rect x="418" y="208" width="8" height="8"/><rect x="446" y="208" width="8" height="8"/><rect x="474" y="208" width="8" height="8"/><rect x="502" y="208" width="8" height="8"/></g>
+        <g><text class="w" x="62" y="162" text-anchor="middle">0</text><text class="w" x="90" y="162" text-anchor="middle">1</text><text class="w" x="118" y="162" text-anchor="middle">2</text><text class="w" x="146" y="162" text-anchor="middle">3</text><text class="w" x="182" y="162" text-anchor="middle">4</text><text class="w" x="210" y="162" text-anchor="middle">5</text><text class="w" x="238" y="162" text-anchor="middle">6</text><text class="w" x="266" y="162" text-anchor="middle">7</text><text class="w" x="302" y="162" text-anchor="middle">8</text><text class="w" x="330" y="162" text-anchor="middle">9</text><text class="w" x="358" y="162" text-anchor="middle">10</text><text class="w" x="386" y="162" text-anchor="middle">11</text><text class="w" x="422" y="162" text-anchor="middle">12</text><text class="w" x="450" y="162" text-anchor="middle">13</text><text class="w" x="478" y="162" text-anchor="middle">14</text><text class="w" x="506" y="162" text-anchor="middle">15</text></g>
+        <text class="w" x="524" y="180">訊號</text><text class="w" x="524" y="198">V+</text><text class="w" x="524" y="216">GND</text>
+      </g>
+      <path class="lk" d="M450 53V72"/>
+      <path class="lk" d="M153 182H178"/>
+      <path class="lk" d="M747 182H722"/>
+      <path class="lk" d="M450 327V300"/>
+      <path class="lk" d="M747 106H708"/>
+      <path class="lk" d="M560 62V128"/>
+      <g class="num">
+        <circle cx="450" cy="40" r="13"/><text x="450" y="45">1</text>
+        <circle cx="140" cy="182" r="13"/><text x="140" y="187">2</text>
+        <circle cx="760" cy="182" r="13"/><text x="760" y="187">3</text>
+        <circle cx="450" cy="340" r="13"/><text x="450" y="345">4</text>
+        <circle cx="497" cy="150" r="13"/><text x="497" y="155">5</text>
+        <circle cx="760" cy="106" r="13"/><text x="760" y="111">6</text>
+        <circle cx="560" cy="49" r="13"/><text x="560" y="54">7</text>
+      </g>
+      <text x="432" y="45" text-anchor="end">舵機電源（綠色端子）</text>
+      <text x="578" y="54">電源濾波電容</text>
+      <text x="122" y="177" text-anchor="end">控制排針</text><text class="s" x="122" y="195" text-anchor="end">接 Arduino 的 4 支</text>
+      <text x="778" y="177">串接用排針</text><text class="s" x="778" y="195">接下一片</text>
+      <text x="778" y="111">位址焊點</text>
+      <text x="470" y="345">16 組舵機排針：黃＝訊號、紅＝V+、黑＝GND</text>
+    </svg>
+    <p class="cap"><b>怎麼看這張圖：</b>先找上方綠色端子（1），那是舵機的電從外面進來的地方；再看左邊排針（2），六支中只有 GND、SCL、SDA、VCC 接 Arduino，淡色的 OE、V+ 不接。下方每一直排三支針（4）插一顆舵機，排頭印的數字就是程式裡的通道編號。5 是 PCA9685 晶片本身。示意圖，不同廠牌的板子顏色與零件位置可能不同，請以板上印的字為準。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>編號</th><th>部位</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><th scope="row">舵機電源端子</th><td>接外接的 5–6 V 電源，供電給所有舵機。電流大，一定要用這個端子</td></tr>
+      <tr><td class="n">2</td><th scope="row">控制排針</th><td>六支腳：<code>GND</code>、<code>OE</code>、<code>SCL</code>、<code>SDA</code>、<code>VCC</code>、<code>V+</code>。接 Arduino 的是其中四支</td></tr>
+      <tr><td class="n">3</td><th scope="row">串接用排針</th><td>和左邊的排針內部相通，用來接到下一片 PCA9685</td></tr>
+      <tr><td class="n">4</td><th scope="row">舵機排針</th><td>16 組，每組三支。舵機接頭直接插上，棕線對黑色那一排</td></tr>
+      <tr><td class="n">5</td><th scope="row">PCA9685 晶片</th><td>產生 16 路 PWM 訊號</td></tr>
+      <tr><td class="n">6</td><th scope="row">位址焊點 A0–A5</th><td>用焊錫把焊點連起來可以改變 I²C 位址。多片串接時每片要設成不同的位址</td></tr>
+      <tr><td class="n">7</td><th scope="row">電容</th><td>穩定舵機電源。有些板子只留位置沒有焊，多顆大舵機時建議補上 1000 µF</td></tr>
+    </tbody></table></div>
+
+  <div class="prose">
+    <h3>運作原理：把一個週期切成 4096 格</h3>
+    <p>先複習舵機要的訊號：每 20 毫秒來一個脈波，脈波「多寬」代表「轉到幾度」，大約 1500 微秒是中間（90°）。所以 PCA9685 要做的，就是精準地控制每個通道的脈波寬度。</p>
+    <p>晶片內部有一個不停從 0 數到 4095 的計數器，數完一輪就是一個週期。你為每個通道設定兩個數字：數到多少時把輸出拉高（開），數到多少時拉低（關）。通常「開」都設為 0，只改「關」的數字，脈波寬度就由它決定。就像一個 4096 格的跑道，你只要說「從第 0 格開始亮燈，到第 307 格熄燈」。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 220" role="img" aria-label="一個週期分成 4096 格：輸出在第 0 格拉高，在第 307 格拉低，對應 50 赫茲下約 1500 微秒">
+      <line class="ax" x1="60" y1="120" x2="860" y2="120"/>
+      <path class="pulse" d="M60 120V60H180V120H860"/>
+      <line class="ax" x1="60" y1="130" x2="60" y2="146"/><line class="ax" x1="180" y1="130" x2="180" y2="146"/><line class="ax" x1="860" y1="130" x2="860" y2="146"/>
+      <text class="p" x="60" y="162" text-anchor="middle">0</text><text class="p" x="180" y="162" text-anchor="middle">307</text><text class="p" x="860" y="162" text-anchor="middle">4096</text>
+      <text x="70" y="50">開 = 0</text><text x="190" y="50">關 = 307</text>
+      <text class="t" x="520" y="92" text-anchor="middle">一個週期 = 4096 格 = 20 毫秒（50 Hz 時）</text>
+      <text class="s" x="120" y="182" text-anchor="middle">脈波寬度 1500 µs</text>
+      <text class="s" x="520" y="182" text-anchor="middle">圖中脈波為了看得清楚，畫得比實際比例寬</text>
+      <text class="p" x="60" y="210">程式寫法：pca.setPWM(0, 0, 307)  ≈  pca.writeMicroseconds(0, 1500)</text>
+    </svg>
+    <p class="cap"><b>怎麼看這張圖：</b>橫軸是格數，從 0 到 4096 是一個完整週期。輸出在「開」那一格變高、在「關」那一格變低，中間那段就是脈波。最下面一行是同一件事的兩種寫法：<code>setPWM</code> 直接給格數，<code>writeMicroseconds</code> 給微秒、由程式庫幫你換成格數。</p>
+  </div>
+  <div class="prose">
+    <p>頻率設為 50 Hz 時，一個週期是 20 毫秒，每一格約 4.88 微秒。換算的方式是：格數 = 脈波寬度（微秒）÷ 20000 × 4096。</p>
+    <p>算一次：1500 ÷ 20000 × 4096 = 307.2，取整數就是 307 格。</p>
+  </div>
+  <div class="tbl"><table style="min-width:420px">
+    <thead><tr><th>脈波寬度</th><th>對應的格數</th><th>標準舵機的大約角度</th></tr></thead>
+    <tbody>
+      <tr><td class="n">600 µs</td><td class="n">123</td><td>0°</td></tr>
+      <tr><td class="n">1500 µs</td><td class="n">307</td><td>90°</td></tr>
+      <tr><td class="n">2400 µs</td><td class="n">492</td><td>180°</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>程式庫提供 <code>writeMicroseconds()</code>，可以直接給微秒數，不用自己算格數。知道背後是格數的好處是：你會明白角度的最小變化量大約是 0.5°，以及為什麼 16 個通道必須用同一個頻率。</p>
+    <p>0.5° 是這樣來的：從 0° 到 180° 對應 123 到 492 格，只有 369 格可以用，180° ÷ 369 ≈ 0.49°，所以比這更小的角度變化做不出來。而 16 個通道共用同一個計數器，計數器數一輪的時間就是週期，所以頻率只能有一個。</p>
+    <h3>控制方式：程式庫的四個常用指令</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>指令</th><th>作用</th><th>什麼時候用</th></tr></thead>
+    <tbody>
+      <tr><td class="m">pca.begin()</td><td>啟動晶片</td><td><code>setup()</code> 裡呼叫一次</td></tr>
+      <tr><td class="m">pca.setPWMFreq(50)</td><td>設定頻率，單位 Hz</td><td><code>setup()</code> 裡呼叫一次。舵機用 50</td></tr>
+      <tr><td class="m">pca.writeMicroseconds(通道, 微秒)</td><td>設定某一通道的脈波寬度</td><td>控制舵機時最方便</td></tr>
+      <tr><td class="m">pca.setPWM(通道, 開, 關)</td><td>直接設定開與關的格數（0–4095）</td><td>LED 調光、或要自己掌握比例時</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>另外有兩個特殊值：<code>setPWM(通道, 4096, 0)</code> 是完全打開（一直高電位），<code>setPWM(通道, 0, 4096)</code> 是完全關閉（一直低電位）。這兩個特殊值讓一個 PWM 通道也能當成普通的數位腳位用，「兩塊一起用」一節會用到。</p>
+    <h3>OE 腳位</h3>
+    <p><code>OE</code> 是全部輸出的總開關。不接或接低電位時輸出正常；接高電位時 16 個通道全部停止輸出，所有舵機同時放鬆。可以接到 Arduino 的一支腳位當緊急停止用，一般不接也沒關係。</p>
+  </div>
+  <div class="recap">
+    <p><b>重點回顧</b></p>
+    <ul>
+      <li>PCA9685 只產生訊號；舵機的電從綠色端子 V+ 進來。</li>
+      <li>Arduino 用 I²C（A4、A5 兩條線）對位址 <code>0x40</code> 下指令。</li>
+      <li>50 Hz 時一格約 4.88 µs；1500 µs ≈ 307 格。</li>
+      <li>16 個通道只有一個頻率。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="pca-wiring">
+  <h2>PCA9685 的接線</h2>
+  <p class="intro">這一節回答：PCA9685 要接幾條線到 Arduino？舵機的電從哪裡來？照著圖上的編號接，並且搞懂為什麼 VCC 和 V+ 一定要分開。</p>
+  <p class="key">板上有兩個電源，最容易接錯。VCC 是給晶片的，電流很小，接 Arduino 的 5V。V+ 是給舵機的，電流很大，接外接電源。兩者不要接在一起。</p>
+  <div class="prose">
+    <p>為什麼要分開？舵機一啟動或被卡住，瞬間電流可以到 1–2 A 以上（MG996R 這類大舵機的典型值）；而 Arduino 從 USB 取電時，整塊板子能提供的總電流只有約 0.5 A。如果讓舵機從 Arduino 的 5V 取電，舵機一動就把電壓往下拉，Arduino 會當機或不斷重新開機。分成兩路以後，舵機的大電流走自己的電源，晶片和 Arduino 的 5 V 不受干擾。</p>
+  </div>
+  <div class="fig real">
+    <svg viewBox="0 0 900 540" role="img" aria-label="PCA9685 接線圖：Arduino 以四條線連接控制排針，外接電源接綠色端子，舵機插在編號排針上">
+      <!-- Arduino Uno -->
+      <rect x="30" y="60" width="360" height="160" rx="8" fill="#1d7a8c"/>
+      <rect x="18" y="78" width="40" height="36" rx="2" fill="#b9bec5"/><rect x="18" y="160" width="34" height="34" rx="2" fill="#222"/>
+      <rect x="90" y="64" width="294" height="16" fill="#111"/>
+      <g fill="#c9a227"><rect x="93" y="69" width="7" height="7"/><rect x="109" y="69" width="7" height="7"/><rect x="125" y="69" width="7" height="7"/><rect x="141" y="69" width="7" height="7"/><rect x="157" y="69" width="7" height="7"/><rect x="173" y="69" width="7" height="7"/><rect x="189" y="69" width="7" height="7"/><rect x="205" y="69" width="7" height="7"/><rect x="221" y="69" width="7" height="7"/><rect x="237" y="69" width="7" height="7"/><rect x="259" y="69" width="7" height="7"/><rect x="275" y="69" width="7" height="7"/><rect x="291" y="69" width="7" height="7"/><rect x="307" y="69" width="7" height="7"/><rect x="323" y="69" width="7" height="7"/><rect x="339" y="69" width="7" height="7"/><rect x="355" y="69" width="7" height="7"/><rect x="371" y="69" width="7" height="7"/></g>
+      <text class="w" style="font-size:8px" x="96" y="94" text-anchor="middle">SCL</text><text class="w" style="font-size:8px" x="112" y="94" text-anchor="middle">SDA</text><text class="w" style="font-size:8px" x="144" y="94" text-anchor="middle">GND</text><text class="w" style="font-size:8px" x="160" y="94" text-anchor="middle">13</text><text class="w" style="font-size:8px" x="176" y="94" text-anchor="middle">12</text><text class="w" style="font-size:8px" x="192" y="94" text-anchor="middle">11</text><text class="w" style="font-size:8px" x="208" y="94" text-anchor="middle">10</text><text class="w" style="font-size:8px" x="224" y="94" text-anchor="middle">9</text><text class="w" style="font-size:8px" x="240" y="94" text-anchor="middle">8</text><text class="w" style="font-size:8px" x="262" y="94" text-anchor="middle">7</text><text class="w" style="font-size:8px" x="278" y="94" text-anchor="middle">6</text><text class="w" style="font-size:8px" x="294" y="94" text-anchor="middle">5</text><text class="w" style="font-size:8px" x="310" y="94" text-anchor="middle">4</text><text class="w" style="font-size:8px" x="326" y="94" text-anchor="middle">3</text><text class="w" style="font-size:8px" x="342" y="94" text-anchor="middle">2</text><text class="w" style="font-size:8px" x="358" y="94" text-anchor="middle">1</text><text class="w" style="font-size:8px" x="374" y="94" text-anchor="middle">0</text>
+      <text class="wb" x="220" y="146" text-anchor="middle">Arduino Uno</text>
+      <rect x="142" y="196" width="226" height="16" fill="#111"/>
+      <g fill="#c9a227"><rect x="147" y="200" width="7" height="7"/><rect x="163" y="200" width="7" height="7"/><rect x="179" y="200" width="7" height="7"/><rect x="195" y="200" width="7" height="7"/><rect x="211" y="200" width="7" height="7"/><rect x="227" y="200" width="7" height="7"/><rect x="243" y="200" width="7" height="7"/><rect x="275" y="200" width="7" height="7"/><rect x="291" y="200" width="7" height="7"/><rect x="307" y="200" width="7" height="7"/><rect x="323" y="200" width="7" height="7"/><rect x="339" y="200" width="7" height="7"/><rect x="355" y="200" width="7" height="7"/></g>
+      <text class="w" style="font-size:8px" x="182" y="190" text-anchor="middle">3V3</text><text class="w" style="font-size:8px" x="198" y="190" text-anchor="middle">5V</text><text class="w" style="font-size:8px" x="214" y="190" text-anchor="middle">GND</text><text class="w" style="font-size:8px" x="230" y="190" text-anchor="middle">GND</text><text class="w" style="font-size:8px" x="246" y="190" text-anchor="middle">VIN</text>
+      <text class="w" style="font-size:8px" x="278" y="190" text-anchor="middle">A0</text><text class="w" style="font-size:8px" x="294" y="190" text-anchor="middle">A1</text><text class="w" style="font-size:8px" x="310" y="190" text-anchor="middle">A2</text><text class="w" style="font-size:8px" x="326" y="190" text-anchor="middle">A3</text><text class="w" style="font-size:8px" x="342" y="190" text-anchor="middle">A4</text><text class="w" style="font-size:8px" x="358" y="190" text-anchor="middle">A5</text>
+      <!-- 外接電源 -->
+      <rect x="600" y="140" width="150" height="60" rx="5" fill="#2b2b2e"/>
+      <text class="wb" x="675" y="164" text-anchor="middle" style="font-size:13px">外接電源 5–6 V</text>
+      <text class="w" x="675" y="182" text-anchor="middle" style="font-family:var(--font-body);font-size:10px">每顆 MG996R 預留 1 A</text>
+      <text class="wb" x="655" y="197" text-anchor="middle" style="font-size:12px">+</text><text class="wb" x="685" y="197" text-anchor="middle" style="font-size:12px">−</text>
+      <!-- PCA9685 板 -->
+      <rect x="500" y="270" width="370" height="180" rx="8" fill="#2a4d9c"/>
+      <rect x="640" y="258" width="60" height="26" rx="2" fill="#2f9e5b"/><circle cx="655" cy="271" r="7" fill="#c9ccd1"/><circle cx="685" cy="271" r="7" fill="#c9ccd1"/>
+      <text class="w" x="655" y="298" text-anchor="middle">V+</text><text class="w" x="685" y="298" text-anchor="middle">GND</text>
+      <rect x="640" y="316" width="56" height="44" rx="2" fill="#18181a"/><text class="w" x="668" y="342" text-anchor="middle">PCA9685</text>
+      <rect x="507" y="292" width="14" height="106" fill="#111"/>
+      <g fill="#c9a227"><rect x="510" y="296" width="8" height="8"/><rect x="510" y="314" width="8" height="8"/><rect x="510" y="332" width="8" height="8"/><rect x="510" y="350" width="8" height="8"/><rect x="510" y="368" width="8" height="8"/><rect x="510" y="386" width="8" height="8"/></g>
+      <text class="w" x="526" y="304">GND</text><text class="w" x="526" y="322" style="fill:#9fb3d9">OE</text><text class="w" x="526" y="340">SCL</text><text class="w" x="526" y="358">SDA</text><text class="w" x="526" y="376">VCC</text><text class="w" x="526" y="394" style="fill:#9fb3d9">V+</text>
+      <rect x="560" y="400" width="292" height="12" fill="#e0b21f"/><rect x="560" y="414" width="292" height="12" fill="#c5352d"/><rect x="560" y="428" width="292" height="12" fill="#1b1b1d"/>
+      <g fill="#fbfbf8"><rect x="583" y="403" width="6" height="6"/><rect x="600" y="403" width="6" height="6"/><rect x="617" y="403" width="6" height="6"/><rect x="640" y="403" width="6" height="6"/><rect x="657" y="403" width="6" height="6"/><rect x="674" y="403" width="6" height="6"/><rect x="691" y="403" width="6" height="6"/><rect x="714" y="403" width="6" height="6"/><rect x="731" y="403" width="6" height="6"/><rect x="748" y="403" width="6" height="6"/><rect x="765" y="403" width="6" height="6"/><rect x="788" y="403" width="6" height="6"/><rect x="805" y="403" width="6" height="6"/><rect x="822" y="403" width="6" height="6"/><rect x="839" y="403" width="6" height="6"/>
+      <rect x="583" y="417" width="6" height="6"/><rect x="600" y="417" width="6" height="6"/><rect x="617" y="417" width="6" height="6"/><rect x="640" y="417" width="6" height="6"/><rect x="657" y="417" width="6" height="6"/><rect x="674" y="417" width="6" height="6"/><rect x="691" y="417" width="6" height="6"/><rect x="714" y="417" width="6" height="6"/><rect x="731" y="417" width="6" height="6"/><rect x="748" y="417" width="6" height="6"/><rect x="765" y="417" width="6" height="6"/><rect x="788" y="417" width="6" height="6"/><rect x="805" y="417" width="6" height="6"/><rect x="822" y="417" width="6" height="6"/><rect x="839" y="417" width="6" height="6"/></g>
+      <g fill="#8a8f96"><rect x="583" y="431" width="6" height="6"/><rect x="600" y="431" width="6" height="6"/><rect x="617" y="431" width="6" height="6"/><rect x="640" y="431" width="6" height="6"/><rect x="657" y="431" width="6" height="6"/><rect x="674" y="431" width="6" height="6"/><rect x="691" y="431" width="6" height="6"/><rect x="714" y="431" width="6" height="6"/><rect x="731" y="431" width="6" height="6"/><rect x="748" y="431" width="6" height="6"/><rect x="765" y="431" width="6" height="6"/><rect x="788" y="431" width="6" height="6"/><rect x="805" y="431" width="6" height="6"/><rect x="822" y="431" width="6" height="6"/><rect x="839" y="431" width="6" height="6"/></g>
+      <g><text class="w" style="font-size:8px" x="569" y="396" text-anchor="middle">0</text><text class="w" style="font-size:8px" x="586" y="396" text-anchor="middle">1</text><text class="w" style="font-size:8px" x="603" y="396" text-anchor="middle">2</text><text class="w" style="font-size:8px" x="620" y="396" text-anchor="middle">3</text><text class="w" style="font-size:8px" x="643" y="396" text-anchor="middle">4</text><text class="w" style="font-size:8px" x="660" y="396" text-anchor="middle">5</text><text class="w" style="font-size:8px" x="677" y="396" text-anchor="middle">6</text><text class="w" style="font-size:8px" x="694" y="396" text-anchor="middle">7</text><text class="w" style="font-size:8px" x="717" y="396" text-anchor="middle">8</text><text class="w" style="font-size:8px" x="734" y="396" text-anchor="middle">9</text><text class="w" style="font-size:8px" x="751" y="396" text-anchor="middle">10</text><text class="w" style="font-size:8px" x="768" y="396" text-anchor="middle">11</text><text class="w" style="font-size:8px" x="791" y="396" text-anchor="middle">12</text><text class="w" style="font-size:8px" x="808" y="396" text-anchor="middle">13</text><text class="w" style="font-size:8px" x="825" y="396" text-anchor="middle">14</text><text class="w" style="font-size:8px" x="842" y="396" text-anchor="middle">15</text></g>
+      <text class="w" style="font-size:8px" x="556" y="409" text-anchor="end">訊號</text><text class="w" style="font-size:8px" x="556" y="423" text-anchor="end">V+</text><text class="w" style="font-size:8px" x="556" y="437" text-anchor="end">GND</text>
+      <!-- 舵機 0 的接頭（插在通道 0） -->
+      <rect x="562" y="398" width="14" height="44" rx="2" fill="#1b1b1d"/>
+      <rect x="565" y="402" width="8" height="8" fill="#ef8a1f"/><rect x="565" y="416" width="8" height="8" fill="#d13b30"/><rect x="565" y="430" width="8" height="8" fill="#7a4a24"/>
+      <path d="M566 442V480" stroke="#ef8a1f" stroke-width="2.5"/><path d="M569 442V480" stroke="#d13b30" stroke-width="2.5"/><path d="M572 442V480" stroke="#7a4a24" stroke-width="2.5"/>
+      <rect x="540" y="480" width="80" height="40" rx="4" fill="#2b2b2e"/><text class="wb" x="580" y="505" text-anchor="middle" style="font-size:12px">舵機 0</text>
+      <!-- 舵機 1 的接頭（插在通道 1） -->
+      <rect x="579" y="398" width="14" height="44" rx="2" fill="#1b1b1d"/>
+      <rect x="582" y="402" width="8" height="8" fill="#ef8a1f"/><rect x="582" y="416" width="8" height="8" fill="#d13b30"/><rect x="582" y="430" width="8" height="8" fill="#7a4a24"/>
+      <path d="M583 442V459H680V480" stroke="#ef8a1f" stroke-width="2.5" fill="none"/><path d="M586 442V462H683V480" stroke="#d13b30" stroke-width="2.5" fill="none"/><path d="M589 442V465H686V480" stroke="#7a4a24" stroke-width="2.5" fill="none"/>
+      <rect x="640" y="480" width="80" height="40" rx="4" fill="#2b2b2e"/><text class="wb" x="680" y="505" text-anchor="middle" style="font-size:12px">舵機 1</text>
+      <text class="s" x="740" y="478">舵機線插法（由上到下）：</text>
+      <text class="s" x="740" y="496">橘 → 黃排（訊號）</text>
+      <text class="s" x="740" y="512">紅 → 紅排（V+）</text>
+      <text class="s" x="740" y="528">棕 → 黑排（GND）</text>
+      <!-- 線 -->
+      <path class="jw" d="M655 200V271" stroke="#d13b30"/>
+      <path class="jw" d="M685 200V271" stroke="#1b1b1d"/>
+      <path class="jw" d="M144 72V40H470V300H514" stroke="#1b1b1d"/>
+      <path class="jw" d="M198 204V372H514" stroke="#e07b00"/>
+      <path class="jw" d="M342 204V354H514" stroke="#2f6fd0"/>
+      <path class="jw" d="M358 204V336H514" stroke="#d9a400"/>
+      <text class="bad" x="495" y="326" text-anchor="end" style="font-size:11px">不接</text>
+      <text class="bad" x="495" y="398" text-anchor="end" style="font-size:11px">不接</text>
+      <text class="s" x="320" y="34">GND（Uno 上排這支也是 GND）</text>
+      <text class="s" x="214" y="366">VCC：晶片用的 5 V</text>
+      <text class="s" x="372" y="330">SCL（A5）</text>
+      <text class="s" x="372" y="348">SDA（A4）</text>
+      <text class="s" x="648" y="236" text-anchor="end">V+：舵機用的電</text>
+      <g class="num">
+        <circle cx="300" cy="24" r="12"/><text x="300" y="29">1</text>
+        <circle cx="176" cy="300" r="12"/><text x="176" y="305">2</text>
+        <circle cx="390" cy="276" r="12"/><text x="390" y="281">3</text>
+        <circle cx="580" cy="170" r="12"/><text x="580" y="175">4</text>
+        <circle cx="526" cy="464" r="12"/><text x="526" y="469">5</text>
+      </g>
+    </svg>
+    <div class="legend">
+      <span><i style="background:#1b1b1d"></i>黑：GND</span>
+      <span><i style="background:#e07b00"></i>橘：Arduino 5V → VCC（晶片電源）</span>
+      <span><i style="background:#2f6fd0"></i>藍：A4 → SDA</span>
+      <span><i style="background:#d9a400"></i>黃：A5 → SCL</span>
+      <span><i style="background:#d13b30"></i>紅：外接電源＋ → 綠色端子 V+（舵機電源）</span>
+    </div>
+    <p class="cap"><b>怎麼看這張圖：</b>先看左上的 Arduino 只拉出四條細線（1–3），全部接到 PCA9685 左邊那排針；舵機的電則是從上方外接電源經粗紅黑線（4）進綠色端子，完全不經過 Arduino。最後把舵機接頭插到通道 0、1（5），注意棕線朝下對黑色那一排。GND 線接在 Uno 上排的 GND 只是為了讓線不交叉，Uno 上每一支 GND 都是相通的。</p>
+  </div>
+  <div class="prose">
+    <ol>
+      <li>GND：Arduino 任一支 GND → PCA9685 的 <code>GND</code>。</li>
+      <li>VCC：Arduino 5V → <code>VCC</code>（只給晶片用）。</li>
+      <li>I²C：A4 → <code>SDA</code>、A5 → <code>SCL</code>。Uno R3 在 AREF 旁邊也有標 SDA、SCL 的兩支針，和 A4、A5 內部相通，接哪一組都可以。</li>
+      <li>外接 5–6 V 電源 → 綠色端子：正極接 <code>V+</code>、負極接 <code>GND</code>。先不要通電。</li>
+      <li>舵機插到通道 0、1：棕線對黑排、紅線對紅排、橘線對黃排。</li>
+      <li>用電表確認綠色端子的正負沒有接反，再接上電源，然後執行程式 P1。</li>
+    </ol>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>PCA9685</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="m">VCC</td><td class="m">Arduino 5V</td><td>供電給晶片。不是舵機的電</td></tr>
+      <tr><td class="m">GND</td><td class="m">Arduino GND</td><td>板上所有 GND 內部相通，接這一條就完成共地</td></tr>
+      <tr><td class="m">SDA</td><td class="m">Arduino A4</td><td>I²C 資料線</td></tr>
+      <tr><td class="m">SCL</td><td class="m">Arduino A5</td><td>I²C 時脈線</td></tr>
+      <tr><td class="m">OE</td><td>不接</td><td>需要緊急停止功能時才接到一支數位腳位</td></tr>
+      <tr><td>綠色端子 V+</td><td>外接電源 ＋</td><td>5–6 V。不要超過 6 V</td></tr>
+      <tr><td>綠色端子 GND</td><td>外接電源 −</td><td></td></tr>
+      <tr><td>通道 0–15 的排針</td><td>舵機的三線接頭</td><td>橘線對訊號（黃）、紅線對 V+（紅）、棕線對 GND（黑）</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>「板上所有 GND 內部相通」的意思是：綠色端子的 GND、左右排針的 GND、16 組舵機排針的黑排，在板子內部是同一條線。所以外接電源的負極和 Arduino 的 GND，透過 PCA9685 板子就已經接在一起了，不需要另外拉線共地。</p>
+    <h3>幾個容易出錯的地方</h3>
+    <ul>
+      <li>控制排針上也有一支 <code>V+</code>。它和綠色端子的 V+ 相通，是用來串接下一片的，不要拿它從 Arduino 的 5V 取電給舵機。</li>
+      <li>舵機接頭可以正反兩個方向插入。插反時訊號線會接到 GND，舵機不會動，通常不會燒壞，但請對照顏色。</li>
+      <li>外接電源的電流要夠。SG90 每顆預留 0.5 A，MG996R 每顆預留 1 A；同時動作的顆數越多，需要的電流越大。例如 4 顆 MG996R 同時動作，電源至少要能供應 4 × 1 = 4 A。</li>
+      <li>綠色端子接反正負極會燒毀板子與舵機。接線後、通電前用電表再確認一次。</li>
+    </ul>
+    <h3>串接多片</h3>
+    <p>把第一片右邊的排針用六條線一對一接到第二片左邊的排針，再把第二片的位址焊點 A0 用焊錫連起來，它的位址就變成 0x41。程式裡為每一片各建立一個物件，指定各自的位址即可。每一片的綠色端子都要各自接上舵機電源。</p>
+    <p>位址怎麼算：預設 0x40，焊點 A0 代表 +1、A1 代表 +2、A2 代表 +4，依此類推（二進位的每一位）。只焊 A0 是 0x41；同時焊 A0、A1 是 0x40 + 1 + 2 = 0x43。</p>
+  </div>
+</section>
+
+<section id="pca-code">
+  <h2>PCA9685 的程式</h2>
+  <p class="intro">這一節回答：怎麼確認 Arduino 找得到 PCA9685，以及怎麼讓一顆、多顆舵機動起來。建議照 P1 → P2 → P3 的順序：先確認通訊，再動一顆，最後動多顆。</p>
+  <div class="prose">
+    <p>先在 Arduino IDE 的「程式庫管理員」搜尋並安裝 <code>Adafruit PWM Servo Driver Library</code>。這些程式沒有編譯過，也沒有在實體電路上測試。</p>
+    <h3>程式 P1：確認 Arduino 找得到板子</h3>
+    <p>接好線後先執行這一支。它會掃描 I²C 上所有的位址，把有回應的列出來。打開序列埠監控視窗（鮑率 9600），應該會看到 <code>0x40</code>。有些板子還會多出一個 <code>0x70</code>，那是晶片內建的廣播位址，屬於正常現象。</p>
+    <p>這一步把「接線問題」和「程式問題」分開：P1 找得到 0x40，代表 SDA、SCL、VCC、GND 四條線都對了；之後舵機不動，就去查電源和舵機接頭，不用再懷疑 I²C。</p>
+  </div>
+<pre class="code">// 程式 P1：掃描 I2C 位址，確認接線正確
+#include &lt;Wire.h&gt;                  // Arduino 內建的 I2C 程式庫
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();
+  Serial.println("開始掃描...");
+  int found = 0;
+  for (byte addr = 1; addr &lt; 127; addr++) {  // 逐一「敲門」1 到 126 號
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() == 0) {       // 0 表示這個位址有裝置回應
+      Serial.print("找到裝置，位址 0x");
+      Serial.println(addr, HEX);             // 以十六進位印出，例如 40
+      found++;
+    }
+  }
+  if (found == 0) Serial.println("沒有找到任何裝置，請檢查 SDA、SCL、VCC、GND");
+}
+
+void loop() {
+}</pre>
+  <div class="prose">
+    <h3>程式 P2：控制一顆舵機</h3>
+    <p>讓 0 號通道的舵機在三個角度之間移動。<code>writeAngle()</code> 把角度換算成脈波寬度，<code>MIN_US</code> 與 <code>MAX_US</code> 要依你的舵機校正，方法見 <a href="mg996r-servo-b01.html">MG996R 實作教學</a>的程式 2。</p>
+    <p>換算公式算一次：90° 時，us = 600 + (2400 − 600) × (90 ÷ 180) = 600 + 900 = 1500 微秒，正好是中間位置。</p>
+  </div>
+<pre class="code">// 程式 P2：PCA9685 控制 0 號通道的舵機
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+
+Adafruit_PWMServoDriver pca = Adafruit_PWMServoDriver(0x40);   // 0x40 是板子的 I2C 位址
+
+const int MIN_US = 600;     // 0° 的脈波寬度
+const int MAX_US = 2400;    // 180° 的脈波寬度
+
+// 角度 → 微秒：在 MIN_US 與 MAX_US 之間按比例換算
+void writeAngle(uint8_t channel, float deg) {
+  deg = constrain(deg, 0, 180);
+  int us = MIN_US + (int)((MAX_US - MIN_US) * (deg / 180.0));
+  pca.writeMicroseconds(channel, us);
+}
+
+void setup() {
+  pca.begin();
+  pca.setOscillatorFrequency(27000000);   // 板上振盪器的實際頻率，多數約 27 MHz
+  pca.setPWMFreq(50);                     // 舵機用 50 Hz
+  delay(10);
+}
+
+void loop() {
+  writeAngle(0, 0);    delay(1000);       // 第一個參數 0 = 通道 0，就是板上印「0」的那一直排
+  writeAngle(0, 90);   delay(1000);
+  writeAngle(0, 180);  delay(1000);
+  writeAngle(0, 90);   delay(1000);
+}</pre>
+  <div class="prose">
+    <h3>程式 P3：多顆舵機依序動作</h3>
+    <p>四顆舵機接在 0 到 3 號通道，像波浪一樣依序擺動。要增加顆數只要改 <code>SERVO_COUNT</code>。這支程式用 <code>millis()</code> 計時，每 20 毫秒更新一次全部舵機的角度。</p>
+    <p>為什麼不用 <code>delay()</code>？因為 <code>delay()</code> 期間 Arduino 什麼都不能做；用 <code>millis()</code> 檢查「時間到了沒」，沒到就先離開 <code>loop()</code>，之後要加按鈕、感測器都不會被卡住。</p>
+  </div>
+<pre class="code">// 程式 P3：多顆舵機的波浪動作
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+
+Adafruit_PWMServoDriver pca = Adafruit_PWMServoDriver(0x40);
+
+const int MIN_US = 600, MAX_US = 2400;
+const int SERVO_COUNT = 4;              // 接了幾顆，從 0 號通道開始
+const unsigned long UPDATE_MS = 20;
+const float PERIOD_MS = 3000.0;         // 擺動一個來回的時間
+
+unsigned long lastUpdate = 0;
+
+void writeAngle(uint8_t channel, float deg) {
+  deg = constrain(deg, 0, 180);
+  int us = MIN_US + (int)((MAX_US - MIN_US) * (deg / 180.0));
+  pca.writeMicroseconds(channel, us);
+}
+
+void setup() {
+  pca.begin();
+  pca.setOscillatorFrequency(27000000);
+  pca.setPWMFreq(50);
+  delay(10);
+}
+
+void loop() {
+  if (millis() - lastUpdate &lt; UPDATE_MS) return;   // 還沒滿 20 毫秒就先離開
+  lastUpdate = millis();
+
+  for (int i = 0; i &lt; SERVO_COUNT; i++) {
+    // 每顆的時間點錯開四分之一個來回，形成波浪
+    float phase = millis() / PERIOD_MS + i * 0.25;
+    float deg = 90 + 60 * sin(phase * 2 * PI);      // 在 30° 到 150° 之間擺動
+    writeAngle(i, deg);
+  }
+}</pre>
+  <div class="prose">
+    <h3>程式 P4：直接設定格數</h3>
+    <p>不透過微秒換算，直接用 <code>setPWM()</code> 設定 0–4095 的格數。這裡用來讓接在 8 號通道的 LED 漸亮漸暗。LED 的長腳經過一顆 220 Ω 電阻接到 8 號通道的訊號腳，短腳接 GND。</p>
+    <p>這支程式把頻率設為 1000 Hz。如果同一片板子上還接著舵機，頻率就必須維持 50 Hz，這時 LED 仍然可以調光，只是用手機拍攝時可能看到閃爍。</p>
+  </div>
+<pre class="code">// 程式 P4：用 setPWM 直接設定格數，LED 漸亮漸暗
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+
+Adafruit_PWMServoDriver pca = Adafruit_PWMServoDriver(0x40);
+const uint8_t LED_CH = 8;                // LED 接在通道 8 的訊號腳
+
+void setup() {
+  pca.begin();
+  pca.setOscillatorFrequency(27000000);
+  pca.setPWMFreq(1000);                  // 調光用較高的頻率。板上有舵機時要改回 50
+  delay(10);
+}
+
+void loop() {
+  for (int v = 0; v &lt;= 4095; v += 15) {  // 漸亮
+    pca.setPWM(LED_CH, 0, v);            // 第 0 格開，第 v 格關：v 越大，亮的時間越長
+    delay(5);
+  }
+  for (int v = 4095; v &gt;= 0; v -= 15) {  // 漸暗
+    pca.setPWM(LED_CH, 0, v);
+    delay(5);
+  }
+}</pre>
+</section>
+
+<!-- ======================= 一起用 ======================= -->
+<section id="together">
+  <h2>兩塊一起用：PCA9685 發訊號，L298N 出力</h2>
+  <p class="intro">這一節回答：Arduino 腳位不夠時，能不能讓 PCA9685 代替 Arduino 去指揮 L298N？可以，而且這正好說明了兩塊板子「一個發號施令、一個出力」的分工。</p>
+  <div class="prose">
+    <p>直流馬達需要 L298N 來出力，而 L298N 需要的六個控制訊號不一定要由 Arduino 的腳位提供，也可以由 PCA9685 提供。這樣一台車的兩顆馬達完全不佔用 Arduino 的 PWM 腳位，Arduino 只用到 A4、A5。</p>
+    <p>做法是把 PCA9685 的六個通道接到 L298N 的六支控制腳位。<code>EN</code> 需要 PWM，直接設定格數；<code>IN</code> 只需要高或低，用「完全打開」與「完全關閉」兩個特殊值。</p>
+    <p>這樣接為什麼行得通：L298N 的控制腳只要高於 2.3 V 就算高電位，PCA9685 的 VCC 接 5 V 時，輸出的高電位就是約 5 V；而 L298N 的控制腳幾乎不吃電流，PCA9685 那一點點輸出電流綽綽有餘。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 380" role="img" aria-label="兩塊一起用的訊號流向：Arduino 經 I²C 指揮 PCA9685，PCA9685 的通道 0 到 5 接 L298N 的 ENA、IN1–IN4、ENB，L298N 再把電池的大電流送給兩顆馬達，所有 GND 相連">
+      <defs>
+        <marker id="tC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="arr-cu"/></marker>
+        <marker id="tR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" class="arr-red"/></marker>
+      </defs>
+      <text class="s" x="200" y="82" text-anchor="middle">① 指令（I²C）</text>
+      <text class="s" x="490" y="82" text-anchor="middle">② 6 條控制訊號</text>
+      <text class="s" x="810" y="100" text-anchor="middle">③ 大電流</text>
+      <rect class="box" x="20" y="120" width="130" height="100" rx="4"/><text class="t" x="85" y="160" text-anchor="middle">Arduino</text><text class="s" x="85" y="182" text-anchor="middle">只用 A4、A5</text>
+      <path class="w i2c" d="M150 150H250M150 170H250"/>
+      <text class="p" x="200" y="145" text-anchor="middle">SDA（A4）</text><text class="p" x="200" y="186" text-anchor="middle">SCL（A5）</text>
+      <path class="w v5" d="M150 210H250"/><text class="p" x="200" y="230" text-anchor="middle">5V → VCC</text>
+      <rect class="box" x="250" y="90" width="170" height="200" rx="4"/>
+      <text class="t" x="320" y="114" text-anchor="middle">PCA9685</text>
+      <text class="p" x="320" y="232" text-anchor="middle">setPWMFreq(1000)</text>
+      <text class="s" x="320" y="256" text-anchor="middle">只用每個通道</text><text class="s" x="320" y="274" text-anchor="middle">最上排的訊號腳</text>
+      <text class="p" x="412" y="154" text-anchor="end">0</text><text class="p" x="412" y="174" text-anchor="end">1</text><text class="p" x="412" y="194" text-anchor="end">2</text><text class="p" x="412" y="214" text-anchor="end">3</text><text class="p" x="412" y="234" text-anchor="end">4</text><text class="p" x="412" y="254" text-anchor="end">5</text>
+      <text class="s" x="384" y="134" text-anchor="middle">通道</text>
+      <path class="w sig" d="M420 150H560M420 170H560M420 190H560M420 210H560M420 230H560M420 250H560"/>
+      <text class="p" x="490" y="146" text-anchor="middle">CH_ENA = 0</text><text class="p" x="490" y="166" text-anchor="middle">CH_IN1 = 1</text><text class="p" x="490" y="186" text-anchor="middle">CH_IN2 = 2</text><text class="p" x="490" y="206" text-anchor="middle">CH_IN3 = 3</text><text class="p" x="490" y="226" text-anchor="middle">CH_IN4 = 4</text><text class="p" x="490" y="246" text-anchor="middle">CH_ENB = 5</text>
+      <rect class="box" x="560" y="90" width="160" height="200" rx="4"/>
+      <text class="p" x="568" y="154">ENA</text><text class="p" x="568" y="174">IN1</text><text class="p" x="568" y="194">IN2</text><text class="p" x="568" y="214">IN3</text><text class="p" x="568" y="234">IN4</text><text class="p" x="568" y="254">ENB</text>
+      <text class="t" x="664" y="200" text-anchor="middle">L298N</text>
+      <text class="p" x="655" y="108" text-anchor="middle">12V</text>
+      <text class="s" x="664" y="262" text-anchor="middle">ENA、ENB</text><text class="s" x="664" y="278" text-anchor="middle">跳線帽拔掉</text>
+      <rect class="box" x="590" y="20" width="130" height="40" rx="4"/><text x="655" y="45" text-anchor="middle">電池 7.4 V</text>
+      <path class="hv" d="M655 60V92" marker-end="url(#tR)"/>
+      <path class="hv" d="M720 140H780M720 160H780"/>
+      <path class="hv" d="M720 240H780M720 260H780"/>
+      <text class="s" x="750" y="132" text-anchor="middle">OUT1、2</text><text class="s" x="750" y="232" text-anchor="middle">OUT3、4</text>
+      <circle class="box" cx="808" cy="150" r="28"/><text class="t" x="808" y="155" text-anchor="middle">M</text><text class="s" x="808" y="194" text-anchor="middle">馬達 A</text>
+      <circle class="box" cx="808" cy="250" r="28"/><text class="t" x="808" y="255" text-anchor="middle">M</text><text class="s" x="808" y="294" text-anchor="middle">馬達 B</text>
+      <path class="bus" d="M85 220V330H880V40H720" stroke-width="3"/>
+      <path class="bus" d="M320 290V330M640 290V330" stroke-width="3"/>
+      <circle class="dot" cx="320" cy="330" r="4"/><circle class="dot" cx="640" cy="330" r="4"/>
+      <text x="480" y="356" text-anchor="middle">GND：Arduino、PCA9685、L298N、電池負極全部接在一起（共地）</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--south)"></i>I²C</span>
+      <span><i style="background:var(--good)"></i>晶片電源 5 V</span>
+      <span><i style="background:var(--copper)"></i>控制訊號（PCA9685 → L298N）</span>
+      <span><i style="background:var(--north)"></i>大電流</span>
+      <span><i style="background:var(--ink)"></i>GND</span>
+    </div>
+    <p class="cap"><b>怎麼看這張圖：</b>由左到右讀：Arduino 透過 I²C 只說「幾號通道設成多少」，PCA9685 把它變成 6 條真正的訊號線，L298N 再依訊號把電池的大電流送給馬達。橘線上的小字就是程式 T1 開頭的常數名稱，對照下表接線即可。最下面的黑線提醒：三塊板子和電池的 GND 都要連在一起，訊號才有共同的基準。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>PCA9685 通道（訊號腳）</th><th>L298N</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td class="m">0</td><td class="m">ENA</td><td>馬達 A 速度</td></tr>
+      <tr><td class="m">1</td><td class="m">IN1</td><td rowspan="2">馬達 A 方向</td></tr>
+      <tr><td class="m">2</td><td class="m">IN2</td></tr>
+      <tr><td class="m">3</td><td class="m">IN3</td><td rowspan="2">馬達 B 方向</td></tr>
+      <tr><td class="m">4</td><td class="m">IN4</td></tr>
+      <tr><td class="m">5</td><td class="m">ENB</td><td>馬達 B 速度</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>每個通道只接三針排針中最上面那一支訊號腳，用一條杜邦線接到 L298N。另外 PCA9685 的 GND 要和 L298N 的 GND 相連。L298N 的 ENA、ENB 跳線帽要拔掉。</p>
+    <p>程式裡的 <code>setMotor()</code> 和程式 L4 的想法一樣，用一個 −255 到 255 的數字同時表示方向和速度。速度換成格數時用 <code>map(mag, 0, 255, 0, 4095)</code>：例如 180 → 180 ÷ 255 × 4095 ≈ 2890 格，也就是約 70% 的佔空比。</p>
+  </div>
+<pre class="code">// 程式 T1：PCA9685 提供訊號給 L298N，控制兩顆直流馬達
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_PWMServoDriver.h&gt;
+
+Adafruit_PWMServoDriver pca = Adafruit_PWMServoDriver(0x40);
+
+// PCA9685 的通道編號（對應上表的接線）
+const uint8_t CH_ENA = 0, CH_IN1 = 1, CH_IN2 = 2;   // 馬達 A
+const uint8_t CH_IN3 = 3, CH_IN4 = 4, CH_ENB = 5;   // 馬達 B
+
+// 把一個通道當成數位腳位：完全打開或完全關閉
+void pinWrite(uint8_t ch, bool high) {
+  if (high) pca.setPWM(ch, 4096, 0);   // 特殊值：一直高電位，相當於 digitalWrite(HIGH)
+  else      pca.setPWM(ch, 0, 4096);   // 特殊值：一直低電位，相當於 digitalWrite(LOW)
+}
+
+// speed：-255 ~ 255
+void setMotor(uint8_t chEn, uint8_t chA, uint8_t chB, int speed) {
+  speed = constrain(speed, -255, 255);
+  pinWrite(chA, speed &gt; 0);            // 正數：IN1 高、IN2 低 → 正轉
+  pinWrite(chB, speed &lt; 0);            // 負數：IN1 低、IN2 高 → 反轉；0：兩個都低
+  int mag = abs(speed);                // 速度大小，不管方向
+  if (mag == 0)        pca.setPWM(chEn, 0, 4096);                 // 關
+  else if (mag == 255) pca.setPWM(chEn, 4096, 0);                 // 全開
+  else                 pca.setPWM(chEn, 0, map(mag, 0, 255, 0, 4095));  // 0–255 換成 0–4095 格
+}
+
+void drive(int left, int right) {
+  setMotor(CH_ENA, CH_IN1, CH_IN2, left);
+  setMotor(CH_ENB, CH_IN3, CH_IN4, right);
+}
+
+void setup() {
+  pca.begin();
+  pca.setOscillatorFrequency(27000000);
+  pca.setPWMFreq(1000);      // 馬達用較高的頻率，轉動比較平順
+  delay(10);
+  drive(0, 0);
+}
+
+void loop() {
+  drive(180, 180);    delay(2000);   // 前進
+  drive(0, 0);        delay(1000);
+  drive(-180, -180);  delay(2000);   // 後退
+  drive(0, 0);        delay(1000);
+  drive(-160, 160);   delay(700);    // 原地旋轉：左輪後退、右輪前進
+  drive(0, 0);        delay(1000);
+}</pre>
+  <div class="warn"><b>同一片 PCA9685 的 16 個通道只能有一個頻率。</b>舵機需要 50 Hz，而 50 Hz 對直流馬達太低，低速時會一頓一頓並發出聲音。如果同一個作品既有舵機又有直流馬達，比較好的做法是：舵機接 PCA9685（50 Hz），直流馬達的 L298N 直接由 Arduino 的 D5、D6 等腳位控制；或者用兩片 PCA9685，一片 50 Hz、一片 1000 Hz。</div>
+  <div class="prose">
+    <h3>常見的組合方式</h3>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>作品</th><th>建議的配置</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">兩輪自走車</th><td>Arduino ＋ L298N ＋ TT 馬達 ×2。不需要 PCA9685</td></tr>
+      <tr><th scope="row">一到三顆舵機的小機構</th><td>Arduino 直接接舵機，用 <code>Servo</code> 程式庫。不需要任何控制板，但舵機要獨立供電</td></tr>
+      <tr><th scope="row">四軸以上的機械手臂</th><td>Arduino ＋ PCA9685 ＋ 舵機</td></tr>
+      <tr><th scope="row">車上有機械手臂</th><td>Arduino ＋ L298N（由 Arduino 腳位控制）＋ PCA9685（控制手臂的舵機）。兩者共用電池時，舵機那一路要經過降壓模組降到 5–6 V</td></tr>
+      <tr><th scope="row">四輪各自驅動的車</th><td>Arduino ＋ L298N ×2。腳位不夠時，改由一片 PCA9685 提供 12 個控制訊號</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="debug">
+  <h2>排錯</h2>
+  <p class="intro">這一節回答：接好了卻不動，該從哪裡查起？原則是「先電源、再接線、最後才是程式」：先用電表確認該有電的地方有電，再一條一條對線，最後才懷疑程式。</p>
+  <div class="prose"><h3>L298N</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>狀況</th><th>可能原因</th><th>怎麼檢查</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">馬達完全不轉</th><td>沒有共地；ENA、ENB 沒有接也沒有套跳線帽；電源沒開</td><td>量 12V 與 GND 端子之間的電壓；確認 Arduino GND 接到模組 GND；確認 EN 腳位有訊號</td></tr>
+      <tr><th scope="row">只能全速，無法調速</th><td>ENA、ENB 的跳線帽沒拔</td><td>拔掉跳線帽，EN 接到有 ~ 記號的 PWM 腳位</td></tr>
+      <tr><th scope="row">馬達沒力</th><td>電源電壓太低，被壓降吃掉；PWM 值太小</td><td>量 OUT 端子之間的電壓，應比電源低約 2 V；提高電源電壓</td></tr>
+      <tr><th scope="row">模組很燙</th><td>馬達堵轉；電流超過 2 A；電源電壓過高</td><td>斷電，確認馬達能自由轉動；用電表量電流</td></tr>
+      <tr><th scope="row">板上的穩壓晶片燒掉</th><td>電源超過 12 V 卻沒有拔 5V-EN 跳線帽</td><td>超過 12 V 一定要拔掉，並另外供應 5 V</td></tr>
+      <tr><th scope="row">Arduino 不斷重開機</th><td>馬達啟動時把電源電壓拉低</td><td>換容量大的電池；馬達端子並聯 0.1 µF 電容；改用緩啟動</td></tr>
+      <tr><th scope="row">步進馬達只抖不轉</th><td>線圈接錯通道；相序錯誤</td><td>用電表找出同一組線圈的兩條線，分別接到 OUT1/2 與 OUT3/4</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>表中的「緩啟動」是指不要一下子把 PWM 從 0 跳到 255，而是在程式裡用迴圈慢慢加上去（例如每 10 毫秒加 5）。馬達從靜止起步那一瞬間最耗電，慢慢加速可以避免電池電壓瞬間掉太多。</p>
+  </div>
+  <div class="prose"><h3>PCA9685</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>狀況</th><th>可能原因</th><th>怎麼檢查</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">程式 P1 找不到裝置</th><td>SDA、SCL 接反或沒接；VCC 沒接</td><td>確認 SDA 接 A4、SCL 接 A5；量 VCC 有沒有 5 V</td></tr>
+      <tr><th scope="row">找得到裝置但舵機不動</th><td>V+ 端子沒有接外接電源；舵機接頭插反</td><td>量綠色端子有沒有 5–6 V；確認棕線對著 GND 那一排</td></tr>
+      <tr><th scope="row">舵機角度有固定偏差</th><td>板上振盪器的頻率和預設值不同</td><td>調整 <code>setOscillatorFrequency()</code> 的數值，或重新校正 <code>MIN_US</code>、<code>MAX_US</code></td></tr>
+      <tr><th scope="row">多顆舵機同時動作時抖動或重置</th><td>外接電源電流不足</td><td>換電流更大的電源；在綠色端子旁並聯 1000 µF 電容</td></tr>
+      <tr><th scope="row">所有通道都沒有輸出</th><td>OE 腳位被接到高電位</td><td>OE 不接，或接到 GND</td></tr>
+      <tr><th scope="row">兩片板子的動作一模一樣</th><td>兩片的 I²C 位址相同</td><td>把其中一片的位址焊點連起來，程式裡用不同的位址</td></tr>
+      <tr><th scope="row">接直流馬達完全沒反應</th><td>PCA9685 的輸出電流太小，推不動馬達</td><td>中間要加 L298N 這類驅動器</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="terms">
+  <h2>名詞</h2>
+  <p class="intro">這一節是速查表。讀前面章節遇到不熟的詞，可以回來這裡找。</p>
+  <div class="prose">
+    <dl class="gloss">
+      <dt>驅動器</dt><dd>依照微小的控制訊號，把電源的大電流接到馬達上的電路。L298N 屬於這一類。</dd>
+      <dt>功率放大</dt><dd>用小電流的訊號去控制大電流的通斷。驅動器做的就是這件事。</dd>
+      <dt>H 橋</dt><dd>四個開關排成 H 形、馬達在中間的電路，能讓電流正向或反向流過馬達。</dd>
+      <dt>通道</dt><dd>板子上一組獨立的輸出。L298N 有 A、B 兩個通道；PCA9685 有 0 到 15 號共 16 個。</dd>
+      <dt>致能（Enable，EN）</dt><dd>決定一個通道有沒有通電的腳位。接 PWM 就能調速。</dd>
+      <dt>啟用、停用</dt><dd>EN 為高電位時通道啟用，會照 IN 的指示供電給馬達；為低電位時停用，馬達沒有電。</dd>
+      <dt>佔空比</dt><dd>PWM 一個週期中高電位所佔的時間比例。<code>analogWrite()</code> 的 0–255 對應 0%–100%。</dd>
+      <dt>死區</dt><dd>PWM 數值太小、馬達的力氣贏不了靜摩擦而不會轉的那一段範圍。</dd>
+      <dt>堵轉電流</dt><dd>馬達通電卻被卡住不能轉時的電流，是馬達最耗電的情況。選驅動器時要看這個數字。</dd>
+      <dt>懸空</dt><dd>腳位沒有接到任何確定的電位。懸空的輸入腳讀到的值不可預期。</dd>
+      <dt>跳線帽</dt><dd>套在兩根排針上、把它們接通的小塑膠塊。用來設定板子的功能。</dd>
+      <dt>螺絲端子</dt><dd>把電線插入後用螺絲鎖緊的接線座，適合電流較大的線。</dd>
+      <dt>杜邦線</dt><dd>兩端有排針接頭的細電線，用來連接 Arduino 與模組的排針。顏色沒有強制規定，習慣上紅色接電源正極、黑色接 GND。</dd>
+      <dt>壓降</dt><dd>電流流過元件時損失掉的電壓。L298N 約 2 V。</dd>
+      <dt>穩壓晶片</dt><dd>把較高的電壓降成固定電壓的元件。L298N 模組上那一顆輸出 5 V。</dd>
+      <dt>貫穿</dt><dd>H 橋同一側的上下兩個開關同時導通，把電源直接短路。</dd>
+      <dt>滑行、煞車</dt><dd>兩種停止方式。滑行是斷電讓馬達自己停；煞車是把馬達兩端短接，讓它快速停下。</dd>
+      <dt>限流</dt><dd>驅動器主動把電流限制在設定值以內的功能。步進馬達專用的驅動器有，L298N 沒有。</dd>
+      <dt>PWM</dt><dd>以固定頻率快速開關的方波。開的時間比例稱為佔空比。</dd>
+      <dt>計時器</dt><dd>微控制器裡專門計算時間的硬體，PWM 由它產生。Arduino Uno 有三個，每個管兩支 PWM 腳。</dd>
+      <dt>解析度</dt><dd>數值可以分成多少階。12 位元是 4096 階。</dd>
+      <dt>格（tick）</dt><dd>PCA9685 把一個 PWM 週期切成 4096 等分，每一等分是一格。</dd>
+      <dt>I²C</dt><dd>只用 SDA、SCL 兩條線，就能讓一個微控制器和多個晶片通訊的介面。</dd>
+      <dt>SDA、SCL</dt><dd>I²C 的資料線與時脈線。Arduino Uno 上是 A4 與 A5。</dd>
+      <dt>I²C 位址</dt><dd>同一組 I²C 線上每個晶片的編號，用來指定要和誰通訊。常寫成十六進位，例如 0x40。</dd>
+      <dt>十六進位</dt><dd>以 16 為基數的寫法，開頭加 0x。0x40 等於十進位的 64。</dd>
+      <dt>VCC 與 V+</dt><dd>PCA9685 板上的兩個電源。VCC 供電給晶片，V+ 供電給舵機，兩者分開。</dd>
+      <dt>OE（Output Enable）</dt><dd>PCA9685 全部輸出的總開關。高電位時所有通道停止輸出。</dd>
+      <dt>振盪器</dt><dd>晶片內部產生計時基準的電路。它的實際頻率和標稱值有誤差，會讓脈波寬度有固定比例的偏差。</dd>
+      <dt>程式庫</dt><dd>別人寫好、可以直接呼叫的程式集合。在 Arduino IDE 的程式庫管理員安裝。</dd>
+      <dt>共地</dt><dd>把不同電源、不同板子的 GND 接在一起，讓訊號的高低電位有共同的基準。</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>本頁的程式尚未在實體電路上測試。規格為常見模組的典型值，不同廠牌會有差異，請以板子上的標示與實測為準。本頁為 b01 版，改寫自 motor-controllers.html。</footer>
+</div>
