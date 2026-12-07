@@ -6,6 +6,8 @@
 
 **b01 版**：五份講義另有改寫版（檔名加 `-b01`，從首頁 [index.html](index.html) 進入），敘述與解釋更完整，圖也改得更好對應實作。原版檔案保持不變。b01 另新增 [tinkercad-b01](tinkercad-b01.html)：用 Tinkercad 線上模擬直流馬達、TT 馬達與舵機。
 
+b01 另新增兩份沒有原版的講義：`tinkercad-b01`（用 Tinkercad 線上模擬）與 `current-b01`（電流與驅動原理：為什麼馬達不能直接接 Arduino、H 橋的電流路徑）。
+
 ## 學習路線
 
 | 順序 | 講義 | 內容 |

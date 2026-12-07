@@ -116,6 +116,20 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
         <a href="dc-motor-b01.html#arduino">Arduino 示範</a></p>
     </li>
     <li>
+      <h3>電流與驅動原理：為什麼馬達不能直接接 Arduino <span class="tag">原理</span></h3>
+      <p>從電子與電流講起：迴路與共地、Arduino 腳位與電源的電流上限、大電流馬達直接接上會遇到的四個問題（腳位燒掉、電壓尖峰、重開機、雜訊）與背後原理，再到 MOSFET 開關、H 橋六種狀態的電流路徑，以及正確的供電接法。</p>
+      <div class="files"><a href="current-b01.html">current-b01.html</a><a href="current-b01.md">current-b01.md</a></div>
+      <p class="chap">章節：
+        <a href="current-b01.html#electron">電子與電流</a> ·
+        <a href="current-b01.html#loop">迴路與共地</a> ·
+        <a href="current-b01.html#limits">Arduino 能給多少</a> ·
+        <a href="current-b01.html#direct">直接接上會怎樣</a> ·
+        <a href="current-b01.html#switch">電晶體開關</a> ·
+        <a href="current-b01.html#hbridge">H 橋的電流路徑</a> ·
+        <a href="current-b01.html#wiring">正確接法</a> ·
+        <a href="current-b01.html#estimate">估算電流</a></p>
+    </li>
+    <li>
       <h3>馬達控制器：L298N 與 PCA9685 <span class="tag">驅動板</span></h3>
       <p>兩塊板子做的是不同的事：L298N 是雙 H 橋，負責把電流送進馬達；PCA9685 是 16 通道 PWM 訊號產生板，負責發訊號。ENA／ENB 致能腳位、各自的接線與程式，以及兩塊一起用的方式。</p>
       <div class="files"><a href="motor-controllers-b01.html">motor-controllers-b01.html</a><a href="motor-controllers-b01.md">motor-controllers-b01.md</a></div>
@@ -217,11 +231,11 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tbody>
       <tr><th>結構與轉動原理</th><td><a href="dc-motor-b01.html#cutaway">直流 · 擬真縱剖與橫剖</a><span class="sep">|</span><a href="motor-types-b01.html#design">總覽 · 構造與控制</a><span class="sep">|</span><a href="dc-motor-b01.html#structure">直流 · 結構與原理</a><span class="sep">|</span><a href="motor-types-b01.html#structure">換向與力矩漣波</a></td></tr>
       <tr><th>剖面與運作模擬</th><td><a href="types-gemini-4-argon-medium.html#dual-cut-lab">雙剖面實驗台</a><span class="sep">|</span><a href="motor-types-b01.html#arena">同負載五種反應</a><span class="sep">|</span><a href="dc-motor-b01.html#dynamics">直流動態模擬</a></td></tr>
-      <tr><th>H 橋與 PWM</th><td><a href="motor-types-b01.html#drive">總覽 · 深入 3</a><span class="sep">|</span><a href="dc-motor-b01.html#drive">直流 · 驅動</a><span class="sep">|</span><a href="motor-controllers-b01.html#l298n">L298N</a></td></tr>
+      <tr><th>H 橋與 PWM</th><td><a href="current-b01.html#hbridge">電流 · H 橋的電流路徑</a><span class="sep">|</span><a href="motor-types-b01.html#drive">總覽 · 深入 3</a><span class="sep">|</span><a href="dc-motor-b01.html#drive">直流 · 驅動</a><span class="sep">|</span><a href="motor-controllers-b01.html#l298n">L298N</a></td></tr>
       <tr><th>伺服脈波訊號</th><td><a href="mg996r-servo-b01.html#signal">MG996R · 控制訊號</a><span class="sep">|</span><a href="mg996r-servo-b01.html#direct">不接控制板直接驅動</a><span class="sep">|</span><a href="motor-controllers-b01.html#pca9685">PCA9685</a></td></tr>
       <tr><th>編碼器與回授</th><td><a href="motor-types-b01.html#encoder">總覽 · 深入 4</a><span class="sep">|</span><a href="dc-motor-b01.html#control">直流 · 閉迴路控制</a></td></tr>
       <tr><th>PID 閉迴路控制</th><td><a href="motor-types-b01.html#control">總覽 · 深入 5</a><span class="sep">|</span><a href="dc-motor-b01.html#control">直流 · 編碼器與 PID</a></td></tr>
-      <tr><th>供電</th><td><a href="tt-motor-b01.html#power">TT · 為什麼用 7.4 V</a><span class="sep">|</span><a href="mg996r-servo-b01.html#power">MG996R · 不能接 5V 腳位</a></td></tr>
+      <tr><th>供電</th><td><a href="current-b01.html#direct">電流 · 直接接上會怎樣</a><span class="sep">|</span><a href="current-b01.html#wiring">電流 · 正確接法</a><span class="sep">|</span><a href="tt-motor-b01.html#power">TT · 為什麼用 7.4 V</a><span class="sep">|</span><a href="mg996r-servo-b01.html#power">MG996R · 不能接 5V 腳位</a></td></tr>
       <tr><th>Arduino 程式</th><td><a href="motor-types-b01.html#arduino">總覽範例</a><span class="sep">|</span><a href="motor-controllers-b01.html#l298n-code">L298N</a><span class="sep">|</span><a href="motor-controllers-b01.html#pca-code">PCA9685</a><span class="sep">|</span><a href="tt-motor-b01.html#code">兩輪車</a><span class="sep">|</span><a href="mg996r-servo-b01.html#code">MG996R</a></td></tr>
       <tr><th>選型</th><td><a href="motor-types-b01.html#choose">總覽 · 怎麼選</a><span class="sep">|</span><a href="tt-motor-b01.html#driver">TT · 驅動器怎麼選</a><span class="sep">|</span><a href="mg996r-servo-b01.html#controller">MG996R · 控制器怎麼選</a></td></tr>
       <tr><th>線上模擬</th><td><a href="tinkercad-b01.html#parts">Tinkercad · 零件對照</a><span class="sep">|</span><a href="tinkercad-b01.html#dc">L293D 接線</a><span class="sep">|</span><a href="tinkercad-b01.html#servo">舵機</a><span class="sep">|</span><a href="tinkercad-b01.html#limits">模擬不到的事</a></td></tr>
@@ -260,6 +274,7 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     <tbody>
       <tr><th><a href="motor-types-b01.html">motor-types-b01</a></th><td>五種馬達總覽（.html / .md）</td></tr>
       <tr><th><a href="dc-motor-b01.html">dc-motor-b01</a></th><td>直流馬達專篇：有刷為主，含無刷比較（.html / .md）</td></tr>
+      <tr><th><a href="current-b01.html">current-b01</a></th><td>電流與驅動原理、H 橋的電流路徑（.html / .md），b01 新增，沒有原版</td></tr>
       <tr><th><a href="motor-controllers-b01.html">motor-controllers-b01</a></th><td>L298N 與 PCA9685（.html / .md）</td></tr>
       <tr><th><a href="tt-motor-b01.html">tt-motor-b01</a></th><td>TT 馬達兩輪車實作（.html / .md）</td></tr>
       <tr><th><a href="mg996r-servo-b01.html">mg996r-servo-b01</a></th><td>MG996R 伺服馬達實作（.html / .md）</td></tr>
