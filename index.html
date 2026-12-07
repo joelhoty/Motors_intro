@@ -102,17 +102,18 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
     </li>
     <li>
       <h3>直流馬達：有刷與無刷 <span class="tag">原理 · 實驗台</span></h3>
-      <p>直流馬達專篇。先分清楚有刷與無刷兩大類，再以有刷馬達為主軸：結構與運轉原理、擬真縱剖與橫剖圖、數學模型與動態模擬、H 橋與 PWM 驅動、編碼器回授與 PID 閉迴路控制。另有一節比較無刷馬達的構造、換相方式與 ESC 控制。</p>
+      <p>直流馬達專篇。先分清楚有刷與無刷兩大類，再以有刷馬達為主軸：結構與運轉原理、擬真縱剖與橫剖圖、數學模型與動態模擬、H 橋與 PWM 驅動、編碼器回授與 PID 閉迴路控制。最後兩節是無刷馬達：構造與六步換相（含互動實驗）、無感測器與 FOC，以及用 ESC、內建驅動器、FOC 驅動板控制與正反轉。</p>
       <div class="files"><a href="dc-motor-b01.html">dc-motor-b01.html</a><a href="dc-motor-b01.md">dc-motor-b01.md</a></div>
       <p class="chap">章節：
         <a href="dc-motor-b01.html#compare">四種馬達的差異</a> ·
         <a href="dc-motor-b01.html#basics">有刷與無刷兩大類</a> ·
         <a href="dc-motor-b01.html#structure">結構與原理</a> ·
         <a href="dc-motor-b01.html#cutaway">擬真剖面圖</a> ·
-        <a href="dc-motor-b01.html#brushless">有刷與無刷比較</a> ·
         <a href="dc-motor-b01.html#dynamics">特性與動態模擬</a> ·
         <a href="dc-motor-b01.html#drive">H 橋與 PWM</a> ·
         <a href="dc-motor-b01.html#control">編碼器與 PID</a> ·
+        <a href="dc-motor-b01.html#brushless">無刷：結構與原理</a> ·
+        <a href="dc-motor-b01.html#bldc-control">無刷：用 Arduino 控制</a> ·
         <a href="dc-motor-b01.html#arduino">Arduino 示範</a></p>
     </li>
     <li>
@@ -197,10 +198,10 @@ footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padd
         <td><span class="none">見 TT 馬達</span></td>
         <td><a href="motor-controllers-b01.html#l298n">L298N</a></td></tr>
       <tr><th>無刷直流馬達</th>
-        <td><a href="dc-motor-b01.html#brushless">直流 · 有刷與無刷</a></td>
+        <td><a href="dc-motor-b01.html#brushless">直流 · 無刷：結構與原理</a></td>
         <td><a href="dc-motor-b01.html#brushless">縱剖、橫剖、六步換相</a></td>
         <td><span class="none">尚無專篇</span></td>
-        <td><a href="dc-motor-b01.html#brushless">ESC／三相驅動器</a></td></tr>
+        <td><a href="dc-motor-b01.html#bldc-control">ESC、內建驅動器、FOC</a></td></tr>
       <tr><th>TT 減速馬達</th>
         <td><a href="motor-types-b01.html#tt">總覽 · TT 馬達</a></td>
         <td><span class="none">—</span></td>

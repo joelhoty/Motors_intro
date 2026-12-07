@@ -28,10 +28,14 @@ s=s.replace(/<table[^>]*>([\s\S]*?)<\/table>/g,(_,b)=>table(b));
 s=s.replace(/<p class="q">([\s\S]*?)<\/p>/g,(_,b)=>'\n\n> '+inline(b)+'\n\n');
 s=s.replace(/<ol>([\s\S]*?)<\/ol>/g,(_,b)=>'\n\n'+[...b.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x,n)=>`${n+1}. ${inline(x[1])}`).join('\n')+'\n\n');
 s=s.replace(/<ul>([\s\S]*?)<\/ul>/g,(_,b)=>'\n\n'+[...b.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(x=>`- ${inline(x[1])}`).join('\n')+'\n\n');
+// 頁內錨點：<section id> 與 <h3 id> 在 Markdown 裡換成 <a id>，文中的 (#id) 連結才點得到
+s=s.replace(/<section id="([^"]+)">\s*<h2>([\s\S]*?)<\/h2>/g,(_,id,b)=>`\n\n---\n\n@@AID:${id}@@\n\n## ${inline(b)}\n\n`);
+s=s.replace(/<h3 id="([^"]+)">([\s\S]*?)<\/h3>/g,(_,id,b)=>`\n\n@@AID:${id}@@\n\n### ${inline(b)}\n\n`);
 s=s.replace(/<h1>([\s\S]*?)<\/h1>/g,(_,b)=>`\n\n# ${inline(b)}\n\n`).replace(/<h2>([\s\S]*?)<\/h2>/g,(_,b)=>`\n\n---\n\n## ${inline(b)}\n\n`).replace(/<h3[^>]*>([\s\S]*?)<\/h3>/g,(_,b)=>`\n\n### ${inline(b)}\n\n`);
 s=s.replace(/<footer>([\s\S]*?)<\/footer>/g,(_,b)=>'\n\n---\n\n'+[...b.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(x=>`*${inline(x[1])}*`).join('\n\n')+'\n\n');
 s=s.replace(/<p[^>]*>([\s\S]*?)<\/p>/g,(_,b)=>`\n\n${inline(b)}\n\n`);
 s=s.replace(/<[^>]+>/g,'');
+s=s.replace(/@@AID:([^@]+)@@/g,(_,id)=>`<a id="${id}"></a>`);
 s=s.split('\n').map(l=>l.replace(/^[ \t]+(?=\S)/,'')).join('\n');
 s=s.replace(/@@CODE(\d+)@@/g,(_,i)=>codes[+i]);
 s=s.replace(/\n{3,}/g,'\n\n').trim()+'\n';

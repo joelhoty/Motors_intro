@@ -176,10 +176,10 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <nav class="crumb" aria-label="位置"><a href="index.html">← 回教材索引</a></nav>
   <div class="eyebrow">馬達的類型與驅動 · 直流馬達 · b01 版</div>
   <h1>直流馬達：有刷與無刷</h1>
-  <p class="lead">直流馬達分成有刷與無刷兩大類。本頁以有刷直流馬達為主軸，因為它通電就轉、最適合入門，TT 馬達與舵機裡面裝的也是它；無刷馬達在「有刷與無刷」一節說明。從剖面看它為什麼會轉，用模型模擬它怎麼加速，再看 H 橋與 PWM 怎麼驅動、編碼器與 PID 怎麼把轉速控制住。每張圖下面都有「怎麼看這張圖」，原理圖都對應到 L298N 上的腳位與 Arduino 的程式。</p>
+  <p class="lead">直流馬達分成有刷與無刷兩大類。本頁以有刷直流馬達為主軸，因為它通電就轉、最適合入門，TT 馬達與舵機裡面裝的也是它；無刷馬達放在最後兩節，說明它的構造、換相原理與 Arduino 控制方式。從剖面看它為什麼會轉，用模型模擬它怎麼加速，再看 H 橋與 PWM 怎麼驅動、編碼器與 PID 怎麼把轉速控制住。每張圖下面都有「怎麼看這張圖」，原理圖都對應到 L298N 上的腳位與 Arduino 的程式。</p>
   <p class="cap">b01 版：改寫自 dc-motor.html，加強敘述、解釋與圖解。Markdown 版見 <a href="dc-motor-b01.md">dc-motor-b01.md</a>。</p>
   <nav aria-label="章節">
-    <a href="#basics">先認識直流馬達</a><a href="#compare">四種馬達的差異</a><a href="#structure">結構與原理</a><a href="#cutaway">擬真剖面</a><a href="#brushless">有刷與無刷</a><a href="#dynamics">馬達特性</a><a href="#drive">驅動</a><a href="#control">閉迴路控制</a><a href="#arduino">Arduino 規劃</a><a href="#summary">重點整理</a>
+    <a href="#basics">先認識直流馬達</a><a href="#compare">四種馬達的差異</a><a href="#structure">結構與原理</a><a href="#cutaway">擬真剖面</a><a href="#dynamics">馬達特性</a><a href="#drive">驅動</a><a href="#control">閉迴路控制</a><a href="#brushless">無刷：原理</a><a href="#bldc-control">無刷：控制</a><a href="#arduino">Arduino 規劃</a><a href="#summary">重點整理</a>
   </nav>
 </header>
 
@@ -194,7 +194,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li><b>無刷直流馬達</b>（BLDC）：沒有碳刷，必須外接驅動器來切換電流。三條線，直接接電池不會轉。</li>
     </ul>
     <p>哪一種比較常見？要看用在哪裡。現在的電腦風扇、無人機、電動車、硬碟、新款電動工具與家電，大多已改用無刷馬達，因為它效率高、壽命長。但在玩具、TT 馬達、舵機、教學套件與便宜的小機構裡，有刷馬達仍是主流，因為它便宜、接線簡單、不需要驅動器就能轉。</p>
-    <p>本頁從有刷馬達講起：它的原理最直觀，課堂上會用到的 TT 馬達與舵機也都是它。兩者的詳細比較見<a href="#brushless">「有刷與無刷」</a>一節。<b>本頁之後說「直流馬達」而沒有特別註明時，指的是有刷直流馬達。</b></p>
+    <p>本頁從有刷馬達講起：它的原理最直觀，課堂上會用到的 TT 馬達與舵機也都是它。無刷馬達的構造、原理與控制放在最後兩節：<a href="#brushless">無刷馬達：結構與原理</a>、<a href="#bldc-control">無刷馬達：用 Arduino 控制</a>。<b>本頁之後說「直流馬達」而沒有特別註明時，指的是有刷直流馬達。</b></p>
     <h3>有刷直流馬達的基本特性</h3>
     <p>有刷直流馬達（Brushed DC Motor）接上直流電就會轉，是最容易上手的馬達。名字裡的「有刷」，指的是馬達裡有兩塊固定不動、靠彈力壓在轉軸末端（換向器）上的導電塊，叫<b>電刷</b>，負責把電送進正在旋轉的線圈。下一節會拆開來看。</p>
     <p>它有三個基本特性：</p>
@@ -249,7 +249,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <div class="prose">
     <p class="q"><b>這一節回答：</b>馬達裡面有哪些零件？通電後為什麼會一直朝同一個方向轉，而不是轉半圈就卡住？</p>
     <h3>拆開來看：零件與位置</h3>
-    <p>直流馬達分成有刷與無刷兩類（見<a href="#basics">兩大類</a>），兩者裡面的零件很像，但擺放的位置不一樣。先看<b>有刷馬達</b>：小型有刷直流馬達（例如常見的 130 型）外面是一個金屬罐，一端伸出轉軸，另一端是塑膠後蓋，後蓋上有兩個焊接端子。下圖把它沿著轉軸剖開。看完再對照<a href="#bldc-parts">無刷馬達</a>。</p>
+    <p>直流馬達分成有刷與無刷兩類（見<a href="#basics">兩大類</a>），兩者裡面的零件很像，但擺放的位置不一樣。先看<b>有刷馬達</b>：小型有刷直流馬達（例如常見的 130 型）外面是一個金屬罐，一端伸出轉軸，另一端是塑膠後蓋，後蓋上有兩個焊接端子。下圖把它沿著轉軸剖開。無刷馬達的構造放在後面的<a href="#brushless">無刷馬達：結構與原理</a>。</p>
   </div>
 
   <div class="fig">
@@ -318,101 +318,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   </div>
 
   <div class="prose">
-    <h3 id="bldc-parts">無刷馬達：同樣的零件，位置對調</h3>
-    <p>無刷直流馬達（BLDC）裡面一樣有磁鐵、矽鋼片鐵芯和銅線圈，差別在擺放位置：<b>線圈固定在外圈不動，磁鐵裝在轉子上</b>，後端也沒有換向器和碳刷。下圖是最常見的內轉子型（電腦風扇、無人機用的是磁鐵在外圈轉動的外轉子型），畫法、方向和比例都和上圖相同。</p>
-  </div>
-
-  <div class="fig">
-    <div class="sv"><svg viewBox="0 0 760 310" style="min-width:620px" role="img" aria-label="內轉子型無刷直流馬達沿轉軸剖開的側視圖，和上圖同方向同比例：外殼內側固定著矽鋼片定子鐵芯與三相線圈，轉子是貼著 N、S 磁鐵的鐵芯，後端是霍爾感測器電路板，引出 3 條相線與 5 條霍爾訊號線；沒有換向器與電刷">
-      <!-- 轉軸 -->
-      <rect x="24" y="144" width="476" height="12" class="ft"/>
-      <!-- 外殼 -->
-      <rect x="120" y="60" width="360" height="180" rx="10" style="fill:none;stroke:var(--muted);stroke-width:8"/>
-      <!-- 定子鐵芯（固定在外殼內側） -->
-      <rect x="180" y="66" width="240" height="40" class="ft"/>
-      <rect x="180" y="194" width="240" height="40" class="ft"/>
-      <path class="gr" d="M204 66V106M228 66V106M252 66V106M276 66V106M300 66V106M324 66V106M348 66V106M372 66V106M396 66V106M204 194V234M228 194V234M252 194V234M276 194V234M300 194V234M324 194V234M348 194V234M372 194V234M396 194V234" style="stroke:var(--panel);stroke-opacity:.6"/>
-      <!-- 定子線圈：鐵芯兩端凸出的線圈端部 -->
-      <rect x="162" y="70" width="18" height="34" class="fc"/><rect x="420" y="70" width="18" height="34" class="fc"/>
-      <rect x="162" y="196" width="18" height="34" class="fc"/><rect x="420" y="196" width="18" height="34" class="fc"/>
-      <!-- 轉子：鐵芯＋表面磁鐵 -->
-      <rect x="200" y="122" width="200" height="56" class="ft"/>
-      <rect x="200" y="110" width="200" height="12" class="fn"/><text x="300" y="120" text-anchor="middle" class="b tw" style="font-size:10px">N</text>
-      <rect x="200" y="178" width="200" height="12" class="fs"/><text x="300" y="188" text-anchor="middle" class="b tw" style="font-size:10px">S</text>
-      <text x="300" y="140" text-anchor="middle" class="b">轉子</text>
-      <!-- 霍爾感測器電路板 -->
-      <rect x="448" y="92" width="10" height="116" style="fill:var(--good)"/>
-      <rect x="438" y="112" width="10" height="10" class="fk"/><rect x="438" y="178" width="10" height="10" class="fk"/>
-      <!-- 軸承 -->
-      <rect x="110" y="136" width="20" height="28" class="bx"/>
-      <rect x="466" y="136" width="20" height="28" class="bx"/>
-      <!-- 三相線（粗）與霍爾訊號線（細） -->
-      <path d="M438 78C470 78 480 70 520 70H600" style="fill:none;stroke:#d6b21f;stroke-width:4"/>
-      <path d="M438 88C470 88 484 86 520 86H600" style="fill:none;stroke:#2f9e5b;stroke-width:4"/>
-      <path d="M438 98C466 98 486 102 520 102H600" style="fill:none;stroke:#2f6fb5;stroke-width:4"/>
-      <path d="M458 196C490 196 500 200 520 200H600M458 200C490 200 500 208 520 208H600M458 204C490 204 500 216 520 216H600M458 208C490 208 500 224 520 224H600M458 212C490 212 500 232 520 232H600" style="fill:none;stroke:var(--muted);stroke-width:1.5"/>
-      <text x="608" y="74" class="b" style="font-size:11px">U</text><text x="608" y="90" class="b" style="font-size:11px">V</text><text x="608" y="106" class="b" style="font-size:11px">W</text>
-      <text x="630" y="90">3 條相線</text>
-      <text x="608" y="220">5 條霍爾訊號線</text><text x="608" y="238" class="s">（5V、GND、H1–H3）</text>
-      <!-- 上方標註 -->
-      <text x="110" y="34" text-anchor="middle">外殼（常用鋁）</text><path class="km" d="M120 40L132 60"/>
-      <text x="270" y="34" text-anchor="middle">定子鐵芯（不動）</text><path class="km" d="M270 40V66"/>
-      <text x="420" y="34" text-anchor="middle">定子線圈（三相）</text><path class="km" d="M424 40L430 70"/>
-      <text x="560" y="34" text-anchor="middle">霍爾感測器</text><path class="km" d="M548 40L452 92"/>
-      <!-- 下方標註 -->
-      <text x="60" y="292" text-anchor="middle">轉軸</text><path class="km" d="M60 276V158"/>
-      <text x="150" y="292" text-anchor="middle">軸承</text><path class="km" d="M146 276L122 166"/>
-      <text x="300" y="292" text-anchor="middle">轉子磁鐵（會轉）</text><path class="km" d="M300 276V190"/><circle cx="300" cy="190" r="2.5" style="fill:var(--ink)"/>
-      <text x="476" y="276" text-anchor="middle" class="s">後端：沒有換向器、</text><text x="476" y="292" text-anchor="middle" class="s">沒有碳刷</text>
-      <text x="24" y="128" class="s">出力軸端</text>
-    </svg></div>
-    <p class="how"><b>怎麼看這張圖：</b>和上面的有刷馬達對照著看。會轉的轉子上只有磁鐵（上 N、下 S），沒有線圈；線圈改繞在外圈不動的定子鐵芯上，所以電線可以直接從線圈拉出來，不需要碳刷滑動送電。後端原本放換向器和碳刷的位置，換成一片霍爾感測器電路板，負責告訴驅動器「轉子現在轉到哪裡」。磁鐵在上圖是定子、在這張圖是轉子，位置對調了。</p>
-  </div>
-
-  <div class="prose">
-    <p>再從出力軸端看一次橫剖。下圖左邊是標準的三相無刷馬達，右邊是電腦風扇這類外面只有兩條線的無刷馬達。</p>
-  </div>
-
-  <div class="fig">
-    <div class="sv"><svg id="bldc-xsec" viewBox="0 0 880 400" style="min-width:720px" role="img" aria-label="無刷馬達的橫剖簡圖。左：三相內轉子，外圈定子有 6 個齒，線圈依序是 U、V、W、U、V、W，中間轉子表面有 N、S、N、S 四片磁鐵，槽口有 H1、H2、H3 三個霍爾感測器，外面接 3 條相線與霍爾訊號線。右：電腦風扇型，外轉子，中間不動的定子有 4 個齒與線圈，定子中心是電路板，板上有驅動 IC，槽口有一顆霍爾 IC，外圈轉子是鋼杯內貼磁鐵環；外面只有正負兩條線"><text x="220" y="26" text-anchor="middle" class="b">三相無刷（內轉子）</text><circle cx="220" cy="200" r="152" style="fill:none;stroke:var(--muted);stroke-width:6"/><path class="ft" style="fill-rule:evenodd;" d="M74 200A146 146 0 1 0 366 200A146 146 0 1 0 74 200ZM100 200A120 120 0 1 0 340 200A120 120 0 1 0 100 200Z"/><g transform="rotate(0 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(0 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="220.0" cy="97.0" r="8" style="fill:#d6b21f"/><text x="220.0" y="100.5" text-anchor="middle" class="b tw" style="font-size:9.5px">U</text><g transform="rotate(60 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(60 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="309.2" cy="148.5" r="8" style="fill:#2f9e5b"/><text x="309.2" y="152.0" text-anchor="middle" class="b tw" style="font-size:9.5px">V</text><g transform="rotate(120 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(120 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="309.2" cy="251.5" r="8" style="fill:#2f6fb5"/><text x="309.2" y="255.0" text-anchor="middle" class="b tw" style="font-size:9.5px">W</text><g transform="rotate(180 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(180 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="220.0" cy="303.0" r="8" style="fill:#d6b21f"/><text x="220.0" y="306.5" text-anchor="middle" class="b tw" style="font-size:9.5px">U</text><g transform="rotate(240 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(240 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="130.8" cy="251.5" r="8" style="fill:#2f9e5b"/><text x="130.8" y="255.0" text-anchor="middle" class="b tw" style="font-size:9.5px">V</text><g transform="rotate(300 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(300 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="130.8" cy="148.5" r="8" style="fill:#2f6fb5"/><text x="130.8" y="152.0" text-anchor="middle" class="b tw" style="font-size:9.5px">W</text><path class="fn" style="" d="M269.1 147.3A72 72 0 0 0 170.9 147.3L180.4 157.6A58 58 0 0 1 259.6 157.6Z"/><text x="220.0" y="139.0" text-anchor="middle" class="b tw" style="font-size:11px">N</text><path class="fs" style="" d="M167.3 150.9A72 72 0 0 0 167.3 249.1L177.6 239.6A58 58 0 0 1 177.6 160.4Z"/><text x="155.0" y="204.0" text-anchor="middle" class="b tw" style="font-size:11px">S</text><path class="fn" style="" d="M170.9 252.7A72 72 0 0 0 269.1 252.7L259.6 242.4A58 58 0 0 1 180.4 242.4Z"/><text x="220.0" y="269.0" text-anchor="middle" class="b tw" style="font-size:11px">N</text><path class="fs" style="" d="M272.7 249.1A72 72 0 0 0 272.7 150.9L262.4 160.4A58 58 0 0 1 262.4 239.6Z"/><text x="285.0" y="204.0" text-anchor="middle" class="b tw" style="font-size:11px">S</text><circle cx="220" cy="200" r="58" class="ft" style="opacity:.75"/><circle cx="220" cy="200" r="10" style="fill:var(--ink)"/><rect x="259.5" y="117.9" width="10" height="10" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="304.0" y="58.5" text-anchor="middle" class="s">H1</text><path class="km" d="M300.0 61.4L264.5 122.9"/><rect x="304.0" y="195.0" width="10" height="10" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="388.0" y="204.0" text-anchor="middle" class="s">H2</text><path class="km" d="M380.0 200.0L309.0 200.0"/><rect x="259.5" y="272.1" width="10" height="10" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="304.0" y="349.5" text-anchor="middle" class="s">H3</text><path class="km" d="M300.0 338.6L264.5 277.1"/><text x="220" y="372" text-anchor="middle">外面：3 條相線 U、V、W ＋ 霍爾訊號線</text><text x="220" y="390" text-anchor="middle" class="s">換向由外接驅動器負責</text><text x="650" y="26" text-anchor="middle" class="b">只有 ＋、− 兩條線（電腦風扇，外轉子）</text><path class="ft" style="fill-rule:evenodd;opacity:.85" d="M500 200A150 150 0 1 0 800 200A150 150 0 1 0 500 200ZM514 200A136 136 0 1 0 786 200A136 136 0 1 0 514 200Z"/><path class="fn" style="" d="M742.8 100.5A136 136 0 0 0 557.2 100.5L566.8 110.8A122 122 0 0 1 733.2 110.8Z"/><text x="650.0" y="75.0" text-anchor="middle" class="b tw" style="font-size:11px">N</text><path class="fs" style="" d="M550.5 107.2A136 136 0 0 0 550.5 292.8L560.8 283.2A122 122 0 0 1 560.8 116.8Z"/><text x="521.0" y="204.0" text-anchor="middle" class="b tw" style="font-size:11px">S</text><path class="fn" style="" d="M557.2 299.5A136 136 0 0 0 742.8 299.5L733.2 289.2A122 122 0 0 1 566.8 289.2Z"/><text x="650.0" y="333.0" text-anchor="middle" class="b tw" style="font-size:11px">N</text><path class="fs" style="" d="M749.5 292.8A136 136 0 0 0 749.5 107.2L739.2 116.8A122 122 0 0 1 739.2 283.2Z"/><text x="779.0" y="204.0" text-anchor="middle" class="b tw" style="font-size:11px">S</text><circle cx="650" cy="200" r="44" style="fill:var(--good)"/><g transform="rotate(90 650 200)"><rect class="ft" x="640.0" y="90" width="20" height="64"/><rect class="ft" x="618.0" y="83" width="64" height="7"/></g><g transform="rotate(90 650 200)"><rect class="fc" x="628.0" y="100" width="12" height="46"/><rect class="fc" x="660.0" y="100" width="12" height="46"/></g><g transform="rotate(0 650 200)"><rect class="ft" x="640.0" y="90" width="20" height="64"/><rect class="ft" x="618.0" y="83" width="64" height="7"/></g><g transform="rotate(0 650 200)"><rect class="fc" x="628.0" y="100" width="12" height="46"/><rect class="fc" x="660.0" y="100" width="12" height="46"/></g><g transform="rotate(-90 650 200)"><rect class="ft" x="640.0" y="90" width="20" height="64"/><rect class="ft" x="618.0" y="83" width="64" height="7"/></g><g transform="rotate(-90 650 200)"><rect class="fc" x="628.0" y="100" width="12" height="46"/><rect class="fc" x="660.0" y="100" width="12" height="46"/></g><g transform="rotate(-180 650 200)"><rect class="ft" x="640.0" y="90" width="20" height="64"/><rect class="ft" x="618.0" y="83" width="64" height="7"/></g><g transform="rotate(-180 650 200)"><rect class="fc" x="628.0" y="100" width="12" height="46"/><rect class="fc" x="660.0" y="100" width="12" height="46"/></g><rect x="636" y="210" width="28" height="18" rx="2" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="650" y="223" text-anchor="middle" class="b tw" style="font-size:9px">IC</text><circle cx="650" cy="200" r="5" style="fill:var(--panel)"/><rect x="724.2" y="115.8" width="10" height="10" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="826" y="64" text-anchor="end" class="s">霍爾 IC：偵測磁極</text><path class="km" d="M770 70L733.2 116.8"/><text x="826" y="352" text-anchor="end" class="s">驅動 IC：輪流切換線圈</text><path class="km" d="M730 340L662 226"/><text x="474" y="64" class="s">外轉子：磁鐵環＋鋼杯</text><path class="km" d="M530 70L551.0 101.0"/><text x="650" y="372" text-anchor="middle">外面：只有 ＋、− 兩條線</text><text x="650" y="390" text-anchor="middle" class="s">換向由馬達裡的電路板負責</text><path d="M440 30V390" style="stroke:var(--line);stroke-width:1"/></svg></div>
-    <p class="how"><b>怎麼看這張圖：</b>兩張都是從出力軸端看進去，灰色是鐵芯、銅色是線圈、紅藍是磁鐵。左邊是標準的三相無刷馬達：線圈分成 U、V、W 三相，霍爾感測器 H1–H3 坐在槽口量轉子磁極，但它們只負責「報位置」，真正切換電流的是馬達外面的驅動器，所以要拉出 3 條相線和一組訊號線。右邊是電腦風扇這類只有兩條線的無刷馬達：線圈在中間不動、磁鐵環在外面轉；霍爾 IC 和驅動 IC 直接做在定子中間的電路板上，換向在馬達裡面就做完了，外面只剩電源的 ＋、−。</p>
-  </div>
-
-  <div class="tbl"><table>
-    <thead><tr><th>對照</th><th>有刷</th><th>無刷（三相）</th></tr></thead>
-    <tbody>
-      <tr><td>會轉的部分</td><td>電樞：鐵芯＋線圈</td><td>轉子：鐵芯＋磁鐵</td></tr>
-      <tr><td>不動的部分</td><td>磁鐵＋鋼製機殼</td><td>定子：矽鋼片鐵芯＋三相線圈</td></tr>
-      <tr><td>誰來換向</td><td>換向器＋碳刷（機械式，馬達自己做）</td><td>外接驅動器（電子式）；霍爾感測器告訴它轉子的位置，沒有感測器的型號改用反電動勢判斷</td></tr>
-      <tr><td>對外的線</td><td>2 條，接上電池就轉</td><td>3 條相線 U、V、W（有感測器時另有 5 條細線），一定要接驅動器</td></tr>
-      <tr><td>會磨耗的零件</td><td>碳刷、換向器、軸承</td><td>只有軸承</td></tr>
-      <tr><td>外殼</td><td>鋼，同時是磁路的一部分</td><td>常用鋁；磁力線改走定子鐵芯的外圈（軛部）</td></tr>
-    </tbody></table></div>
-
-  <div class="prose">
-    <h3 id="bldc-2wire">只有正負兩條線的「無刷馬達」：換向在哪裡做？</h3>
-    <p>手上的直流馬達只有 ＋、− 兩條線，可能是下面兩種之一：</p>
-    <ol>
-      <li><b>其實是有刷馬達</b>：130 型、TT 馬達、玩具馬達、大部分套件附的小馬達都是。換向由馬達後蓋裡的<b>換向器＋碳刷</b>做，也就是上面第一張縱剖圖。兩條線就是兩個碳刷。</li>
-      <li><b>內建驅動器的無刷馬達</b>：電腦風扇、散熱風扇、小型水泵，還有標示「BLDC」「直流無刷」的兩線小馬達。它一樣要換向，只是<b>換向電路做在馬達裡面</b>：霍爾 IC 偵測轉子磁極轉到哪裡，驅動 IC 依此輪流切換線圈的電流（見上圖右）。外面看起來像有刷馬達，裡面其實是「無刷馬達＋迷你驅動器」。</li>
-    </ol>
-    <p>所以沒有任何直流馬達可以「不換向」：有刷馬達用機械的換向器，無刷馬達用電子電路；差別只在電路放在馬達外面（3 條相線，要接 ESC 或驅動器）還是裡面（2 條線，直接接電源）。</p>
-    <p>內建驅動器的兩線無刷馬達用起來和有刷馬達不一樣：</p>
-    <ul>
-      <li><b>正負極不能對調</b>：裡面是電子電路，接反不會反轉。有防反接保護的只是不轉，沒有保護的可能燒掉驅動 IC。轉向在出廠時就固定了，不能用 H 橋讓它反轉。</li>
-      <li><b>調速</b>：在規格範圍內改變電壓就能改變轉速；電壓太低時驅動 IC 不會啟動。也可以用前面的 MOSFET 低側開關做 PWM，但每次斷電驅動 IC 都要重新啟動，低頻 PWM 時可能會有嗡嗡聲或轉不穩。3 線風扇多一條轉速訊號線（FG 或 TACH），4 線風扇再多一條 PWM 控制線（通常 25 kHz），調速比較好的做法是用這條線。</li>
-      <li><b>不能用 L298N 控制方向</b>：L298N 對它只能當開關與調速用，反轉那兩個狀態沒有意義。</li>
-    </ul>
-    <p>怎麼分辨手上的兩線馬達是哪一種（不用通電）：</p>
-    <ul>
-      <li><b>短路兩條線再用手轉</b>：有刷馬達會明顯變重，因為轉動時線圈發電、經由短路的線形成電流，產生煞車力（見後面的<a href="#dynamics">反電動勢</a>）；內建驅動器的無刷馬達手感不變，因為線圈和外面的兩條線之間隔著驅動電路。</li>
-      <li><b>用電表量兩條線之間的電阻</b>：有刷馬達量到幾 Ω 到幾十 Ω，慢慢轉動時讀值會跳動（碳刷換到不同的換向片）；內建驅動器的量不到穩定的線圈電阻，紅黑表筆對調後讀值也不一樣。</li>
-      <li><b>看外觀</b>：有刷馬達後蓋上常有兩個小孔或碳刷座；風扇類的無刷馬達通常在中心或背面看得到電路板，標籤上常寫 brushless 或 BLDC。</li>
-    </ul>
-  </div>
-
-  <div class="prose">
-    <p>無刷馬達的擬真剖面、外轉子型的樣子，以及驅動器怎麼代替換向器，見<a href="#brushless">有刷馬達與無刷馬達</a>一節。接下來這一節的定子、轉子、換向器與電刷，講的都是<b>有刷馬達</b>的原理。</p>
+    <p>無刷馬達裡面也是磁鐵、矽鋼片鐵芯和銅線圈，只是線圈和磁鐵的位置對調，後端也沒有換向器和碳刷，見<a href="#bldc-parts">無刷馬達：同樣的零件，位置對調</a>。這一節接下來的定子、轉子、換向器與電刷，講的都是<b>有刷馬達</b>。</p>
   </div>
 
   <div class="prose">
@@ -782,513 +688,6 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   </div>
 </section>
 
-<!-- ============ 1c 有刷與無刷 ============ -->
-<section id="brushless">
-  <h2>有刷馬達與無刷馬達</h2>
-  <div class="prose">
-    <p class="q"><b>這一節回答：</b>無人機、電腦風扇用的「無刷馬達」和 TT 馬達裡的有刷馬達差在哪裡？沒有碳刷，電流要怎麼換向？Arduino 要怎麼控制它？</p>
-  </div>
-  <p class="key">無刷馬達把線圈和磁鐵的位置對調：線圈固定在外面不動，磁鐵裝在轉子上。線圈不動，就不需要碳刷滑動接觸；原本由換向器做的「切換電流」，改由驅動器裡的電子開關來做。</p>
-  <div class="prose">
-    <p>為什麼對調之後就不需要碳刷？有刷馬達的線圈在轉子上，一直在轉，外面的電線沒辦法直接接上去，只好靠碳刷在換向器上滑動送電。無刷馬達的線圈固定在外殼上，電線可以直接焊上去，不必滑動接觸。</p>
-    <p>但換向這件事還是要有人做：線圈的電流必須跟著轉子的位置切換，轉子才會一直被拉著轉。有刷馬達的換向器是「轉到哪就自動切到哪」的機械開關；無刷馬達沒有它，所以要外接驅動器，由驅動器判斷轉子轉到哪裡，再決定給哪兩組線圈通電。</p>
-    <h3>無刷馬達的縱剖</h3>
-    <p>下圖是內轉子型無刷馬達（磁鐵轉子在裡面、線圈在外面），和前面有刷馬達的縱剖圖用同樣的比例與方向畫，可以對照著看。</p>
-  </div>
-
-  <div class="fig real">
-    <div class="sv"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="內轉子型無刷馬達擬真縱剖圖：鋁外殼內固定著矽鋼片定子與定子線圈，中間的轉子是鋼芯外貼磁鐵，前後各一個滾珠軸承，後端有霍爾感測器電路板，引出 3 條粗的三相線與 5 條細的霍爾訊號線；沒有換向器與碳刷">
-      <!-- 外殼與端蓋 -->
-      <rect x="150" y="72" width="410" height="12" fill="url(#rsAlu)" stroke="#7c858e"/>
-      <rect x="150" y="350" width="410" height="12" fill="url(#rsAlu)" stroke="#7c858e"/>
-      <rect x="150" y="72" width="14" height="104" fill="url(#rsAlu)" stroke="#7c858e"/>
-      <rect x="150" y="258" width="14" height="104" fill="url(#rsAlu)" stroke="#7c858e"/>
-      <rect x="122" y="176" width="42" height="82" rx="3" fill="url(#rsAlu)" stroke="#7c858e"/>
-      <rect x="546" y="72" width="14" height="104" fill="url(#rsAlu)" stroke="#7c858e"/>
-      <rect x="546" y="258" width="14" height="104" fill="url(#rsAlu)" stroke="#7c858e"/>
-      <rect x="546" y="176" width="42" height="82" rx="3" fill="url(#rsAlu)" stroke="#7c858e"/>
-      <!-- 前後滾珠軸承 -->
-      <g id="rsBrg">
-        <rect x="128" y="184" width="28" height="6" fill="#9aa3ac" stroke="#6b737c" stroke-width=".8"/>
-        <rect x="128" y="244" width="28" height="6" fill="#9aa3ac" stroke="#6b737c" stroke-width=".8"/>
-        <rect x="128" y="202" width="28" height="6" fill="#9aa3ac" stroke="#6b737c" stroke-width=".8"/>
-        <rect x="128" y="226" width="28" height="6" fill="#9aa3ac" stroke="#6b737c" stroke-width=".8"/>
-        <circle cx="142" cy="196" r="6" fill="url(#rsShaftR)" stroke="#6b737c" stroke-width=".8"/>
-        <circle cx="142" cy="238" r="6" fill="url(#rsShaftR)" stroke="#6b737c" stroke-width=".8"/>
-      </g>
-      <use href="#rsBrg" transform="translate(426,0)"/>
-      <!-- 定子鐵芯與線圈（固定在外殼上） -->
-      <rect x="230" y="84" width="220" height="44" fill="url(#rsCore)"/><rect x="230" y="84" width="220" height="44" fill="url(#rsLam)"/>
-      <rect x="230" y="306" width="220" height="44" fill="url(#rsCore)"/><rect x="230" y="306" width="220" height="44" fill="url(#rsLam)"/>
-      <rect x="230" y="104" width="220" height="18" fill="url(#rsCu)"/><rect x="230" y="104" width="220" height="18" fill="url(#rsWire)"/>
-      <rect x="230" y="312" width="220" height="18" fill="url(#rsCu)"/><rect x="230" y="312" width="220" height="18" fill="url(#rsWire)"/>
-      <rect x="204" y="94" width="30" height="36" rx="12" fill="url(#rsCu)" stroke="#8a4515" stroke-width=".8"/>
-      <rect x="446" y="94" width="30" height="36" rx="12" fill="url(#rsCu)" stroke="#8a4515" stroke-width=".8"/>
-      <rect x="204" y="304" width="30" height="36" rx="12" fill="url(#rsCu)" stroke="#8a4515" stroke-width=".8"/>
-      <rect x="446" y="304" width="30" height="36" rx="12" fill="url(#rsCu)" stroke="#8a4515" stroke-width=".8"/>
-      <!-- 轉子：鋼芯＋表面磁鐵 -->
-      <rect x="240" y="150" width="200" height="134" fill="url(#rsCore)"/>
-      <rect x="240" y="136" width="200" height="14" fill="url(#rsNd)" stroke="#7c858e" stroke-width=".8"/>
-      <rect x="240" y="284" width="200" height="14" fill="url(#rsNd)" stroke="#7c858e" stroke-width=".8"/>
-      <!-- 霍爾感測器電路板 -->
-      <rect x="486" y="112" width="10" height="210" fill="url(#rsPcb)"/>
-      <rect x="476" y="138" width="10" height="12" fill="#17212b"/><rect x="476" y="284" width="10" height="12" fill="#17212b"/>
-      <!-- 三相線與霍爾線 -->
-      <path d="M470 100C510 100 520 60 560 56H650" fill="none" stroke="#e8c33a" stroke-width="4"/>
-      <path d="M470 108C514 108 524 68 560 66H650" fill="none" stroke="#1b1b1d" stroke-width="4"/>
-      <path d="M470 116C518 116 528 76 560 76H650" fill="none" stroke="#c5352d" stroke-width="4"/>
-      <g fill="none" stroke-width="1.6">
-        <path d="M496 300C530 300 540 340 570 340H650" stroke="#c5352d"/>
-        <path d="M496 304C530 304 540 346 570 346H650" stroke="#1b1b1d"/>
-        <path d="M496 308C530 308 540 352 570 352H650" stroke="#e8c33a"/>
-        <path d="M496 312C530 312 540 358 570 358H650" stroke="#2f8a4f"/>
-        <path d="M496 316C530 316 540 364 570 364H650" stroke="#235fb4"/>
-      </g>
-      <!-- 轉軸 -->
-      <rect x="28" y="208" width="610" height="18" rx="3" fill="url(#rsSteel)" stroke="#6b737c"/>
-      <line x1="340" y1="60" x2="340" y2="374" stroke="#c5352d" stroke-width="1.6" stroke-dasharray="8 5"/>
-      <text class="b tn" x="347" y="68">C</text><text class="b tn" x="347" y="372">C</text>
-      <!-- 標註 -->
-      <text x="176" y="40" text-anchor="middle">外殼（鋁，不是磁路）</text><path class="rl" d="M190 48L206 72"/>
-      <text x="300" y="40" text-anchor="middle">定子鐵芯</text><path class="rl" d="M300 48V86"/>
-      <text x="440" y="40" text-anchor="middle">定子線圈（不會轉）</text><path class="rl" d="M450 48L460 94"/>
-      <text x="660" y="70">U、V、W 三相線</text><text class="s" x="660" y="88">3 條粗線，接驅動器</text>
-      <text x="660" y="178">霍爾感測器電路板</text><path class="rl" d="M498 182L654 174"/>
-      <text x="660" y="250">後軸承（滾珠）</text><path class="rl" d="M582 246L654 246"/>
-      <text x="660" y="348">霍爾訊號線</text><text class="s" x="660" y="366">5 條細線：5V、GND、Ha、Hb、Hc</text>
-      <text x="70" y="404" text-anchor="middle">轉軸</text><path class="rl" d="M70 390V227"/>
-      <text x="168" y="404" text-anchor="middle">前軸承（滾珠）</text><path class="rl" d="M160 390L144 251"/>
-      <text x="290" y="404" text-anchor="middle">轉子磁鐵</text><path class="rl" d="M290 390V299"/>
-      <text x="420" y="404" text-anchor="middle">轉子鐵芯（鋼）</text><path class="rl" d="M420 390V285"/>
-      <text class="s" x="540" y="422" text-anchor="middle">沒有換向器、沒有碳刷</text>
-    </svg></div>
-    <p class="how"><b>怎麼看這張圖：</b>和有刷馬達的縱剖對照：銅色的線圈從「轉軸上」搬到了「外殼內側」，磁鐵從「外殼內側」搬到了「轉軸上」。後端原本放換向器和碳刷的地方，換成一片綠色的霍爾感測器電路板，它不送電，只負責偵測轉子磁鐵轉到哪裡。電線也從 2 條變成 3 條粗的相線加 5 條細的訊號線。紅色虛線 C 是下一張橫剖圖的位置。</p>
-  </div>
-
-  <div class="prose">
-    <p>外殼常用鋁，因為無刷馬達的磁路由定子鐵芯本身的外圈（軛部）負責，不需要靠外殼導磁。線圈貼著外殼，熱量直接傳到外殼散掉，這是無刷馬達比有刷馬達能長時間大電流運轉的原因之一。</p>
-    <h3>無刷馬達的橫剖：內轉子與外轉子</h3>
-    <p>無刷馬達有兩種排法。<b>內轉子</b>就是上一張圖：線圈在外、磁鐵轉子在裡面，轉速高，常見於電動工具、硬碟。<b>外轉子</b>反過來：線圈在中間不動，外面整個杯子（裝著磁鐵）在轉，力矩大、轉速較低，無人機和電腦風扇的馬達大多是這種。</p>
-  </div>
-
-  <div class="fig real">
-    <div class="sv"><svg viewBox="0 0 900 490" style="min-width:760px" role="img" aria-label="無刷馬達擬真橫剖圖：左邊內轉子型，外圈是鋁外殼與定子軛部，6 個齒向內，每個齒繞一組線圈並標出 U、V、W 三相，中間轉子有 4 片 N、S 交錯的磁鐵，齒間有 3 個霍爾感測器；右邊外轉子型，9 個齒向外放射繞著線圈，外圈是轉動的鋼杯，內側貼著 12 片 N、S 交錯的磁鐵">
-      <text class="b" x="225" y="28" text-anchor="middle">C–C 剖面：內轉子型（6 槽 4 極）</text>
-      <text class="b" x="675" y="28" text-anchor="middle">外轉子型（9 槽 12 極）</text>
-      <g transform="translate(225,240) scale(.92)">
-        <circle r="164" fill="none" stroke="url(#rsAlu)" stroke-width="12"/>
-        <circle r="170" fill="none" stroke="#7c858e"/><circle r="158" fill="none" stroke="#7c858e"/>
-        <circle r="141" fill="none" stroke="url(#rsCore)" stroke-width="32"/>
-        <g id="rsTooth">
-          <rect x="78" y="-12" width="50" height="24" fill="url(#rsCore)"/>
-          <path d="M74.2 -30A80 80 0 0 1 74.2 30L64.9 26.2A70 70 0 0 0 64.9 -26.2Z" fill="url(#rsCore)" stroke="#5d6973" stroke-width=".8"/>
-          <rect x="86" y="-27" width="36" height="15" rx="4" fill="url(#rsCu)"/><rect x="86" y="-27" width="36" height="15" rx="4" fill="url(#rsWire)"/>
-          <rect x="86" y="12" width="36" height="15" rx="4" fill="url(#rsCu)"/><rect x="86" y="12" width="36" height="15" rx="4" fill="url(#rsWire)"/>
-        </g>
-        <use href="#rsTooth" transform="rotate(60)"/><use href="#rsTooth" transform="rotate(120)"/>
-        <use href="#rsTooth" transform="rotate(180)"/><use href="#rsTooth" transform="rotate(240)"/><use href="#rsTooth" transform="rotate(300)"/>
-        <!-- 轉子 -->
-        <circle r="50" fill="url(#rsCoreR)" stroke="#5d6973" stroke-width=".8"/>
-        <g id="rsMagN"><path d="M49 -41.1A64 64 0 0 1 49 41.1L38.3 32.1A50 50 0 0 0 38.3 -32.1Z" fill="#c5352d" stroke="#7a1f1a" stroke-width=".8"/></g>
-        <g id="rsMagS"><path d="M49 -41.1A64 64 0 0 1 49 41.1L38.3 32.1A50 50 0 0 0 38.3 -32.1Z" fill="#235fb4" stroke="#13386e" stroke-width=".8"/></g>
-        <use href="#rsMagN" transform="rotate(45)"/><use href="#rsMagS" transform="rotate(135)"/><use href="#rsMagN" transform="rotate(225)"/><use href="#rsMagS" transform="rotate(315)"/>
-        <g transform="rotate(-45)"><path d="M49 -41.1A64 64 0 0 1 49 41.1L38.3 32.1A50 50 0 0 0 38.3 -32.1Z" fill="#c5352d" stroke="#7a1f1a" stroke-width=".8" opacity="0"/></g>
-        <circle r="10" fill="url(#rsShaftR)" stroke="#6b737c"/>
-        <text class="tw b" x="40" y="45" text-anchor="middle">N</text><text class="tw b" x="-40" y="45" text-anchor="middle">S</text>
-        <text class="tw b" x="-40" y="-35" text-anchor="middle">N</text><text class="tw b" x="40" y="-35" text-anchor="middle">S</text>
-        <!-- 霍爾感測器 -->
-        <rect x="64" y="-5" width="7" height="10" fill="#17212b" transform="rotate(30)"/>
-        <rect x="64" y="-5" width="7" height="10" fill="#17212b" transform="rotate(90)"/>
-        <rect x="64" y="-5" width="7" height="10" fill="#17212b" transform="rotate(150)"/>
-        <!-- 相別 -->
-        <g class="ph">
-          <circle cx="106" cy="0" r="11" fill="#c5352d"/><text x="106" y="5" text-anchor="middle">U</text>
-          <circle cx="-106" cy="0" r="11" fill="#c5352d"/><text x="-106" y="5" text-anchor="middle">U</text>
-          <circle cx="53" cy="91.8" r="11" fill="#1c8757"/><text x="53" y="96.8" text-anchor="middle">V</text>
-          <circle cx="-53" cy="-91.8" r="11" fill="#1c8757"/><text x="-53" y="-86.8" text-anchor="middle">V</text>
-          <circle cx="-53" cy="91.8" r="11" fill="#235fb4"/><text x="-53" y="96.8" text-anchor="middle">W</text>
-          <circle cx="53" cy="-91.8" r="11" fill="#235fb4"/><text x="53" y="-86.8" text-anchor="middle">W</text>
-        </g>
-      </g>
-      <g transform="translate(675,240) scale(1.12)">
-        <circle r="125" fill="none" stroke="url(#rsSteel)" stroke-width="14"/>
-        <circle r="132" fill="none" stroke="#6b737c"/><circle r="118" fill="none" stroke="#6b737c"/>
-        <g id="rsMagO"><path d="M115 -26.5A118 118 0 0 1 115 26.5L105.2 24.3A108 108 0 0 0 105.2 -24.3Z" fill="#c5352d" stroke="#7a1f1a" stroke-width=".6"/></g>
-        <g id="rsMagOs"><path d="M115 -26.5A118 118 0 0 1 115 26.5L105.2 24.3A108 108 0 0 0 105.2 -24.3Z" fill="#235fb4" stroke="#13386e" stroke-width=".6"/></g>
-        <use href="#rsMagO" transform="rotate(30)"/><use href="#rsMagOs" transform="rotate(60)"/><use href="#rsMagO" transform="rotate(90)"/><use href="#rsMagOs" transform="rotate(120)"/>
-        <use href="#rsMagO" transform="rotate(150)"/><use href="#rsMagOs" transform="rotate(180)"/><use href="#rsMagO" transform="rotate(210)"/><use href="#rsMagOs" transform="rotate(240)"/>
-        <use href="#rsMagO" transform="rotate(270)"/><use href="#rsMagOs" transform="rotate(300)"/><use href="#rsMagO" transform="rotate(330)"/><use href="#rsMagOs" transform="rotate(0)"/>
-        <circle r="30" fill="none" stroke="url(#rsCore)" stroke-width="12"/>
-        <g id="rsToothO">
-          <rect x="34" y="-8" width="63" height="16" fill="url(#rsCore)"/>
-          <path d="M100.9 -25.2A104 104 0 0 1 100.9 25.2L93.1 23.2A96 96 0 0 0 93.1 -23.2Z" fill="url(#rsCore)" stroke="#5d6973" stroke-width=".6"/>
-          <rect x="48" y="-15" width="40" height="7" rx="2" fill="url(#rsCu)"/>
-          <rect x="48" y="8" width="40" height="7" rx="2" fill="url(#rsCu)"/>
-        </g>
-        <use href="#rsToothO" transform="rotate(40)"/><use href="#rsToothO" transform="rotate(80)"/><use href="#rsToothO" transform="rotate(120)"/>
-        <use href="#rsToothO" transform="rotate(160)"/><use href="#rsToothO" transform="rotate(200)"/><use href="#rsToothO" transform="rotate(240)"/>
-        <use href="#rsToothO" transform="rotate(280)"/><use href="#rsToothO" transform="rotate(320)"/>
-        <circle r="18" fill="#cfd5db" stroke="#6b737c"/>
-        <circle r="7" fill="url(#rsShaftR)" stroke="#6b737c"/>
-        <path d="M60 -140A152 152 0 0 1 132 -76" fill="none" stroke="#17212b" stroke-width="2" marker-end="url(#rsArrK)" transform="scale(.89)"/>
-      </g>
-      <text class="s" x="800" y="100">杯子在轉</text>
-      <text class="s" x="225" y="438" text-anchor="middle">外圈：鋁外殼＋定子軛部（灰）　6 個齒各繞一組線圈</text>
-      <text class="s" x="225" y="456" text-anchor="middle">U、V、W：同一相的兩組線圈在正對面　黑色小方塊：霍爾感測器 ×3</text>
-      <text class="s" x="225" y="474" text-anchor="middle">中間：轉子鐵芯＋4 片磁鐵（紅 N、藍 S 交錯）</text>
-      <text class="s" x="675" y="438" text-anchor="middle">中間：定子（不動），9 個齒向外放射，各繞一組線圈</text>
-      <text class="s" x="675" y="456" text-anchor="middle">外圈：鋼杯（轉子，會轉），內側貼 12 片磁鐵</text>
-      <text class="s" x="675" y="474" text-anchor="middle">轉軸固定在杯底，跟著杯子一起轉</text>
-    </svg></div>
-    <p class="how"><b>怎麼看這張圖：</b>先分清楚哪一圈會轉。左圖會轉的是中間那一小圈（轉軸＋紅藍磁鐵），外面的齒和線圈不動；右圖相反，中間的齒和線圈不動，最外面的鋼杯連同內側的紅藍磁鐵一起轉。再看線圈：左圖每個齒標了 U、V、W，對面的齒是同一相，兩組串在一起，驅動器每次讓其中兩相通電，就在定子上造出一對磁極，把轉子磁鐵拉過去。</p>
-  </div>
-
-  <div class="prose">
-    <h3>誰來換向：換向器 vs 驅動器</h3>
-    <p>這是兩種馬達最根本的差別。下圖把「從 Arduino 到線圈」的路徑並排畫出來。</p>
-  </div>
-
-  <div class="fig">
-    <div class="sv"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="換相方式對照：有刷馬達由 Arduino 經 L298N H 橋輸出 2 條線，馬達內部的碳刷與換向器做機械式換相；無刷馬達由 Arduino 送 1 條脈波訊號給 ESC 三相驅動器，驅動器依霍爾感測器回報的轉子位置，用 6 個電子開關輪流給 U、V、W 線圈通電">
-      <text class="b" x="20" y="76">有刷</text>
-      <rect class="bxk" x="70" y="46" width="100" height="54" rx="6"/><text x="120" y="78" text-anchor="middle">Arduino</text>
-      <rect class="bxk" x="290" y="46" width="140" height="54" rx="6"/><text x="360" y="70" text-anchor="middle">L298N（H 橋）</text><text class="s" x="360" y="88" text-anchor="middle">只管方向與速度</text>
-      <rect x="490" y="28" width="390" height="90" rx="8" fill="none" style="stroke:var(--muted)" stroke-dasharray="5 4"/><text class="s" x="872" y="44" text-anchor="end">馬達內部</text>
-      <rect class="bxk" x="510" y="52" width="160" height="54" rx="6"/><text x="590" y="76" text-anchor="middle">碳刷＋換向器</text><text class="s" x="590" y="94" text-anchor="middle">機械式換相</text>
-      <rect class="bxk" x="730" y="52" width="130" height="54" rx="6"/><text x="795" y="84" text-anchor="middle">轉子線圈</text>
-      <path class="k" d="M170 73H286" marker-end="url(#rsArrT)"/><text class="s" x="228" y="64" text-anchor="middle">IN1、IN2、ENA</text>
-      <path class="k" d="M430 73H506" marker-end="url(#rsArrT)"/><text class="s" x="468" y="64" text-anchor="middle">2 條線</text>
-      <path class="k" d="M670 79H726" marker-end="url(#rsArrT)"/><text class="s" x="698" y="70" text-anchor="middle">自動切換</text>
-
-      <line x1="20" y1="150" x2="880" y2="150" style="stroke:var(--line)"/>
-
-      <text class="b" x="20" y="226">無刷</text>
-      <rect class="bxk" x="70" y="196" width="100" height="54" rx="6"/><text x="120" y="228" text-anchor="middle">Arduino</text>
-      <rect class="bxk" x="270" y="186" width="200" height="74" rx="6"/><text x="370" y="212" text-anchor="middle">ESC／三相驅動器</text><text class="s" x="370" y="232" text-anchor="middle">6 個電晶體</text><text class="s" x="370" y="249" text-anchor="middle">電子式換相</text>
-      <rect x="600" y="172" width="280" height="156" rx="8" fill="none" style="stroke:var(--muted)" stroke-dasharray="5 4"/><text class="s" x="872" y="188" text-anchor="end">馬達內部</text>
-      <rect class="bxk" x="700" y="196" width="160" height="54" rx="6"/><text x="780" y="220" text-anchor="middle">定子線圈</text><text class="s" x="780" y="238" text-anchor="middle">U、V、W</text>
-      <rect class="bxk" x="620" y="266" width="140" height="48" rx="6"/><text x="690" y="295" text-anchor="middle">霍爾感測器</text>
-      <path class="k" d="M170 223H266" marker-end="url(#rsArrT)"/><text class="s" x="218" y="214" text-anchor="middle">1 條訊號線</text>
-      <path class="k" d="M470 214H696" marker-end="url(#rsArrT)"/><path class="k" d="M470 223H696" marker-end="url(#rsArrT)"/><path class="k" d="M470 232H696" marker-end="url(#rsArrT)"/>
-      <text class="s" x="535" y="206" text-anchor="middle">3 條線 U、V、W</text>
-      <path class="k" d="M800 250V290H764" marker-end="url(#rsArrT)"/><text class="s" x="808" y="276">磁鐵經過</text>
-      <path class="k" d="M620 290H370V264" marker-end="url(#rsArrT)"/><text class="s" x="495" y="282" text-anchor="middle">轉子位置</text>
-      <text class="s" x="120" y="276" text-anchor="middle">1000–2000 µs 脈波</text><text class="s" x="120" y="293" text-anchor="middle">（同舵機訊號）</text>
-    </svg></div>
-    <p class="how"><b>怎麼看這張圖：</b>比較兩行「換相」那一格在哪裡。有刷馬達的換相在馬達裡面（碳刷＋換向器），所以外面的 L298N 只要決定方向和速度，2 條線就夠了。無刷馬達的換相搬到了馬達外面的驅動器，驅動器要知道轉子在哪，所以多了一條從霍爾感測器回到驅動器的路徑；沒有霍爾感測器的型號，則是從 3 條相線上的反電動勢推算轉子位置。</p>
-  </div>
-
-  <div class="prose">
-    <h3>驅動器怎麼換相：六步換相</h3>
-    <p>先看定子怎麼產生磁場。每一相線圈通電後就是一個電磁鐵，電流方向決定齒尖是 N 還是 S。驅動器每次讓兩相通電（一相進、一相出），兩組線圈的磁場合在一起，指向兩個齒之間的某個方向，這就是<b>定子合成磁場</b>。轉子的磁鐵會被這個磁場拉過去，就像指南針被磁鐵吸著轉。</p>
-    <p>如果磁場停著不動，轉子轉到對齊就停了，和有刷馬達沒有換向時一樣。所以驅動器要讓磁場<b>永遠跑在轉子前面</b>：轉子快追上時，就換下一組線圈通電，磁場往前跳 60°。三相各有「＋、−、不接」三種狀態，能讓轉子一直被往前拉的組合剛好有 6 種，輪完一輪再重來，所以叫<b>六步換相</b>（也叫梯形波驅動）。磁場超前轉子 90° 時轉矩最大，六步換相讓它在 60°–120° 之間來回。</p>
-  </div>
-
-  <div class="bench">
-    <div class="bench-title"><h3>六步換相實驗</h3><span>二極轉子的簡化模型 · 慢動作</span></div>
-    <div>
-      <svg id="b6-motor" viewBox="-6 -6 312 312" class="sq" style="width:100%;height:auto" role="img" aria-label="無刷馬達六步換相模擬：外圈定子有 U、V、W 三相、共 6 個齒，中間是二極磁鐵轉子，橘色箭頭是定子線圈合成的磁場方向，三個方塊是霍爾感測器 H1、H2、H3"><circle cx="150" cy="150" r="132" style="fill:none;stroke:var(--steel);stroke-width:16"/><g transform="rotate(0 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cU" x="127" y="32" width="46" height="34" rx="3" style="fill:#d6b21f;opacity:.25"/></g><text x="150.0" y="53.0" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">U</text><text id="b6-tU" x="150.0" y="83.0" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-180 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cU2" x="127" y="32" width="46" height="34" rx="3" style="fill:#d6b21f;opacity:.25"/></g><text x="150.0" y="255.0" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">U′</text><text id="b6-tU2" x="150.0" y="225.0" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(120 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cV" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f9e5b;opacity:.25"/></g><text x="237.5" y="204.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">V</text><text id="b6-tV" x="211.5" y="189.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-60 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cV2" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f9e5b;opacity:.25"/></g><text x="62.5" y="103.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">V′</text><text id="b6-tV2" x="88.5" y="118.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-120 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cW" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f6fb5;opacity:.25"/></g><text x="62.5" y="204.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">W</text><text id="b6-tW" x="88.5" y="189.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-300 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cW2" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f6fb5;opacity:.25"/></g><text x="237.5" y="103.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">W′</text><text id="b6-tW2" x="211.5" y="118.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g id="b6-rotor"><circle cx="150" cy="150" r="52" style="fill:var(--south)"/><path d="M150 98A52 52 0 0 1 150 202Z" style="fill:var(--north)"/><circle cx="150" cy="150" r="7" style="fill:var(--panel)"/></g><text id="b6-rn" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">N</text><text id="b6-rs" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">S</text><g id="b6-field"><path d="M150 150H194" style="stroke:var(--copper);stroke-width:5;stroke-linecap:round"/><path d="M206 150l-14 -8v16z" style="fill:var(--copper)"/></g><rect id="b6-h1" x="196.2" y="117.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="279.9" y="79.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H1</text><rect id="b6-h2" x="95.8" y="117.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="20.1" y="79.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H2</text><rect id="b6-h3" x="146.0" y="204.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="150.0" y="304.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H3</text></svg>
-      <div class="legend">
-        <span><i style="background:#d6b21f"></i>U 相</span><span><i style="background:#2f9e5b"></i>V 相</span><span><i style="background:#2f6fb5"></i>W 相（顏色亮的是正在通電的線圈）</span>
-        <span><i style="background:var(--copper)"></i>定子合成磁場</span><span><i style="background:var(--north)"></i>轉子 N 極</span>
-        <span>齒尖的 N、S：通電線圈在齒尖產生的磁極</span><span>H1–H3 亮起＝感測器前面是轉子的 N 極（輸出 1）</span>
-      </div>
-    </div>
-    <div>
-      <div class="ctl"><div class="ctl-h"><span>三相逆變器（驅動器裡的 6 個開關）</span></div>
-        <svg id="b6-inv" viewBox="-16 0 316 214" style="width:100%;height:auto;max-width:420px" role="img" aria-label="三相逆變器：U、V、W 各有上下兩個開關；上開關接 +V、下開關接 GND。亮起的開關是目前導通的，橘色是電流路徑"><path d="M24 22H276M24 198H276" style="stroke:var(--ink);stroke-width:2"/><text x="20" y="26" text-anchor="end" style="font-size:11px;fill:var(--ink)">+V</text><text x="20" y="202" text-anchor="end" style="font-size:11px;fill:var(--ink)">GND</text><path id="b6-path" d="" style="fill:none;stroke:var(--copper);stroke-width:7;stroke-opacity:.45;stroke-linecap:round;stroke-linejoin:round"/><path d="M60 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="60" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M60 110H82" style="stroke:#d6b21f;stroke-width:3"/><text x="86" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">U</text><rect id="b6-sUH" x="35" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lUH" x="60" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">UH</text><rect id="b6-sUL" x="35" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lUL" x="60" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">UL</text><path d="M150 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="150" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M150 110H172" style="stroke:#2f9e5b;stroke-width:3"/><text x="176" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">V</text><rect id="b6-sVH" x="125" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lVH" x="150" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">VH</text><rect id="b6-sVL" x="125" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lVL" x="150" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">VL</text><path d="M240 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="240" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M240 110H262" style="stroke:#2f6fb5;stroke-width:3"/><text x="266" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">W</text><rect id="b6-sWH" x="215" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lWH" x="240" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">WH</text><rect id="b6-sWL" x="215" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lWL" x="240" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">WL</text></svg></div>
-      <div class="ctl"><div class="ctl-h"><span>轉向</span></div>
-        <div class="seg" id="b6-dir"><button data-v="-1" aria-pressed="true">正轉（順時針）</button><button data-v="1" aria-pressed="false">反轉（逆時針）</button></div></div>
-      <div class="ctl"><div class="ctl-h"><label for="b6-duty">PWM 佔空比（決定轉速）</label><output id="b6-duty-o"></output></div>
-        <input type="range" id="b6-duty" min="10" max="100" step="5" value="50"></div>
-      <div class="seg"><button id="b6-play" aria-pressed="true">播放中</button><button id="b6-next">下一步</button></div>
-      <dl class="read">
-        <div><dt>步驟</dt><dd id="b6-step">–</dd></div>
-        <div><dt>通電</dt><dd id="b6-cur">–</dd></div>
-        <div><dt>霍爾 H1 H2 H3</dt><dd id="b6-hall">–</dd></div>
-        <div><dt>磁場領先轉子</dt><dd id="b6-lead">–</dd></div>
-      </dl>
-    </div>
-    <p class="how"><b>怎麼看這張圖：</b>先按「下一步」一格一格看。每一步只有兩相通電（例如 U → V），兩組線圈的磁場合成橘色箭頭，它永遠比轉子的 N 極超前 60°–120°，轉子就一直被往前拉。轉子轉過 60°，霍爾碼變一個位元，驅動器就換下一步，橘色箭頭往前跳 60°。右邊的逆變器同時顯示：「＋」的那一相是上開關導通（接 +V），「−」的那一相是下開關導通（接 GND），第三相上下都關（不接）。切到「反轉」：同一個霍爾碼改用電流方向相反的那一步，箭頭改成落後，轉子就倒著轉。拉 PWM 佔空比，轉速跟著變。這個模型的轉子只有一對磁極，所以六步剛好轉一圈；真實馬達通常有好幾對（見下方的電角度）。</p>
-  </div>
-
-  <div class="prose">
-    <p>下表是六步的完整內容。「導通的開關」對應實驗右邊的逆變器；霍爾碼是這個模型（H1、H2、H3 相隔 120°）的例子，實際的對應表依感測器的位置而定，要看馬達或驅動器的規格書。</p>
-  </div>
-  <div class="tbl"><table>
-    <thead><tr><th>步驟</th><th>U</th><th>V</th><th>W</th><th>電流</th><th>導通的開關</th><th>霍爾 H1 H2 H3（正轉時）</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>＋</td><td>−</td><td>不接</td><td>U → V</td><td><code>UH</code>、<code>VL</code></td><td><code>011</code></td></tr>
-      <tr><td>2</td><td>＋</td><td>不接</td><td>−</td><td>U → W</td><td><code>UH</code>、<code>WL</code></td><td><code>010</code></td></tr>
-      <tr><td>3</td><td>不接</td><td>＋</td><td>−</td><td>V → W</td><td><code>VH</code>、<code>WL</code></td><td><code>110</code></td></tr>
-      <tr><td>4</td><td>−</td><td>＋</td><td>不接</td><td>V → U</td><td><code>VH</code>、<code>UL</code></td><td><code>100</code></td></tr>
-      <tr><td>5</td><td>−</td><td>不接</td><td>＋</td><td>W → U</td><td><code>WH</code>、<code>UL</code></td><td><code>101</code></td></tr>
-      <tr><td>6</td><td>不接</td><td>−</td><td>＋</td><td>W → V</td><td><code>WH</code>、<code>VL</code></td><td><code>001</code></td></tr>
-    </tbody></table></div>
-
-  <div class="prose">
-    <h3>三相逆變器：6 個開關做出「＋、−、不接」</h3>
-    <p>驅動器裡負責出力的部分叫<b>三相逆變器</b>，可以看成三個「半橋」：每一相有上、下兩個電晶體開關，上開關把這一相接到 +V，下開關把它接到 GND。上開關導通就是「＋」，下開關導通就是「−」，兩個都關就是「不接」（浮接）。和 H 橋比較：H 橋是兩個半橋，管一顆有刷馬達的兩端；三相逆變器是三個半橋，管無刷馬達的三條線。</p>
-    <ul>
-      <li><b>同一相的上下開關絕對不能同時導通</b>：那等於把 +V 直接接到 GND，稱為「直通」或「貫穿」，瞬間大電流會燒掉開關。驅動 IC 在切換時會插入一小段兩個都關的空檔（死區時間）。</li>
-      <li><b>調速</b>：導通的那一步裡，讓上開關以 PWM 快速開關，佔空比越大，線圈的平均電壓越高、轉得越快。和有刷馬達用 PWM 調速是同一個道理。</li>
-      <li><b>反轉</b>：同一個霍爾碼改用電流方向相反的那一步（例如原本 U → V，改成 V → U），磁場就跑到轉子後面，把它往反方向拉。模型 ESC 沒有這個功能時，對調馬達任意兩條相線也能反轉，因為那等於把相序倒過來。</li>
-    </ul>
-    <p>這和有刷馬達的換向器做的是同一件事：轉子轉到哪，就切換到能繼續拉它的那組線圈。差別只在換向器是銅片加碳刷，驅動器是 6 個電晶體加位置感測。</p>
-    <h3>電角度與機械角度、KV 值</h3>
-    <p>上面的實驗轉子只有一對磁極（一個 N、一個 S），六步剛好轉一圈。真實馬達的轉子通常有好幾對磁極，每經過一對磁極，六步就要重來一次：轉子有 p 對磁極時，六步只轉了 <code>360° ÷ p</code>。驅動器看的是磁極的位置，所以把六步一輪叫做「一個<b>電週期</b>（360° 電角度）」，和轉軸實際轉的機械角度分開。</p>
-    <ul>
-      <li>前面橫剖簡圖的 4 極轉子（2 對磁極）：六步轉半圈，一圈要換相 12 次。</li>
-      <li>常見的無人機外轉子馬達（例如 12 槽 14 極，7 對磁極）：一圈要換相 42 次。ESC 規格上的轉速上限常用 eRPM（電轉速）表示：<code>eRPM ＝ 實際轉速 × 磁極對數</code>。</li>
-    </ul>
-    <p>無刷馬達的規格常寫 <b>KV 值</b>，意思是「每伏特的無載轉速」（rpm／V）。例如 1000 KV 的馬達接 7.4 V，無載轉速約 1000 × 7.4 ≈ 7400 rpm；加上負載後會低一些。KV 其實就是<a href="#dynamics">反電動勢常數</a>的倒數：KV 越高，同樣電壓轉得越快，但每安培產生的轉矩越小（轉矩常數約 <code>9.55 ÷ KV</code> N·m／A）。所以高 KV 適合小螺旋槳高轉速，低 KV 適合大螺旋槳或直接驅動輪子。</p>
-    <h3>沒有霍爾感測器：用反電動勢判斷位置</h3>
-    <p>模型用的 ESC 和 3 條線的無人機馬達大多<b>沒有霍爾感測器</b>（無感測器、sensorless）。它利用每一步都有一相「不接」這件事：不接的那一相沒有電流，線端的電壓就是轉子磁鐵掃過它時感應出來的<a href="#dynamics">反電動勢</a>。這個電壓在一步的中間會穿過電源電壓的一半（過零點），ESC 偵測到過零點，再等大約 30° 電角度，就換下一步。</p>
-    <p>代價是：馬達停著的時候沒有反電動勢，ESC 不知道轉子在哪。啟動時只能先「盲推」，照固定的節奏換相，把轉子帶到夠快、反電動勢夠大，才切換成正常控制。所以無感測器的馬達：</p>
-    <ul>
-      <li>啟動時可能抖一下、反轉一點點，或發出嗶聲才轉起來。</li>
-      <li>很低的轉速轉不穩，帶著重負載起步容易失敗。</li>
-    </ul>
-    <p>需要從靜止平順起步、低速出大力的用途（遙控攀岩車、電動自行車、機器人輪子）就會選<b>有霍爾感測器</b>的馬達與驅動器。</p>
-    <h3>六步換相與正弦驅動（FOC）</h3>
-    <p>六步換相的磁場是一格一格跳的（每次 60° 電角度），轉矩會跟著小幅起伏，低速時特別明顯，也是無刷馬達「嗡嗡」高頻聲的來源之一。另一種做法是讓三相同時通上正弦變化的電流，合成磁場就能平順地連續旋轉，稱為<b>正弦驅動</b>。</p>
-    <p>更進一步的是 <b>FOC（磁場導向控制）</b>：驅動器即時量測各相電流與轉子角度，計算後讓定子磁場一直維持在超前轉子 90° 的位置，直接控制「產生轉矩的那一部分電流」。這樣轉矩平順、安靜、效率高，低速甚至停在某個角度都能控制。電動車、電動自行車、安靜的家電風扇和相機雲台都用這類控制。代價是需要電流量測與較強的運算，Arduino Uno 只適合小功率的實驗（見下面的方式 3）。</p>
-    <h3>完整比較</h3>
-  </div>
-
-  <div class="tbl"><table>
-    <thead><tr><th>項目</th><th>有刷直流馬達</th><th>無刷直流馬達（BLDC）</th></tr></thead>
-    <tbody>
-      <tr><td>線圈在哪</td><td>轉子（會轉）</td><td>定子（固定）</td></tr>
-      <tr><td>磁鐵在哪</td><td>定子（機殼內側）</td><td>轉子</td></tr>
-      <tr><td>誰負責換相</td><td>碳刷＋換向器（機械式）</td><td>驅動器（電子式），靠霍爾感測器或反電動勢判斷轉子位置</td></tr>
-      <tr><td>引線</td><td>2 條</td><td>3 條相線；有霍爾感測器的另加 5 條細線</td></tr>
-      <tr><td>直接接電池</td><td>會轉；對調兩條線就反轉</td><td>不會轉，一定要經過驅動器</td></tr>
-      <tr><td>驅動電路</td><td>H 橋（L298N、TB6612）</td><td>三相驅動器、ESC（電子調速器）</td></tr>
-      <tr><td>Arduino 怎麼控制</td><td>IN 腳決定方向，<code>analogWrite()</code> 調速</td><td>送脈波給 ESC（用 <code>Servo</code> 程式庫），或給驅動板 PWM 與方向訊號</td></tr>
-      <tr><td>效率（典型值）</td><td>小型約 50–75%</td><td>約 80–90%</td></tr>
-      <tr><td>壽命（典型值）</td><td>受碳刷磨耗限制，小型馬達數百到數千小時</td><td>主要看軸承，可達數萬小時</td></tr>
-      <tr><td>散熱</td><td>線圈在轉子裡，熱不容易散出</td><td>線圈貼著外殼，容易散熱</td></tr>
-      <tr><td>火花與雜訊</td><td>碳刷會產生火花與電磁干擾</td><td>沒有火花，較安靜</td></tr>
-      <tr><td>價格與複雜度</td><td>便宜、接線簡單</td><td>馬達加驅動器較貴、控制較複雜</td></tr>
-      <tr><td>常見用途</td><td>TT 馬達、玩具、電動牙刷、汽車車窗</td><td>無人機、電腦風扇、硬碟、電動車、吸塵器</td></tr>
-    </tbody></table></div>
-
-  <div class="prose">
-    <h3>用 Arduino 控制無刷馬達：三種方式</h3>
-    <p>Arduino 本身不直接切換三相電流，那是驅動器的工作。差別在 Arduino 用什麼訊號告訴驅動器「要多快、往哪轉」：</p>
-  </div>
-  <div class="tbl"><table>
-    <thead><tr><th>方式</th><th>馬達與驅動器</th><th>Arduino 怎麼控制</th><th>適合</th></tr></thead>
-    <tbody>
-      <tr><td>1　模型用 ESC</td><td>3 線無刷馬達＋ESC（多半無感測器）</td><td>舵機訊號：<code>Servo</code> 程式庫的 <code>writeMicroseconds()</code></td><td>螺旋槳、遙控車；高轉速、不需要很低速</td></tr>
-      <tr><td>2　內建驅動器</td><td>馬達自帶驅動板，或無刷馬達＋霍爾式驅動板</td><td>PWM 腳 <code>analogWrite()</code> 調速、DIR 腳 <code>digitalWrite()</code> 換方向、FG 腳用中斷讀轉速</td><td>機器人輪子、風扇、泵；用法最接近有刷馬達</td></tr>
-      <tr><td>3　FOC 驅動板</td><td>雲台馬達（低 KV）＋三相驅動板＋角度感測器</td><td>SimpleFOC 等程式庫，可做速度與角度控制</td><td>需要平順低速或定位的機構</td></tr>
-    </tbody></table></div>
-  <div class="prose">
-    <h3>方式 1：模型用 ESC</h3>
-    <p>模型用的無刷馬達通常搭配 <b>ESC</b>（電子調速器）。ESC 的控制訊號和舵機一樣：每 20 毫秒一個脈波，脈波寬度約 1000 µs 代表停止、2000 µs 代表全速（典型值，各廠牌略有不同）。所以 Arduino 可以直接用 <code>Servo</code> 程式庫控制它，只是 <code>writeMicroseconds()</code> 的數值代表的是油門大小，不是角度。</p>
-  </div>
-  <div class="tbl"><table>
-    <thead><tr><th>從</th><th>接到</th><th>說明</th></tr></thead>
-    <tbody>
-      <tr><td>電池（例如 2S 鋰電池）</td><td>ESC 的粗電源線</td><td>紅＋、黑−，電壓依 ESC 與馬達規格</td></tr>
-      <tr><td>ESC 的 3 條輸出線</td><td>馬達的 3 條線</td><td>順序不拘；轉向反了，對調其中任意兩條</td></tr>
-      <tr><td>ESC 訊號線（白或黃）</td><td><code>Arduino D9</code></td><td>和舵機訊號線一樣</td></tr>
-      <tr><td>ESC 訊號接地（黑或棕）</td><td><code>Arduino GND</code></td><td>共地</td></tr>
-      <tr><td>ESC 訊號紅線（BEC 5V 輸出）</td><td>先不接</td><td>Arduino 用 USB 供電時不要接，避免兩個 5V 電源互衝</td></tr>
-    </tbody></table></div>
-  <div class="warn"><b>測試前一定要拆掉螺旋槳。</b>無刷馬達轉速很高，程式出錯或 ESC 解鎖時突然全速，螺旋槳會造成嚴重割傷。馬達也要用螺絲固定在桌上，不要用手拿著。</div>
-<pre class="code">// 用 ESC 控制無刷馬達（訊號和舵機相同）
-#include &lt;Servo.h&gt;
-
-Servo esc;                     // 把 ESC 當成一顆舵機來控制
-const int ESC_PIN = 9;
-
-void setup() {
-  esc.attach(ESC_PIN);
-  esc.writeMicroseconds(1000); // 最低油門：多數 ESC 要先收到最低油門才會「解鎖」
-  delay(3000);                 // 等 ESC 發出解鎖完成的嗶聲
-}
-
-void loop() {
-  // 慢慢加速到 1300 µs（約三成油門），停 2 秒，再慢慢減速
-  for (int us = 1000; us &lt;= 1300; us += 10) { esc.writeMicroseconds(us); delay(50); }
-  delay(2000);
-  for (int us = 1300; us &gt;= 1000; us -= 10) { esc.writeMicroseconds(us); delay(50); }
-  delay(2000);
-}</pre>
-  <div class="prose">
-    <p>不同廠牌的 ESC 解鎖方式、油門範圍與嗶聲意義都不一樣，第一次使用前先看說明書；有些 ESC 需要先做「油門行程校正」。這支程式沒有在實體上測試過，最大值刻意只到 1300 µs，確認一切正常後再慢慢放寬。</p>
-    <p>多數無人機用的 ESC 只能單向轉。遙控車用的 ESC 通常可以倒車：中間值（約 1500 µs）是停止，往上是前進、往下是倒車，細節依型號而定。新的無人機 ESC 也支援 DShot 等數位協定，但用舵機脈波最簡單，Arduino 不需要額外的程式庫。</p>
-    <h3>方式 2：內建驅動器的無刷馬達</h3>
-    <p>很多小型無刷馬達（常見 5 條線）把三相驅動器做在馬達後面的電路板上，對外只留電源、GND、<b>PWM</b>（調速）、<b>DIR</b>（方向）、<b>FG</b>（轉速回授，每轉固定幾個脈波）。也有把霍爾式無刷馬達接到獨立驅動板的組合，控制腳一樣是這幾支。這種用法最接近「有刷馬達＋L298N」：Arduino 只送調速和方向，換相在驅動器裡完成。</p>
-    <ul>
-      <li><b>電源分開、共地</b>：馬達電源接它自己的電池或電源供應器，GND 和 Arduino 的 GND 接在一起，和有刷馬達的規則一樣。</li>
-      <li><b>先看規格書的 PWM 規定</b>：有些型號的 PWM 是反相的（低電位＝全速）、有些要求 15–25 kHz 的頻率；Uno 的 <code>analogWrite()</code> 只有約 490 Hz（D5、D6 約 980 Hz），不符合時要改計時器設定。</li>
-      <li><b>換方向前先停</b>：高速時直接切換 DIR，馬達會急停反轉，電流很大。先把 PWM 降到 0、等它停下來再切換。</li>
-      <li><b>FG 用中斷計數</b>：FG 多半是開集極輸出，用 <code>INPUT_PULLUP</code>。轉速 ＝ 每分鐘的脈波數 ÷ 每轉脈波數，和閉迴路一節的<a href="#control">編碼器測速</a>是同一個方法。</li>
-    </ul>
-  </div>
-<pre class="code">// 方式 2：內建驅動器的無刷馬達（PWM 調速、DIR 方向、FG 測速）
-const int PWM_PIN = 9;          // 調速：接馬達的 PWM 腳
-const int DIR_PIN = 8;          // 方向：接馬達的 DIR（或 CW/CCW）腳
-const int FG_PIN  = 2;          // 轉速回授：接 FG 腳（Uno 的 D2 可以用中斷）
-const int PULSES_PER_REV = 6;   // 轉一圈有幾個 FG 脈波：看規格書（常見是磁極對數或它的 3 倍）
-
-volatile unsigned long fgCount = 0;
-void onFG() { fgCount++; }      // 每個 FG 脈波進來一次
-
-void setup() {
-  pinMode(DIR_PIN, OUTPUT);
-  pinMode(FG_PIN, INPUT_PULLUP);          // FG 多半是開集極輸出，需要上拉
-  attachInterrupt(digitalPinToInterrupt(FG_PIN), onFG, FALLING);
-  Serial.begin(9600);
-  digitalWrite(DIR_PIN, LOW);             // 方向：先停下來才可以改
-  analogWrite(PWM_PIN, 80);               // 低速開始測試
-}
-
-void loop() {
-  static unsigned long last = 0;
-  if (millis() - last &gt;= 500) {           // 每 0.5 秒算一次轉速
-    last = millis();
-    noInterrupts();
-    unsigned long n = fgCount;
-    fgCount = 0;
-    interrupts();
-    float rpm = n * 120.0 / PULSES_PER_REV;   // 0.5 秒的脈波數 × 120 ＝ 每分鐘的脈波數
-    Serial.println(rpm);
-  }
-}</pre>
-  <div class="prose">
-    <p>這支程式沒有在實體上測試過；腳位名稱、PWM 極性與每轉脈波數依型號而定，第一次使用先用低速確認轉向與讀數合理。</p>
-    <h3>方式 3：FOC 驅動板與雲台馬達</h3>
-    <p>想要無刷馬達慢慢轉、停在指定角度，可以用低 KV 的<b>雲台馬達</b>，搭配小型三相驅動板（例如以 DRV8313 這類晶片做的板子）和磁性角度感測器（例如 AS5600），在 Arduino 上用 <b>SimpleFOC</b> 程式庫做 FOC 控制。程式裡設定極對數、電源電壓和控制模式（電壓、速度或角度），就能讓它像一顆沒有齒輪的伺服馬達。Uno 的運算能力只夠小功率、低速的實驗，大功率或高轉速的應用要用更快的微控制器與專用驅動器。</p>
-    <h3 id="bldc-reverse">正反轉控制：原理、控制器與程式</h3>
-    <p><b>原理</b>：無刷馬達往哪邊轉，由定子磁場往哪邊跑決定。六步換相實驗裡切到「反轉」就看得到：同一個霍爾碼，驅動器改用電流方向相反的那一步，磁場從「超前」轉子變成「落後」，轉子就被往反方向拉，整個換相順序倒過來走（1→6→5→4→3→2）。對調馬達任意兩條相線，也等於把相序倒過來，所以同樣會反轉。和有刷馬達比較：有刷馬達靠 H 橋把兩條線的正負對調；無刷馬達靠驅動器改變換相順序，三條線的正負不必對調。</p>
-    <p><b>需要什麼控制器</b>：能不能「用程式」切換正反轉，要看驅動器支不支援。</p>
-  </div>
-  <div class="tbl"><table>
-    <thead><tr><th>驅動器</th><th>能不能用程式反轉</th><th>怎麼做</th></tr></thead>
-    <tbody>
-      <tr><td>無人機用的單向 ESC</td><td>不能（出廠設定）</td><td>對調任意兩條相線，方向就固定反過來；有些 ESC 可以用設定軟體改成反向或「3D 模式」（雙向，中間值是停止）</td></tr>
-      <tr><td>遙控車用的雙向 ESC（有倒車）</td><td>可以</td><td>脈波 1500 µs 停止，大於前進、小於倒車；很多型號從前進直接切到倒車會先當成煞車，要回到中間值再給一次才會倒車</td></tr>
-      <tr><td>內建驅動器馬達、霍爾式驅動板</td><td>可以</td><td>切換 DIR 腳的電位；先減速到停再切換</td></tr>
-      <tr><td>FOC 驅動板</td><td>可以</td><td>目標速度或角度給負值即可，平順通過零速</td></tr>
-      <tr><td>兩線、內建驅動器的無刷馬達（風扇類）</td><td>不能</td><td>轉向在出廠時固定；正負極對調不會反轉，可能燒掉電路（見<a href="#bldc-2wire">只有兩條線的無刷馬達</a>）</td></tr>
-    </tbody></table></div>
-  <div class="prose">
-    <p><b>程式實作</b>的重點只有一個：<b>先停下來，再換方向</b>。高速時直接反向，馬達的反電動勢和電源電壓同方向疊加，電流會衝得很大，可能讓 ESC 或驅動器進入保護、甚至燒毀；機構也會受到很大的衝擊。下面兩支程式分別對應雙向 ESC 與有 DIR 腳的馬達，都先把速度降到 0、等一下，再往反方向加速。</p>
-  </div>
-<pre class="code">// 正反轉 A：可倒車的雙向 ESC（1500 µs 停止，往上前進、往下倒車）
-#include &lt;Servo.h&gt;
-
-Servo esc;
-const int ESC_PIN = 9;
-const int NEUTRAL = 1500;      // 停止（中間值，依 ESC 校正結果）
-const int SPAN = 300;          // 先只用 ±300 µs（約三成油門），確認正常再放寬
-
-int lastSign = 0;              // 上一次的方向：1 前進、-1 倒車、0 停
-
-// power：-100（全速倒車）～ 0（停）～ 100（全速前進）
-void setPower(int power) {
-  power = constrain(power, -100, 100);
-  int sign = (power &gt; 0) - (power &lt; 0);
-  if (sign != 0 &amp;&amp; lastSign != 0 &amp;&amp; sign != lastSign) {
-    esc.writeMicroseconds(NEUTRAL);   // 換方向：先回到停止，等馬達停下來
-    delay(800);
-  }
-  esc.writeMicroseconds(NEUTRAL + power * SPAN / 100);
-  if (sign != 0) lastSign = sign;
-}
-
-void setup() {
-  esc.attach(ESC_PIN);
-  esc.writeMicroseconds(NEUTRAL);     // 開機先給停止訊號，讓 ESC 完成解鎖
-  delay(3000);
-}
-
-void loop() {
-  setPower(40);   delay(2000);        // 前進
-  setPower(0);    delay(1000);
-  setPower(-40);  delay(2000);        // 倒車
-  setPower(0);    delay(1000);
-}</pre>
-<pre class="code">// 正反轉 B：有 DIR 腳的無刷馬達（先減速到停，再切換方向）
-const int PWM_PIN = 9, DIR_PIN = 8, FG_PIN = 2;
-volatile unsigned long fgCount = 0;
-void onFG() { fgCount++; }
-
-int current = 0;               // 目前的速度：-255 ～ 255，正負號代表方向
-
-bool stopped() {               // 200 ms 內沒有 FG 脈波，就當作已經停了
-  noInterrupts(); fgCount = 0; interrupts();
-  delay(200);
-  noInterrupts(); unsigned long n = fgCount; interrupts();
-  return n == 0;
-}
-
-void setSpeed(int target) {
-  target = constrain(target, -255, 255);
-  bool flip = (target &gt; 0 &amp;&amp; current &lt; 0) || (target &lt; 0 &amp;&amp; current &gt; 0);
-  if (flip) {
-    for (int v = abs(current); v &gt; 0; v -= 5) { analogWrite(PWM_PIN, v); delay(10); }  // 緩減速
-    analogWrite(PWM_PIN, 0);
-    for (int i = 0; i &lt; 25 &amp;&amp; !stopped(); i++) {}   // 最多等 5 秒
-    current = 0;
-  }
-  if (target != 0) digitalWrite(DIR_PIN, target &gt; 0 ? LOW : HIGH);   // 哪個電位是正轉看規格書
-  int from = abs(current), to = abs(target);
-  int step = from &lt; to ? 5 : -5;
-  for (int v = from; v != to &amp;&amp; abs(v - to) &gt;= 5; v += step) { analogWrite(PWM_PIN, v); delay(10); }  // 緩加減速
-  analogWrite(PWM_PIN, to);
-  current = target;
-}
-
-void setup() {
-  pinMode(DIR_PIN, OUTPUT);
-  pinMode(FG_PIN, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(FG_PIN), onFG, FALLING);
-}
-
-void loop() {
-  setSpeed(120);   delay(3000);   // 正轉
-  setSpeed(-120);  delay(3000);   // 自動：減速 → 等停 → 換方向 → 加速
-  setSpeed(0);     delay(2000);
-}</pre>
-  <div class="prose">
-    <p>兩支程式都沒有在實體上測試過。雙向 ESC 的中間值、倒車方式（要不要「點兩下」）依型號而定，先拆掉螺旋槳或讓輪子懸空測試；DIR 腳哪個電位是正轉、PWM 是否反相，要看馬達的規格書。程式 B 的 <code>setSpeed()</code> 和有刷馬達用 L298N 的 <code>setMotor()</code> 寫法很像，差別只是方向由 DIR 腳決定，而不是 IN1、IN2。</p>
-    <h3>該選哪一種</h3>
-    <ul>
-      <li><b>課堂專題、自走車、玩具</b>：有刷馬達。便宜、2 條線、用 L298N 就能控制，TT 馬達就是這類。</li>
-      <li><b>需要高轉速、長時間運轉、效率高</b>（無人機、風扇、長時間運轉的機構）：無刷馬達，搭配 ESC 或專用驅動器。</li>
-      <li><b>需要準確角度</b>：兩者都不是首選，改用舵機或步進馬達，見<a href="motor-types-b01.html#choose">馬達總覽的「怎麼選」</a>。</li>
-    </ul>
-  </div>
-
-  <div class="myth">
-    <h4>常見誤會</h4>
-    <ul>
-      <li>「無刷馬達接上電池就會轉」：不會。它沒有換向器，一定要有驅動器輪流切換三相電流。</li>
-      <li>「3 條線的馬達就是步進馬達」：不一定。模型用無刷馬達也是 3 條線；步進馬達通常是 4 條或 6 條。</li>
-      <li>「KV 值越高，馬達越有力」：不對。KV 高代表每伏特轉得快，但每安培的轉矩比較小。大螺旋槳或直接驅動輪子反而要選低 KV。</li>
-      <li>「無刷馬達反轉要買專用的驅動器」：模型 ESC 不能設定方向時，對調馬達任意兩條相線就能反轉。</li>
-      <li>「舵機裡面是無刷馬達」：一般的 MG996R、SG90 裡面是小型有刷馬達，只有部分高階舵機才用無刷馬達。</li>
-      <li>「無刷馬達比較好，所以什麼都該換成無刷」：無刷馬達要另外配驅動器，控制也較複雜；小專題用有刷馬達通常更划算。</li>
-    </ul>
-  </div>
-  <div class="recap">
-    <h4>重點回顧</h4>
-    <ul>
-      <li>無刷馬達把線圈放在定子、磁鐵放在轉子，所以不需要碳刷。</li>
-      <li>換相從馬達裡的換向器，搬到馬達外的驅動器；驅動器靠霍爾感測器或反電動勢知道轉子位置。</li>
-      <li>六步換相：每次兩相通電，讓定子磁場超前轉子 60°–120°；轉子每轉過 60° 電角度就換一步。驅動器是三個半橋、6 個開關。</li>
-      <li>沒有霍爾感測器的 ESC 用不接那一相的反電動勢判斷位置，所以低速與起步較弱；FOC 用正弦電流讓磁場連續旋轉，平順安靜。</li>
-      <li>有刷：2 條線、H 橋。無刷：3 條線、ESC 或三相驅動器；模型 ESC 用和舵機相同的脈波控制。</li>
-    </ul>
-  </div>
-</section>
-
 <!-- ============ 2 動態 ============ -->
 <section id="dynamics">
   <h2>馬達特性與動態模擬</h2>
@@ -1578,6 +977,7 @@ void loop() {
   <div class="prose">
 
     <h3>要能正反轉：H 橋</h3>
+    <p>（這裡講的是有刷馬達；無刷馬達的正反轉見<a href="#bldc-reverse">無刷馬達的正反轉控制</a>。）</p>
     <p>要讓直流馬達反轉，只要把接在它兩端的正負極對調。H 橋就是用四個電子開關自動做這件事：馬達兩端各自可以接到電源或接地，四個開關與馬達排起來像英文字母 H，馬達在中間的橫槓上。</p>
     <p>對照 L298N 模組：<b>IN1 管左半邊</b>（Q1、Q2，接到端子 OUT1），<b>IN2 管右半邊</b>（Q3、Q4，接到端子 OUT2）。IN 是高電位時上面的開關導通（那一端接到 +Vs），低電位時下面的開關導通（那一端接到 GND）。<b>ENA</b> 是這一組的總開關：ENA 為低時四個開關全部斷開。</p>
   </div>
@@ -2044,6 +1444,629 @@ PWM = 限制在 −255 ~ 255 的 u（正負號決定轉向）</div>
       <li>開迴路會隨負載掉速；閉迴路是量測、比較、修正的循環。</li>
       <li>編碼器 A、B 相差 90°：數邊緣得到角度，看誰先得到轉向；11 PPR × 4 = 每轉 44 計數。</li>
       <li>速度控制用 PI，並做好固定取樣週期、輸出限幅與抗積分飽和。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 4b 無刷：結構與原理 ============ -->
+<section id="brushless">
+  <h2>無刷馬達：結構與原理</h2>
+  <div class="prose">
+    <p class="q"><b>這一節回答：</b>無人機、電腦風扇用的「無刷馬達」和 TT 馬達裡的有刷馬達，構造差在哪裡？沒有碳刷，電流要怎麼換向？驅動器裡面在做什麼？前面講過的反電動勢、H 橋與 PWM，在無刷馬達上會再用到一次。</p>
+  </div>
+  <p class="key">無刷馬達把線圈和磁鐵的位置對調：線圈固定在外面不動，磁鐵裝在轉子上。線圈不動，就不需要碳刷滑動接觸；原本由換向器做的「切換電流」，改由驅動器裡的電子開關來做。</p>
+  <div class="prose">
+    <p>為什麼對調之後就不需要碳刷？有刷馬達的線圈在轉子上，一直在轉，外面的電線沒辦法直接接上去，只好靠碳刷在換向器上滑動送電。無刷馬達的線圈固定在外殼上，電線可以直接焊上去，不必滑動接觸。</p>
+    <p>但換向這件事還是要有人做：線圈的電流必須跟著轉子的位置切換，轉子才會一直被拉著轉。有刷馬達的換向器是「轉到哪就自動切到哪」的機械開關；無刷馬達沒有它，所以要外接驅動器，由驅動器判斷轉子轉到哪裡，再決定給哪兩組線圈通電。</p>
+  </div>
+
+  <div class="prose">
+    <h3 id="bldc-parts">無刷馬達：同樣的零件，位置對調</h3>
+    <p>無刷直流馬達（BLDC）裡面一樣有磁鐵、矽鋼片鐵芯和銅線圈，差別在擺放位置：<b>線圈固定在外圈不動，磁鐵裝在轉子上</b>，後端也沒有換向器和碳刷。下圖是最常見的內轉子型（電腦風扇、無人機用的是磁鐵在外圈轉動的外轉子型），畫法、方向和比例都和<a href="#structure">結構與原理</a>一節的有刷馬達縱剖簡圖相同。</p>
+  </div>
+
+  <div class="fig">
+    <div class="sv"><svg viewBox="0 0 760 310" style="min-width:620px" role="img" aria-label="內轉子型無刷直流馬達沿轉軸剖開的側視圖，和有刷馬達的縱剖簡圖同方向同比例：外殼內側固定著矽鋼片定子鐵芯與三相線圈，轉子是貼著 N、S 磁鐵的鐵芯，後端是霍爾感測器電路板，引出 3 條相線與 5 條霍爾訊號線；沒有換向器與電刷">
+      <!-- 轉軸 -->
+      <rect x="24" y="144" width="476" height="12" class="ft"/>
+      <!-- 外殼 -->
+      <rect x="120" y="60" width="360" height="180" rx="10" style="fill:none;stroke:var(--muted);stroke-width:8"/>
+      <!-- 定子鐵芯（固定在外殼內側） -->
+      <rect x="180" y="66" width="240" height="40" class="ft"/>
+      <rect x="180" y="194" width="240" height="40" class="ft"/>
+      <path class="gr" d="M204 66V106M228 66V106M252 66V106M276 66V106M300 66V106M324 66V106M348 66V106M372 66V106M396 66V106M204 194V234M228 194V234M252 194V234M276 194V234M300 194V234M324 194V234M348 194V234M372 194V234M396 194V234" style="stroke:var(--panel);stroke-opacity:.6"/>
+      <!-- 定子線圈：鐵芯兩端凸出的線圈端部 -->
+      <rect x="162" y="70" width="18" height="34" class="fc"/><rect x="420" y="70" width="18" height="34" class="fc"/>
+      <rect x="162" y="196" width="18" height="34" class="fc"/><rect x="420" y="196" width="18" height="34" class="fc"/>
+      <!-- 轉子：鐵芯＋表面磁鐵 -->
+      <rect x="200" y="122" width="200" height="56" class="ft"/>
+      <rect x="200" y="110" width="200" height="12" class="fn"/><text x="300" y="120" text-anchor="middle" class="b tw" style="font-size:10px">N</text>
+      <rect x="200" y="178" width="200" height="12" class="fs"/><text x="300" y="188" text-anchor="middle" class="b tw" style="font-size:10px">S</text>
+      <text x="300" y="140" text-anchor="middle" class="b">轉子</text>
+      <!-- 霍爾感測器電路板 -->
+      <rect x="448" y="92" width="10" height="116" style="fill:var(--good)"/>
+      <rect x="438" y="112" width="10" height="10" class="fk"/><rect x="438" y="178" width="10" height="10" class="fk"/>
+      <!-- 軸承 -->
+      <rect x="110" y="136" width="20" height="28" class="bx"/>
+      <rect x="466" y="136" width="20" height="28" class="bx"/>
+      <!-- 三相線（粗）與霍爾訊號線（細） -->
+      <path d="M438 78C470 78 480 70 520 70H600" style="fill:none;stroke:#d6b21f;stroke-width:4"/>
+      <path d="M438 88C470 88 484 86 520 86H600" style="fill:none;stroke:#2f9e5b;stroke-width:4"/>
+      <path d="M438 98C466 98 486 102 520 102H600" style="fill:none;stroke:#2f6fb5;stroke-width:4"/>
+      <path d="M458 196C490 196 500 200 520 200H600M458 200C490 200 500 208 520 208H600M458 204C490 204 500 216 520 216H600M458 208C490 208 500 224 520 224H600M458 212C490 212 500 232 520 232H600" style="fill:none;stroke:var(--muted);stroke-width:1.5"/>
+      <text x="608" y="74" class="b" style="font-size:11px">U</text><text x="608" y="90" class="b" style="font-size:11px">V</text><text x="608" y="106" class="b" style="font-size:11px">W</text>
+      <text x="630" y="90">3 條相線</text>
+      <text x="608" y="220">5 條霍爾訊號線</text><text x="608" y="238" class="s">（5V、GND、H1–H3）</text>
+      <!-- 上方標註 -->
+      <text x="110" y="34" text-anchor="middle">外殼（常用鋁）</text><path class="km" d="M120 40L132 60"/>
+      <text x="270" y="34" text-anchor="middle">定子鐵芯（不動）</text><path class="km" d="M270 40V66"/>
+      <text x="420" y="34" text-anchor="middle">定子線圈（三相）</text><path class="km" d="M424 40L430 70"/>
+      <text x="560" y="34" text-anchor="middle">霍爾感測器</text><path class="km" d="M548 40L452 92"/>
+      <!-- 下方標註 -->
+      <text x="60" y="292" text-anchor="middle">轉軸</text><path class="km" d="M60 276V158"/>
+      <text x="150" y="292" text-anchor="middle">軸承</text><path class="km" d="M146 276L122 166"/>
+      <text x="300" y="292" text-anchor="middle">轉子磁鐵（會轉）</text><path class="km" d="M300 276V190"/><circle cx="300" cy="190" r="2.5" style="fill:var(--ink)"/>
+      <text x="476" y="276" text-anchor="middle" class="s">後端：沒有換向器、</text><text x="476" y="292" text-anchor="middle" class="s">沒有碳刷</text>
+      <text x="24" y="128" class="s">出力軸端</text>
+    </svg></div>
+    <p class="how"><b>怎麼看這張圖：</b>和<a href="#structure">結構與原理</a>一節的有刷馬達縱剖簡圖對照著看。會轉的轉子上只有磁鐵（上 N、下 S），沒有線圈；線圈改繞在外圈不動的定子鐵芯上，所以電線可以直接從線圈拉出來，不需要碳刷滑動送電。後端原本放換向器和碳刷的位置，換成一片霍爾感測器電路板，負責告訴驅動器「轉子現在轉到哪裡」。磁鐵在有刷馬達是定子、在這裡是轉子，位置對調了。</p>
+  </div>
+
+  <div class="prose">
+    <p>再從出力軸端看一次橫剖。下圖左邊是標準的三相無刷馬達，右邊是電腦風扇這類外面只有兩條線的無刷馬達。</p>
+  </div>
+
+  <div class="fig">
+    <div class="sv"><svg id="bldc-xsec" viewBox="0 0 880 400" style="min-width:720px" role="img" aria-label="無刷馬達的橫剖簡圖。左：三相內轉子，外圈定子有 6 個齒，線圈依序是 U、V、W、U、V、W，中間轉子表面有 N、S、N、S 四片磁鐵，槽口有 H1、H2、H3 三個霍爾感測器，外面接 3 條相線與霍爾訊號線。右：電腦風扇型，外轉子，中間不動的定子有 4 個齒與線圈，定子中心是電路板，板上有驅動 IC，槽口有一顆霍爾 IC，外圈轉子是鋼杯內貼磁鐵環；外面只有正負兩條線"><text x="220" y="26" text-anchor="middle" class="b">三相無刷（內轉子）</text><circle cx="220" cy="200" r="152" style="fill:none;stroke:var(--muted);stroke-width:6"/><path class="ft" style="fill-rule:evenodd;" d="M74 200A146 146 0 1 0 366 200A146 146 0 1 0 74 200ZM100 200A120 120 0 1 0 340 200A120 120 0 1 0 100 200Z"/><g transform="rotate(0 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(0 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="220.0" cy="97.0" r="8" style="fill:#d6b21f"/><text x="220.0" y="100.5" text-anchor="middle" class="b tw" style="font-size:9.5px">U</text><g transform="rotate(60 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(60 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="309.2" cy="148.5" r="8" style="fill:#2f9e5b"/><text x="309.2" y="152.0" text-anchor="middle" class="b tw" style="font-size:9.5px">V</text><g transform="rotate(120 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(120 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="309.2" cy="251.5" r="8" style="fill:#2f6fb5"/><text x="309.2" y="255.0" text-anchor="middle" class="b tw" style="font-size:9.5px">W</text><g transform="rotate(180 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(180 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="220.0" cy="303.0" r="8" style="fill:#d6b21f"/><text x="220.0" y="306.5" text-anchor="middle" class="b tw" style="font-size:9.5px">U</text><g transform="rotate(240 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(240 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="130.8" cy="251.5" r="8" style="fill:#2f9e5b"/><text x="130.8" y="255.0" text-anchor="middle" class="b tw" style="font-size:9.5px">V</text><g transform="rotate(300 220 200)"><rect class="ft" x="209.0" y="79" width="22" height="37"/><rect class="ft" x="198.0" y="116" width="44" height="7"/></g><g transform="rotate(300 220 200)"><rect class="fc" x="198.0" y="84" width="11" height="26"/><rect class="fc" x="231.0" y="84" width="11" height="26"/></g><circle cx="130.8" cy="148.5" r="8" style="fill:#2f6fb5"/><text x="130.8" y="152.0" text-anchor="middle" class="b tw" style="font-size:9.5px">W</text><path class="fn" style="" d="M269.1 147.3A72 72 0 0 0 170.9 147.3L180.4 157.6A58 58 0 0 1 259.6 157.6Z"/><text x="220.0" y="139.0" text-anchor="middle" class="b tw" style="font-size:11px">N</text><path class="fs" style="" d="M167.3 150.9A72 72 0 0 0 167.3 249.1L177.6 239.6A58 58 0 0 1 177.6 160.4Z"/><text x="155.0" y="204.0" text-anchor="middle" class="b tw" style="font-size:11px">S</text><path class="fn" style="" d="M170.9 252.7A72 72 0 0 0 269.1 252.7L259.6 242.4A58 58 0 0 1 180.4 242.4Z"/><text x="220.0" y="269.0" text-anchor="middle" class="b tw" style="font-size:11px">N</text><path class="fs" style="" d="M272.7 249.1A72 72 0 0 0 272.7 150.9L262.4 160.4A58 58 0 0 1 262.4 239.6Z"/><text x="285.0" y="204.0" text-anchor="middle" class="b tw" style="font-size:11px">S</text><circle cx="220" cy="200" r="58" class="ft" style="opacity:.75"/><circle cx="220" cy="200" r="10" style="fill:var(--ink)"/><rect x="259.5" y="117.9" width="10" height="10" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="304.0" y="58.5" text-anchor="middle" class="s">H1</text><path class="km" d="M300.0 61.4L264.5 122.9"/><rect x="304.0" y="195.0" width="10" height="10" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="388.0" y="204.0" text-anchor="middle" class="s">H2</text><path class="km" d="M380.0 200.0L309.0 200.0"/><rect x="259.5" y="272.1" width="10" height="10" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="304.0" y="349.5" text-anchor="middle" class="s">H3</text><path class="km" d="M300.0 338.6L264.5 277.1"/><text x="220" y="372" text-anchor="middle">外面：3 條相線 U、V、W ＋ 霍爾訊號線</text><text x="220" y="390" text-anchor="middle" class="s">換向由外接驅動器負責</text><text x="650" y="26" text-anchor="middle" class="b">只有 ＋、− 兩條線（電腦風扇，外轉子）</text><path class="ft" style="fill-rule:evenodd;opacity:.85" d="M500 200A150 150 0 1 0 800 200A150 150 0 1 0 500 200ZM514 200A136 136 0 1 0 786 200A136 136 0 1 0 514 200Z"/><path class="fn" style="" d="M742.8 100.5A136 136 0 0 0 557.2 100.5L566.8 110.8A122 122 0 0 1 733.2 110.8Z"/><text x="650.0" y="75.0" text-anchor="middle" class="b tw" style="font-size:11px">N</text><path class="fs" style="" d="M550.5 107.2A136 136 0 0 0 550.5 292.8L560.8 283.2A122 122 0 0 1 560.8 116.8Z"/><text x="521.0" y="204.0" text-anchor="middle" class="b tw" style="font-size:11px">S</text><path class="fn" style="" d="M557.2 299.5A136 136 0 0 0 742.8 299.5L733.2 289.2A122 122 0 0 1 566.8 289.2Z"/><text x="650.0" y="333.0" text-anchor="middle" class="b tw" style="font-size:11px">N</text><path class="fs" style="" d="M749.5 292.8A136 136 0 0 0 749.5 107.2L739.2 116.8A122 122 0 0 1 739.2 283.2Z"/><text x="779.0" y="204.0" text-anchor="middle" class="b tw" style="font-size:11px">S</text><circle cx="650" cy="200" r="44" style="fill:var(--good)"/><g transform="rotate(90 650 200)"><rect class="ft" x="640.0" y="90" width="20" height="64"/><rect class="ft" x="618.0" y="83" width="64" height="7"/></g><g transform="rotate(90 650 200)"><rect class="fc" x="628.0" y="100" width="12" height="46"/><rect class="fc" x="660.0" y="100" width="12" height="46"/></g><g transform="rotate(0 650 200)"><rect class="ft" x="640.0" y="90" width="20" height="64"/><rect class="ft" x="618.0" y="83" width="64" height="7"/></g><g transform="rotate(0 650 200)"><rect class="fc" x="628.0" y="100" width="12" height="46"/><rect class="fc" x="660.0" y="100" width="12" height="46"/></g><g transform="rotate(-90 650 200)"><rect class="ft" x="640.0" y="90" width="20" height="64"/><rect class="ft" x="618.0" y="83" width="64" height="7"/></g><g transform="rotate(-90 650 200)"><rect class="fc" x="628.0" y="100" width="12" height="46"/><rect class="fc" x="660.0" y="100" width="12" height="46"/></g><g transform="rotate(-180 650 200)"><rect class="ft" x="640.0" y="90" width="20" height="64"/><rect class="ft" x="618.0" y="83" width="64" height="7"/></g><g transform="rotate(-180 650 200)"><rect class="fc" x="628.0" y="100" width="12" height="46"/><rect class="fc" x="660.0" y="100" width="12" height="46"/></g><rect x="636" y="210" width="28" height="18" rx="2" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="650" y="223" text-anchor="middle" class="b tw" style="font-size:9px">IC</text><circle cx="650" cy="200" r="5" style="fill:var(--panel)"/><rect x="724.2" y="115.8" width="10" height="10" class="fk" style="fill:#1b1b1d;stroke:#fff;stroke-width:.8"/><text x="826" y="64" text-anchor="end" class="s">霍爾 IC：偵測磁極</text><path class="km" d="M770 70L733.2 116.8"/><text x="826" y="352" text-anchor="end" class="s">驅動 IC：輪流切換線圈</text><path class="km" d="M730 340L662 226"/><text x="474" y="64" class="s">外轉子：磁鐵環＋鋼杯</text><path class="km" d="M530 70L551.0 101.0"/><text x="650" y="372" text-anchor="middle">外面：只有 ＋、− 兩條線</text><text x="650" y="390" text-anchor="middle" class="s">換向由馬達裡的電路板負責</text><path d="M440 30V390" style="stroke:var(--line);stroke-width:1"/></svg></div>
+    <p class="how"><b>怎麼看這張圖：</b>兩張都是從出力軸端看進去，灰色是鐵芯、銅色是線圈、紅藍是磁鐵。左邊是標準的三相無刷馬達：線圈分成 U、V、W 三相，霍爾感測器 H1–H3 坐在槽口量轉子磁極，但它們只負責「報位置」，真正切換電流的是馬達外面的驅動器，所以要拉出 3 條相線和一組訊號線。右邊是電腦風扇這類只有兩條線的無刷馬達：線圈在中間不動、磁鐵環在外面轉；霍爾 IC 和驅動 IC 直接做在定子中間的電路板上，換向在馬達裡面就做完了，外面只剩電源的 ＋、−。</p>
+  </div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>對照</th><th>有刷</th><th>無刷（三相）</th></tr></thead>
+    <tbody>
+      <tr><td>會轉的部分</td><td>電樞：鐵芯＋線圈</td><td>轉子：鐵芯＋磁鐵</td></tr>
+      <tr><td>不動的部分</td><td>磁鐵＋鋼製機殼</td><td>定子：矽鋼片鐵芯＋三相線圈</td></tr>
+      <tr><td>誰來換向</td><td>換向器＋碳刷（機械式，馬達自己做）</td><td>外接驅動器（電子式）；霍爾感測器告訴它轉子的位置，沒有感測器的型號改用反電動勢判斷</td></tr>
+      <tr><td>對外的線</td><td>2 條，接上電池就轉</td><td>3 條相線 U、V、W（有感測器時另有 5 條細線），一定要接驅動器</td></tr>
+      <tr><td>會磨耗的零件</td><td>碳刷、換向器、軸承</td><td>只有軸承</td></tr>
+      <tr><td>外殼</td><td>鋼，同時是磁路的一部分</td><td>常用鋁；磁力線改走定子鐵芯的外圈（軛部）</td></tr>
+    </tbody></table></div>
+
+  <div class="prose">
+    <h3>擬真縱剖：從出力軸到後端</h3>
+    <p>把上面的簡圖換成接近實物的畫法：下圖是內轉子型無刷馬達，和<a href="#cutaway">擬真剖面圖</a>一節的有刷馬達縱剖用同樣的比例與方向畫，可以對照著看。</p>
+  </div>
+
+  <div class="fig real">
+    <div class="sv"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="內轉子型無刷馬達擬真縱剖圖：鋁外殼內固定著矽鋼片定子與定子線圈，中間的轉子是鋼芯外貼磁鐵，前後各一個滾珠軸承，後端有霍爾感測器電路板，引出 3 條粗的三相線與 5 條細的霍爾訊號線；沒有換向器與碳刷">
+      <!-- 外殼與端蓋 -->
+      <rect x="150" y="72" width="410" height="12" fill="url(#rsAlu)" stroke="#7c858e"/>
+      <rect x="150" y="350" width="410" height="12" fill="url(#rsAlu)" stroke="#7c858e"/>
+      <rect x="150" y="72" width="14" height="104" fill="url(#rsAlu)" stroke="#7c858e"/>
+      <rect x="150" y="258" width="14" height="104" fill="url(#rsAlu)" stroke="#7c858e"/>
+      <rect x="122" y="176" width="42" height="82" rx="3" fill="url(#rsAlu)" stroke="#7c858e"/>
+      <rect x="546" y="72" width="14" height="104" fill="url(#rsAlu)" stroke="#7c858e"/>
+      <rect x="546" y="258" width="14" height="104" fill="url(#rsAlu)" stroke="#7c858e"/>
+      <rect x="546" y="176" width="42" height="82" rx="3" fill="url(#rsAlu)" stroke="#7c858e"/>
+      <!-- 前後滾珠軸承 -->
+      <g id="rsBrg">
+        <rect x="128" y="184" width="28" height="6" fill="#9aa3ac" stroke="#6b737c" stroke-width=".8"/>
+        <rect x="128" y="244" width="28" height="6" fill="#9aa3ac" stroke="#6b737c" stroke-width=".8"/>
+        <rect x="128" y="202" width="28" height="6" fill="#9aa3ac" stroke="#6b737c" stroke-width=".8"/>
+        <rect x="128" y="226" width="28" height="6" fill="#9aa3ac" stroke="#6b737c" stroke-width=".8"/>
+        <circle cx="142" cy="196" r="6" fill="url(#rsShaftR)" stroke="#6b737c" stroke-width=".8"/>
+        <circle cx="142" cy="238" r="6" fill="url(#rsShaftR)" stroke="#6b737c" stroke-width=".8"/>
+      </g>
+      <use href="#rsBrg" transform="translate(426,0)"/>
+      <!-- 定子鐵芯與線圈（固定在外殼上） -->
+      <rect x="230" y="84" width="220" height="44" fill="url(#rsCore)"/><rect x="230" y="84" width="220" height="44" fill="url(#rsLam)"/>
+      <rect x="230" y="306" width="220" height="44" fill="url(#rsCore)"/><rect x="230" y="306" width="220" height="44" fill="url(#rsLam)"/>
+      <rect x="230" y="104" width="220" height="18" fill="url(#rsCu)"/><rect x="230" y="104" width="220" height="18" fill="url(#rsWire)"/>
+      <rect x="230" y="312" width="220" height="18" fill="url(#rsCu)"/><rect x="230" y="312" width="220" height="18" fill="url(#rsWire)"/>
+      <rect x="204" y="94" width="30" height="36" rx="12" fill="url(#rsCu)" stroke="#8a4515" stroke-width=".8"/>
+      <rect x="446" y="94" width="30" height="36" rx="12" fill="url(#rsCu)" stroke="#8a4515" stroke-width=".8"/>
+      <rect x="204" y="304" width="30" height="36" rx="12" fill="url(#rsCu)" stroke="#8a4515" stroke-width=".8"/>
+      <rect x="446" y="304" width="30" height="36" rx="12" fill="url(#rsCu)" stroke="#8a4515" stroke-width=".8"/>
+      <!-- 轉子：鋼芯＋表面磁鐵 -->
+      <rect x="240" y="150" width="200" height="134" fill="url(#rsCore)"/>
+      <rect x="240" y="136" width="200" height="14" fill="url(#rsNd)" stroke="#7c858e" stroke-width=".8"/>
+      <rect x="240" y="284" width="200" height="14" fill="url(#rsNd)" stroke="#7c858e" stroke-width=".8"/>
+      <!-- 霍爾感測器電路板 -->
+      <rect x="486" y="112" width="10" height="210" fill="url(#rsPcb)"/>
+      <rect x="476" y="138" width="10" height="12" fill="#17212b"/><rect x="476" y="284" width="10" height="12" fill="#17212b"/>
+      <!-- 三相線與霍爾線 -->
+      <path d="M470 100C510 100 520 60 560 56H650" fill="none" stroke="#e8c33a" stroke-width="4"/>
+      <path d="M470 108C514 108 524 68 560 66H650" fill="none" stroke="#1b1b1d" stroke-width="4"/>
+      <path d="M470 116C518 116 528 76 560 76H650" fill="none" stroke="#c5352d" stroke-width="4"/>
+      <g fill="none" stroke-width="1.6">
+        <path d="M496 300C530 300 540 340 570 340H650" stroke="#c5352d"/>
+        <path d="M496 304C530 304 540 346 570 346H650" stroke="#1b1b1d"/>
+        <path d="M496 308C530 308 540 352 570 352H650" stroke="#e8c33a"/>
+        <path d="M496 312C530 312 540 358 570 358H650" stroke="#2f8a4f"/>
+        <path d="M496 316C530 316 540 364 570 364H650" stroke="#235fb4"/>
+      </g>
+      <!-- 轉軸 -->
+      <rect x="28" y="208" width="610" height="18" rx="3" fill="url(#rsSteel)" stroke="#6b737c"/>
+      <line x1="340" y1="60" x2="340" y2="374" stroke="#c5352d" stroke-width="1.6" stroke-dasharray="8 5"/>
+      <text class="b tn" x="347" y="68">C</text><text class="b tn" x="347" y="372">C</text>
+      <!-- 標註 -->
+      <text x="176" y="40" text-anchor="middle">外殼（鋁，不是磁路）</text><path class="rl" d="M190 48L206 72"/>
+      <text x="300" y="40" text-anchor="middle">定子鐵芯</text><path class="rl" d="M300 48V86"/>
+      <text x="440" y="40" text-anchor="middle">定子線圈（不會轉）</text><path class="rl" d="M450 48L460 94"/>
+      <text x="660" y="70">U、V、W 三相線</text><text class="s" x="660" y="88">3 條粗線，接驅動器</text>
+      <text x="660" y="178">霍爾感測器電路板</text><path class="rl" d="M498 182L654 174"/>
+      <text x="660" y="250">後軸承（滾珠）</text><path class="rl" d="M582 246L654 246"/>
+      <text x="660" y="348">霍爾訊號線</text><text class="s" x="660" y="366">5 條細線：5V、GND、Ha、Hb、Hc</text>
+      <text x="70" y="404" text-anchor="middle">轉軸</text><path class="rl" d="M70 390V227"/>
+      <text x="168" y="404" text-anchor="middle">前軸承（滾珠）</text><path class="rl" d="M160 390L144 251"/>
+      <text x="290" y="404" text-anchor="middle">轉子磁鐵</text><path class="rl" d="M290 390V299"/>
+      <text x="420" y="404" text-anchor="middle">轉子鐵芯（鋼）</text><path class="rl" d="M420 390V285"/>
+      <text class="s" x="540" y="422" text-anchor="middle">沒有換向器、沒有碳刷</text>
+    </svg></div>
+    <p class="how"><b>怎麼看這張圖：</b>和有刷馬達的縱剖對照：銅色的線圈從「轉軸上」搬到了「外殼內側」，磁鐵從「外殼內側」搬到了「轉軸上」。後端原本放換向器和碳刷的地方，換成一片綠色的霍爾感測器電路板，它不送電，只負責偵測轉子磁鐵轉到哪裡。電線也從 2 條變成 3 條粗的相線加 5 條細的訊號線。紅色虛線 C 是下一張橫剖圖的位置。</p>
+  </div>
+
+  <div class="prose">
+    <p>外殼常用鋁，因為無刷馬達的磁路由定子鐵芯本身的外圈（軛部）負責，不需要靠外殼導磁。線圈貼著外殼，熱量直接傳到外殼散掉，這是無刷馬達比有刷馬達能長時間大電流運轉的原因之一。</p>
+    <h3>擬真橫剖：內轉子與外轉子</h3>
+    <p>無刷馬達有兩種排法。<b>內轉子</b>就是上一張擬真縱剖圖：線圈在外、磁鐵轉子在裡面，轉速高，常見於電動工具、硬碟。<b>外轉子</b>反過來：線圈在中間不動，外面整個杯子（裝著磁鐵）在轉，力矩大、轉速較低，無人機和電腦風扇的馬達大多是這種。</p>
+  </div>
+
+  <div class="fig real">
+    <div class="sv"><svg viewBox="0 0 900 490" style="min-width:760px" role="img" aria-label="無刷馬達擬真橫剖圖：左邊內轉子型，外圈是鋁外殼與定子軛部，6 個齒向內，每個齒繞一組線圈並標出 U、V、W 三相，中間轉子有 4 片 N、S 交錯的磁鐵，齒間有 3 個霍爾感測器；右邊外轉子型，9 個齒向外放射繞著線圈，外圈是轉動的鋼杯，內側貼著 12 片 N、S 交錯的磁鐵">
+      <text class="b" x="225" y="28" text-anchor="middle">C–C 剖面：內轉子型（6 槽 4 極）</text>
+      <text class="b" x="675" y="28" text-anchor="middle">外轉子型（9 槽 12 極）</text>
+      <g transform="translate(225,240) scale(.92)">
+        <circle r="164" fill="none" stroke="url(#rsAlu)" stroke-width="12"/>
+        <circle r="170" fill="none" stroke="#7c858e"/><circle r="158" fill="none" stroke="#7c858e"/>
+        <circle r="141" fill="none" stroke="url(#rsCore)" stroke-width="32"/>
+        <g id="rsTooth">
+          <rect x="78" y="-12" width="50" height="24" fill="url(#rsCore)"/>
+          <path d="M74.2 -30A80 80 0 0 1 74.2 30L64.9 26.2A70 70 0 0 0 64.9 -26.2Z" fill="url(#rsCore)" stroke="#5d6973" stroke-width=".8"/>
+          <rect x="86" y="-27" width="36" height="15" rx="4" fill="url(#rsCu)"/><rect x="86" y="-27" width="36" height="15" rx="4" fill="url(#rsWire)"/>
+          <rect x="86" y="12" width="36" height="15" rx="4" fill="url(#rsCu)"/><rect x="86" y="12" width="36" height="15" rx="4" fill="url(#rsWire)"/>
+        </g>
+        <use href="#rsTooth" transform="rotate(60)"/><use href="#rsTooth" transform="rotate(120)"/>
+        <use href="#rsTooth" transform="rotate(180)"/><use href="#rsTooth" transform="rotate(240)"/><use href="#rsTooth" transform="rotate(300)"/>
+        <!-- 轉子 -->
+        <circle r="50" fill="url(#rsCoreR)" stroke="#5d6973" stroke-width=".8"/>
+        <g id="rsMagN"><path d="M49 -41.1A64 64 0 0 1 49 41.1L38.3 32.1A50 50 0 0 0 38.3 -32.1Z" fill="#c5352d" stroke="#7a1f1a" stroke-width=".8"/></g>
+        <g id="rsMagS"><path d="M49 -41.1A64 64 0 0 1 49 41.1L38.3 32.1A50 50 0 0 0 38.3 -32.1Z" fill="#235fb4" stroke="#13386e" stroke-width=".8"/></g>
+        <use href="#rsMagN" transform="rotate(45)"/><use href="#rsMagS" transform="rotate(135)"/><use href="#rsMagN" transform="rotate(225)"/><use href="#rsMagS" transform="rotate(315)"/>
+        <g transform="rotate(-45)"><path d="M49 -41.1A64 64 0 0 1 49 41.1L38.3 32.1A50 50 0 0 0 38.3 -32.1Z" fill="#c5352d" stroke="#7a1f1a" stroke-width=".8" opacity="0"/></g>
+        <circle r="10" fill="url(#rsShaftR)" stroke="#6b737c"/>
+        <text class="tw b" x="40" y="45" text-anchor="middle">N</text><text class="tw b" x="-40" y="45" text-anchor="middle">S</text>
+        <text class="tw b" x="-40" y="-35" text-anchor="middle">N</text><text class="tw b" x="40" y="-35" text-anchor="middle">S</text>
+        <!-- 霍爾感測器 -->
+        <rect x="64" y="-5" width="7" height="10" fill="#17212b" transform="rotate(30)"/>
+        <rect x="64" y="-5" width="7" height="10" fill="#17212b" transform="rotate(90)"/>
+        <rect x="64" y="-5" width="7" height="10" fill="#17212b" transform="rotate(150)"/>
+        <!-- 相別 -->
+        <g class="ph">
+          <circle cx="106" cy="0" r="11" fill="#c5352d"/><text x="106" y="5" text-anchor="middle">U</text>
+          <circle cx="-106" cy="0" r="11" fill="#c5352d"/><text x="-106" y="5" text-anchor="middle">U</text>
+          <circle cx="53" cy="91.8" r="11" fill="#1c8757"/><text x="53" y="96.8" text-anchor="middle">V</text>
+          <circle cx="-53" cy="-91.8" r="11" fill="#1c8757"/><text x="-53" y="-86.8" text-anchor="middle">V</text>
+          <circle cx="-53" cy="91.8" r="11" fill="#235fb4"/><text x="-53" y="96.8" text-anchor="middle">W</text>
+          <circle cx="53" cy="-91.8" r="11" fill="#235fb4"/><text x="53" y="-86.8" text-anchor="middle">W</text>
+        </g>
+      </g>
+      <g transform="translate(675,240) scale(1.12)">
+        <circle r="125" fill="none" stroke="url(#rsSteel)" stroke-width="14"/>
+        <circle r="132" fill="none" stroke="#6b737c"/><circle r="118" fill="none" stroke="#6b737c"/>
+        <g id="rsMagO"><path d="M115 -26.5A118 118 0 0 1 115 26.5L105.2 24.3A108 108 0 0 0 105.2 -24.3Z" fill="#c5352d" stroke="#7a1f1a" stroke-width=".6"/></g>
+        <g id="rsMagOs"><path d="M115 -26.5A118 118 0 0 1 115 26.5L105.2 24.3A108 108 0 0 0 105.2 -24.3Z" fill="#235fb4" stroke="#13386e" stroke-width=".6"/></g>
+        <use href="#rsMagO" transform="rotate(30)"/><use href="#rsMagOs" transform="rotate(60)"/><use href="#rsMagO" transform="rotate(90)"/><use href="#rsMagOs" transform="rotate(120)"/>
+        <use href="#rsMagO" transform="rotate(150)"/><use href="#rsMagOs" transform="rotate(180)"/><use href="#rsMagO" transform="rotate(210)"/><use href="#rsMagOs" transform="rotate(240)"/>
+        <use href="#rsMagO" transform="rotate(270)"/><use href="#rsMagOs" transform="rotate(300)"/><use href="#rsMagO" transform="rotate(330)"/><use href="#rsMagOs" transform="rotate(0)"/>
+        <circle r="30" fill="none" stroke="url(#rsCore)" stroke-width="12"/>
+        <g id="rsToothO">
+          <rect x="34" y="-8" width="63" height="16" fill="url(#rsCore)"/>
+          <path d="M100.9 -25.2A104 104 0 0 1 100.9 25.2L93.1 23.2A96 96 0 0 0 93.1 -23.2Z" fill="url(#rsCore)" stroke="#5d6973" stroke-width=".6"/>
+          <rect x="48" y="-15" width="40" height="7" rx="2" fill="url(#rsCu)"/>
+          <rect x="48" y="8" width="40" height="7" rx="2" fill="url(#rsCu)"/>
+        </g>
+        <use href="#rsToothO" transform="rotate(40)"/><use href="#rsToothO" transform="rotate(80)"/><use href="#rsToothO" transform="rotate(120)"/>
+        <use href="#rsToothO" transform="rotate(160)"/><use href="#rsToothO" transform="rotate(200)"/><use href="#rsToothO" transform="rotate(240)"/>
+        <use href="#rsToothO" transform="rotate(280)"/><use href="#rsToothO" transform="rotate(320)"/>
+        <circle r="18" fill="#cfd5db" stroke="#6b737c"/>
+        <circle r="7" fill="url(#rsShaftR)" stroke="#6b737c"/>
+        <path d="M60 -140A152 152 0 0 1 132 -76" fill="none" stroke="#17212b" stroke-width="2" marker-end="url(#rsArrK)" transform="scale(.89)"/>
+      </g>
+      <text class="s" x="800" y="100">杯子在轉</text>
+      <text class="s" x="225" y="438" text-anchor="middle">外圈：鋁外殼＋定子軛部（灰）　6 個齒各繞一組線圈</text>
+      <text class="s" x="225" y="456" text-anchor="middle">U、V、W：同一相的兩組線圈在正對面　黑色小方塊：霍爾感測器 ×3</text>
+      <text class="s" x="225" y="474" text-anchor="middle">中間：轉子鐵芯＋4 片磁鐵（紅 N、藍 S 交錯）</text>
+      <text class="s" x="675" y="438" text-anchor="middle">中間：定子（不動），9 個齒向外放射，各繞一組線圈</text>
+      <text class="s" x="675" y="456" text-anchor="middle">外圈：鋼杯（轉子，會轉），內側貼 12 片磁鐵</text>
+      <text class="s" x="675" y="474" text-anchor="middle">轉軸固定在杯底，跟著杯子一起轉</text>
+    </svg></div>
+    <p class="how"><b>怎麼看這張圖：</b>先分清楚哪一圈會轉。左圖會轉的是中間那一小圈（轉軸＋紅藍磁鐵），外面的齒和線圈不動；右圖相反，中間的齒和線圈不動，最外面的鋼杯連同內側的紅藍磁鐵一起轉。再看線圈：左圖每個齒標了 U、V、W，對面的齒是同一相，兩組串在一起，驅動器每次讓其中兩相通電，就在定子上造出一對磁極，把轉子磁鐵拉過去。</p>
+  </div>
+
+  <div class="prose">
+    <h3>誰來換向：換向器 vs 驅動器</h3>
+    <p>這是兩種馬達最根本的差別。下圖把「從 Arduino 到線圈」的路徑並排畫出來。</p>
+  </div>
+
+  <div class="fig">
+    <div class="sv"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="換相方式對照：有刷馬達由 Arduino 經 L298N H 橋輸出 2 條線，馬達內部的碳刷與換向器做機械式換相；無刷馬達由 Arduino 送 1 條脈波訊號給 ESC 三相驅動器，驅動器依霍爾感測器回報的轉子位置，用 6 個電子開關輪流給 U、V、W 線圈通電">
+      <text class="b" x="20" y="76">有刷</text>
+      <rect class="bxk" x="70" y="46" width="100" height="54" rx="6"/><text x="120" y="78" text-anchor="middle">Arduino</text>
+      <rect class="bxk" x="290" y="46" width="140" height="54" rx="6"/><text x="360" y="70" text-anchor="middle">L298N（H 橋）</text><text class="s" x="360" y="88" text-anchor="middle">只管方向與速度</text>
+      <rect x="490" y="28" width="390" height="90" rx="8" fill="none" style="stroke:var(--muted)" stroke-dasharray="5 4"/><text class="s" x="872" y="44" text-anchor="end">馬達內部</text>
+      <rect class="bxk" x="510" y="52" width="160" height="54" rx="6"/><text x="590" y="76" text-anchor="middle">碳刷＋換向器</text><text class="s" x="590" y="94" text-anchor="middle">機械式換相</text>
+      <rect class="bxk" x="730" y="52" width="130" height="54" rx="6"/><text x="795" y="84" text-anchor="middle">轉子線圈</text>
+      <path class="k" d="M170 73H286" marker-end="url(#rsArrT)"/><text class="s" x="228" y="64" text-anchor="middle">IN1、IN2、ENA</text>
+      <path class="k" d="M430 73H506" marker-end="url(#rsArrT)"/><text class="s" x="468" y="64" text-anchor="middle">2 條線</text>
+      <path class="k" d="M670 79H726" marker-end="url(#rsArrT)"/><text class="s" x="698" y="70" text-anchor="middle">自動切換</text>
+
+      <line x1="20" y1="150" x2="880" y2="150" style="stroke:var(--line)"/>
+
+      <text class="b" x="20" y="226">無刷</text>
+      <rect class="bxk" x="70" y="196" width="100" height="54" rx="6"/><text x="120" y="228" text-anchor="middle">Arduino</text>
+      <rect class="bxk" x="270" y="186" width="200" height="74" rx="6"/><text x="370" y="212" text-anchor="middle">ESC／三相驅動器</text><text class="s" x="370" y="232" text-anchor="middle">6 個電晶體</text><text class="s" x="370" y="249" text-anchor="middle">電子式換相</text>
+      <rect x="600" y="172" width="280" height="156" rx="8" fill="none" style="stroke:var(--muted)" stroke-dasharray="5 4"/><text class="s" x="872" y="188" text-anchor="end">馬達內部</text>
+      <rect class="bxk" x="700" y="196" width="160" height="54" rx="6"/><text x="780" y="220" text-anchor="middle">定子線圈</text><text class="s" x="780" y="238" text-anchor="middle">U、V、W</text>
+      <rect class="bxk" x="620" y="266" width="140" height="48" rx="6"/><text x="690" y="295" text-anchor="middle">霍爾感測器</text>
+      <path class="k" d="M170 223H266" marker-end="url(#rsArrT)"/><text class="s" x="218" y="214" text-anchor="middle">1 條訊號線</text>
+      <path class="k" d="M470 214H696" marker-end="url(#rsArrT)"/><path class="k" d="M470 223H696" marker-end="url(#rsArrT)"/><path class="k" d="M470 232H696" marker-end="url(#rsArrT)"/>
+      <text class="s" x="535" y="206" text-anchor="middle">3 條線 U、V、W</text>
+      <path class="k" d="M800 250V290H764" marker-end="url(#rsArrT)"/><text class="s" x="808" y="276">磁鐵經過</text>
+      <path class="k" d="M620 290H370V264" marker-end="url(#rsArrT)"/><text class="s" x="495" y="282" text-anchor="middle">轉子位置</text>
+      <text class="s" x="120" y="276" text-anchor="middle">1000–2000 µs 脈波</text><text class="s" x="120" y="293" text-anchor="middle">（同舵機訊號）</text>
+    </svg></div>
+    <p class="how"><b>怎麼看這張圖：</b>比較兩行「換相」那一格在哪裡。有刷馬達的換相在馬達裡面（碳刷＋換向器），所以外面的 L298N 只要決定方向和速度，2 條線就夠了。無刷馬達的換相搬到了馬達外面的驅動器，驅動器要知道轉子在哪，所以多了一條從霍爾感測器回到驅動器的路徑；沒有霍爾感測器的型號，則是從 3 條相線上的反電動勢推算轉子位置。</p>
+  </div>
+
+  <div class="prose">
+    <h3>驅動器怎麼換相：六步換相</h3>
+    <p>先看定子怎麼產生磁場。每一相線圈通電後就是一個電磁鐵，電流方向決定齒尖是 N 還是 S。驅動器每次讓兩相通電（一相進、一相出），兩組線圈的磁場合在一起，指向兩個齒之間的某個方向，這就是<b>定子合成磁場</b>。轉子的磁鐵會被這個磁場拉過去，就像指南針被磁鐵吸著轉。</p>
+    <p>如果磁場停著不動，轉子轉到對齊就停了，和有刷馬達沒有換向時一樣。所以驅動器要讓磁場<b>永遠跑在轉子前面</b>：轉子快追上時，就換下一組線圈通電，磁場往前跳 60°。三相各有「＋、−、不接」三種狀態，能讓轉子一直被往前拉的組合剛好有 6 種，輪完一輪再重來，所以叫<b>六步換相</b>（也叫梯形波驅動）。磁場超前轉子 90° 時轉矩最大，六步換相讓它在 60°–120° 之間來回。</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-title"><h3>六步換相實驗</h3><span>二極轉子的簡化模型 · 慢動作</span></div>
+    <div>
+      <svg id="b6-motor" viewBox="-6 -6 312 312" class="sq" style="width:100%;height:auto" role="img" aria-label="無刷馬達六步換相模擬：外圈定子有 U、V、W 三相、共 6 個齒，中間是二極磁鐵轉子，橘色箭頭是定子線圈合成的磁場方向，三個方塊是霍爾感測器 H1、H2、H3"><circle cx="150" cy="150" r="132" style="fill:none;stroke:var(--steel);stroke-width:16"/><g transform="rotate(0 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cU" x="127" y="32" width="46" height="34" rx="3" style="fill:#d6b21f;opacity:.25"/></g><text x="150.0" y="53.0" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">U</text><text id="b6-tU" x="150.0" y="83.0" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-180 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cU2" x="127" y="32" width="46" height="34" rx="3" style="fill:#d6b21f;opacity:.25"/></g><text x="150.0" y="255.0" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">U′</text><text id="b6-tU2" x="150.0" y="225.0" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(120 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cV" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f9e5b;opacity:.25"/></g><text x="237.5" y="204.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">V</text><text id="b6-tV" x="211.5" y="189.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-60 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cV2" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f9e5b;opacity:.25"/></g><text x="62.5" y="103.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">V′</text><text id="b6-tV2" x="88.5" y="118.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-120 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cW" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f6fb5;opacity:.25"/></g><text x="62.5" y="204.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">W</text><text id="b6-tW" x="88.5" y="189.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-300 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cW2" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f6fb5;opacity:.25"/></g><text x="237.5" y="103.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">W′</text><text id="b6-tW2" x="211.5" y="118.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g id="b6-rotor"><circle cx="150" cy="150" r="52" style="fill:var(--south)"/><path d="M150 98A52 52 0 0 1 150 202Z" style="fill:var(--north)"/><circle cx="150" cy="150" r="7" style="fill:var(--panel)"/></g><text id="b6-rn" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">N</text><text id="b6-rs" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">S</text><g id="b6-field"><path d="M150 150H194" style="stroke:var(--copper);stroke-width:5;stroke-linecap:round"/><path d="M206 150l-14 -8v16z" style="fill:var(--copper)"/></g><rect id="b6-h1" x="196.2" y="117.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="279.9" y="79.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H1</text><rect id="b6-h2" x="95.8" y="117.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="20.1" y="79.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H2</text><rect id="b6-h3" x="146.0" y="204.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="150.0" y="304.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H3</text></svg>
+      <div class="legend">
+        <span><i style="background:#d6b21f"></i>U 相</span><span><i style="background:#2f9e5b"></i>V 相</span><span><i style="background:#2f6fb5"></i>W 相（顏色亮的是正在通電的線圈）</span>
+        <span><i style="background:var(--copper)"></i>定子合成磁場</span><span><i style="background:var(--north)"></i>轉子 N 極</span>
+        <span>齒尖的 N、S：通電線圈在齒尖產生的磁極</span><span>H1–H3 亮起＝感測器前面是轉子的 N 極（輸出 1）</span>
+      </div>
+    </div>
+    <div>
+      <div class="ctl"><div class="ctl-h"><span>三相逆變器（驅動器裡的 6 個開關）</span></div>
+        <svg id="b6-inv" viewBox="-16 0 316 214" style="width:100%;height:auto;max-width:420px" role="img" aria-label="三相逆變器：U、V、W 各有上下兩個開關；上開關接 +V、下開關接 GND。亮起的開關是目前導通的，橘色是電流路徑"><path d="M24 22H276M24 198H276" style="stroke:var(--ink);stroke-width:2"/><text x="20" y="26" text-anchor="end" style="font-size:11px;fill:var(--ink)">+V</text><text x="20" y="202" text-anchor="end" style="font-size:11px;fill:var(--ink)">GND</text><path id="b6-path" d="" style="fill:none;stroke:var(--copper);stroke-width:7;stroke-opacity:.45;stroke-linecap:round;stroke-linejoin:round"/><path d="M60 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="60" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M60 110H82" style="stroke:#d6b21f;stroke-width:3"/><text x="86" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">U</text><rect id="b6-sUH" x="35" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lUH" x="60" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">UH</text><rect id="b6-sUL" x="35" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lUL" x="60" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">UL</text><path d="M150 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="150" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M150 110H172" style="stroke:#2f9e5b;stroke-width:3"/><text x="176" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">V</text><rect id="b6-sVH" x="125" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lVH" x="150" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">VH</text><rect id="b6-sVL" x="125" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lVL" x="150" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">VL</text><path d="M240 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="240" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M240 110H262" style="stroke:#2f6fb5;stroke-width:3"/><text x="266" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">W</text><rect id="b6-sWH" x="215" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lWH" x="240" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">WH</text><rect id="b6-sWL" x="215" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lWL" x="240" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">WL</text></svg></div>
+      <div class="ctl"><div class="ctl-h"><span>轉向</span></div>
+        <div class="seg" id="b6-dir"><button data-v="-1" aria-pressed="true">正轉（順時針）</button><button data-v="1" aria-pressed="false">反轉（逆時針）</button></div></div>
+      <div class="ctl"><div class="ctl-h"><label for="b6-duty">PWM 佔空比（決定轉速）</label><output id="b6-duty-o"></output></div>
+        <input type="range" id="b6-duty" min="10" max="100" step="5" value="50"></div>
+      <div class="seg"><button id="b6-play" aria-pressed="true">播放中</button><button id="b6-next">下一步</button></div>
+      <dl class="read">
+        <div><dt>步驟</dt><dd id="b6-step">–</dd></div>
+        <div><dt>通電</dt><dd id="b6-cur">–</dd></div>
+        <div><dt>霍爾 H1 H2 H3</dt><dd id="b6-hall">–</dd></div>
+        <div><dt>磁場領先轉子</dt><dd id="b6-lead">–</dd></div>
+      </dl>
+    </div>
+    <p class="how"><b>怎麼看這張圖：</b>先按「下一步」一格一格看。每一步只有兩相通電（例如 U → V），兩組線圈的磁場合成橘色箭頭，它永遠比轉子的 N 極超前 60°–120°，轉子就一直被往前拉。轉子轉過 60°，霍爾碼變一個位元，驅動器就換下一步，橘色箭頭往前跳 60°。右邊的逆變器同時顯示：「＋」的那一相是上開關導通（接 +V），「−」的那一相是下開關導通（接 GND），第三相上下都關（不接）。切到「反轉」：同一個霍爾碼改用電流方向相反的那一步，箭頭改成落後，轉子就倒著轉。拉 PWM 佔空比，轉速跟著變。這個模型的轉子只有一對磁極，所以六步剛好轉一圈；真實馬達通常有好幾對（見下方的電角度）。</p>
+  </div>
+
+  <div class="prose">
+    <p>下表是六步的完整內容。「導通的開關」對應實驗右邊的逆變器；霍爾碼是這個模型（H1、H2、H3 相隔 120°）的例子，實際的對應表依感測器的位置而定，要看馬達或驅動器的規格書。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>步驟</th><th>U</th><th>V</th><th>W</th><th>電流</th><th>導通的開關</th><th>霍爾 H1 H2 H3（正轉時）</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>＋</td><td>−</td><td>不接</td><td>U → V</td><td><code>UH</code>、<code>VL</code></td><td><code>011</code></td></tr>
+      <tr><td>2</td><td>＋</td><td>不接</td><td>−</td><td>U → W</td><td><code>UH</code>、<code>WL</code></td><td><code>010</code></td></tr>
+      <tr><td>3</td><td>不接</td><td>＋</td><td>−</td><td>V → W</td><td><code>VH</code>、<code>WL</code></td><td><code>110</code></td></tr>
+      <tr><td>4</td><td>−</td><td>＋</td><td>不接</td><td>V → U</td><td><code>VH</code>、<code>UL</code></td><td><code>100</code></td></tr>
+      <tr><td>5</td><td>−</td><td>不接</td><td>＋</td><td>W → U</td><td><code>WH</code>、<code>UL</code></td><td><code>101</code></td></tr>
+      <tr><td>6</td><td>不接</td><td>−</td><td>＋</td><td>W → V</td><td><code>WH</code>、<code>VL</code></td><td><code>001</code></td></tr>
+    </tbody></table></div>
+
+  <div class="prose">
+    <h3>三相逆變器：6 個開關做出「＋、−、不接」</h3>
+    <p>驅動器裡負責出力的部分叫<b>三相逆變器</b>，可以看成三個「半橋」：每一相有上、下兩個電晶體開關，上開關把這一相接到 +V，下開關把它接到 GND。上開關導通就是「＋」，下開關導通就是「−」，兩個都關就是「不接」（浮接）。和 H 橋比較：H 橋是兩個半橋，管一顆有刷馬達的兩端；三相逆變器是三個半橋，管無刷馬達的三條線。</p>
+    <ul>
+      <li><b>同一相的上下開關絕對不能同時導通</b>：那等於把 +V 直接接到 GND，稱為「直通」或「貫穿」，瞬間大電流會燒掉開關。驅動 IC 在切換時會插入一小段兩個都關的空檔（死區時間）。</li>
+      <li><b>調速</b>：導通的那一步裡，讓上開關以 PWM 快速開關，佔空比越大，線圈的平均電壓越高、轉得越快。和有刷馬達用 PWM 調速是同一個道理。</li>
+      <li><b>反轉</b>：同一個霍爾碼改用電流方向相反的那一步（例如原本 U → V，改成 V → U），磁場就跑到轉子後面，把它往反方向拉。模型 ESC 沒有這個功能時，對調馬達任意兩條相線也能反轉，因為那等於把相序倒過來。</li>
+    </ul>
+    <p>這和有刷馬達的換向器做的是同一件事：轉子轉到哪，就切換到能繼續拉它的那組線圈。差別只在換向器是銅片加碳刷，驅動器是 6 個電晶體加位置感測。</p>
+    <h3>電角度與機械角度、KV 值</h3>
+    <p>上面的實驗轉子只有一對磁極（一個 N、一個 S），六步剛好轉一圈。真實馬達的轉子通常有好幾對磁極，每經過一對磁極，六步就要重來一次：轉子有 p 對磁極時，六步只轉了 <code>360° ÷ p</code>。驅動器看的是磁極的位置，所以把六步一輪叫做「一個<b>電週期</b>（360° 電角度）」，和轉軸實際轉的機械角度分開。</p>
+    <ul>
+      <li>前面橫剖簡圖的 4 極轉子（2 對磁極）：六步轉半圈，一圈要換相 12 次。</li>
+      <li>常見的無人機外轉子馬達（例如 12 槽 14 極，7 對磁極）：一圈要換相 42 次。ESC 規格上的轉速上限常用 eRPM（電轉速）表示：<code>eRPM ＝ 實際轉速 × 磁極對數</code>。</li>
+    </ul>
+    <p>無刷馬達的規格常寫 <b>KV 值</b>，意思是「每伏特的無載轉速」（rpm／V）。例如 1000 KV 的馬達接 7.4 V，無載轉速約 1000 × 7.4 ≈ 7400 rpm；加上負載後會低一些。KV 其實就是<a href="#dynamics">反電動勢常數</a>的倒數：KV 越高，同樣電壓轉得越快，但每安培產生的轉矩越小（轉矩常數約 <code>9.55 ÷ KV</code> N·m／A）。所以高 KV 適合小螺旋槳高轉速，低 KV 適合大螺旋槳或直接驅動輪子。</p>
+    <h3>沒有霍爾感測器：用反電動勢判斷位置</h3>
+    <p>模型用的 ESC 和 3 條線的無人機馬達大多<b>沒有霍爾感測器</b>（無感測器、sensorless）。它利用每一步都有一相「不接」這件事：不接的那一相沒有電流，線端的電壓就是轉子磁鐵掃過它時感應出來的<a href="#dynamics">反電動勢</a>。這個電壓在一步的中間會穿過電源電壓的一半（過零點），ESC 偵測到過零點，再等大約 30° 電角度，就換下一步。</p>
+    <p>代價是：馬達停著的時候沒有反電動勢，ESC 不知道轉子在哪。啟動時只能先「盲推」，照固定的節奏換相，把轉子帶到夠快、反電動勢夠大，才切換成正常控制。所以無感測器的馬達：</p>
+    <ul>
+      <li>啟動時可能抖一下、反轉一點點，或發出嗶聲才轉起來。</li>
+      <li>很低的轉速轉不穩，帶著重負載起步容易失敗。</li>
+    </ul>
+    <p>需要從靜止平順起步、低速出大力的用途（遙控攀岩車、電動自行車、機器人輪子）就會選<b>有霍爾感測器</b>的馬達與驅動器。</p>
+    <h3>六步換相與正弦驅動（FOC）</h3>
+    <p>六步換相的磁場是一格一格跳的（每次 60° 電角度），轉矩會跟著小幅起伏，低速時特別明顯，也是無刷馬達「嗡嗡」高頻聲的來源之一。另一種做法是讓三相同時通上正弦變化的電流，合成磁場就能平順地連續旋轉，稱為<b>正弦驅動</b>。</p>
+    <p>更進一步的是 <b>FOC（磁場導向控制）</b>：驅動器即時量測各相電流與轉子角度，計算後讓定子磁場一直維持在超前轉子 90° 的位置，直接控制「產生轉矩的那一部分電流」。這樣轉矩平順、安靜、效率高，低速甚至停在某個角度都能控制。電動車、電動自行車、安靜的家電風扇和相機雲台都用這類控制。代價是需要電流量測與較強的運算，Arduino Uno 只適合小功率的實驗（見下面的方式 3）。</p>
+    <h3>完整比較</h3>
+  </div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>項目</th><th>有刷直流馬達</th><th>無刷直流馬達（BLDC）</th></tr></thead>
+    <tbody>
+      <tr><td>線圈在哪</td><td>轉子（會轉）</td><td>定子（固定）</td></tr>
+      <tr><td>磁鐵在哪</td><td>定子（機殼內側）</td><td>轉子</td></tr>
+      <tr><td>誰負責換相</td><td>碳刷＋換向器（機械式）</td><td>驅動器（電子式），靠霍爾感測器或反電動勢判斷轉子位置</td></tr>
+      <tr><td>引線</td><td>2 條</td><td>3 條相線；有霍爾感測器的另加 5 條細線</td></tr>
+      <tr><td>直接接電池</td><td>會轉；對調兩條線就反轉</td><td>不會轉，一定要經過驅動器</td></tr>
+      <tr><td>驅動電路</td><td>H 橋（L298N、TB6612）</td><td>三相驅動器、ESC（電子調速器）</td></tr>
+      <tr><td>Arduino 怎麼控制</td><td>IN 腳決定方向，<code>analogWrite()</code> 調速</td><td>送脈波給 ESC（用 <code>Servo</code> 程式庫），或給驅動板 PWM 與方向訊號</td></tr>
+      <tr><td>效率（典型值）</td><td>小型約 50–75%</td><td>約 80–90%</td></tr>
+      <tr><td>壽命（典型值）</td><td>受碳刷磨耗限制，小型馬達數百到數千小時</td><td>主要看軸承，可達數萬小時</td></tr>
+      <tr><td>散熱</td><td>線圈在轉子裡，熱不容易散出</td><td>線圈貼著外殼，容易散熱</td></tr>
+      <tr><td>火花與雜訊</td><td>碳刷會產生火花與電磁干擾</td><td>沒有火花，較安靜</td></tr>
+      <tr><td>價格與複雜度</td><td>便宜、接線簡單</td><td>馬達加驅動器較貴、控制較複雜</td></tr>
+      <tr><td>常見用途</td><td>TT 馬達、玩具、電動牙刷、汽車車窗</td><td>無人機、電腦風扇、硬碟、電動車、吸塵器</td></tr>
+    </tbody></table></div>
+
+  <div class="prose">
+    <h3 id="bldc-2wire">只有正負兩條線的「無刷馬達」：換向在哪裡做？</h3>
+    <p>手上的直流馬達只有 ＋、− 兩條線，可能是下面兩種之一：</p>
+    <ol>
+      <li><b>其實是有刷馬達</b>：130 型、TT 馬達、玩具馬達、大部分套件附的小馬達都是。換向由馬達後蓋裡的<b>換向器＋碳刷</b>做，也就是<a href="#structure">結構與原理</a>一節的縱剖簡圖。兩條線就是兩個碳刷。</li>
+      <li><b>內建驅動器的無刷馬達</b>：電腦風扇、散熱風扇、小型水泵，還有標示「BLDC」「直流無刷」的兩線小馬達。它一樣要換向，只是<b>換向電路做在馬達裡面</b>：霍爾 IC 偵測轉子磁極轉到哪裡，驅動 IC 依此輪流切換線圈的電流（見前面橫剖簡圖的右圖）。外面看起來像有刷馬達，裡面其實是「無刷馬達＋迷你驅動器」。</li>
+    </ol>
+    <p>所以沒有任何直流馬達可以「不換向」：有刷馬達用機械的換向器，無刷馬達用電子電路；差別只在電路放在馬達外面（3 條相線，要接 ESC 或驅動器）還是裡面（2 條線，直接接電源）。</p>
+    <p>內建驅動器的兩線無刷馬達用起來和有刷馬達不一樣：</p>
+    <ul>
+      <li><b>正負極不能對調</b>：裡面是電子電路，接反不會反轉。有防反接保護的只是不轉，沒有保護的可能燒掉驅動 IC。轉向在出廠時就固定了，不能用 H 橋讓它反轉。</li>
+      <li><b>調速</b>：在規格範圍內改變電壓就能改變轉速；電壓太低時驅動 IC 不會啟動。也可以用<a href="#drive">驅動</a>一節的 MOSFET 低側開關做 PWM，但每次斷電驅動 IC 都要重新啟動，低頻 PWM 時可能會有嗡嗡聲或轉不穩。3 線風扇多一條轉速訊號線（FG 或 TACH），4 線風扇再多一條 PWM 控制線（通常 25 kHz），調速比較好的做法是用這條線。</li>
+      <li><b>不能用 L298N 控制方向</b>：L298N 對它只能當開關與調速用，反轉那兩個狀態沒有意義。</li>
+    </ul>
+    <p>怎麼分辨手上的兩線馬達是哪一種（不用通電）：</p>
+    <ul>
+      <li><b>短路兩條線再用手轉</b>：有刷馬達會明顯變重，因為轉動時線圈發電、經由短路的線形成電流，產生煞車力（見<a href="#dynamics">反電動勢</a>）；內建驅動器的無刷馬達手感不變，因為線圈和外面的兩條線之間隔著驅動電路。</li>
+      <li><b>用電表量兩條線之間的電阻</b>：有刷馬達量到幾 Ω 到幾十 Ω，慢慢轉動時讀值會跳動（碳刷換到不同的換向片）；內建驅動器的量不到穩定的線圈電阻，紅黑表筆對調後讀值也不一樣。</li>
+      <li><b>看外觀</b>：有刷馬達後蓋上常有兩個小孔或碳刷座；風扇類的無刷馬達通常在中心或背面看得到電路板，標籤上常寫 brushless 或 BLDC。</li>
+    </ul>
+  </div>
+  <div class="myth">
+    <h4>常見誤會</h4>
+    <ul>
+      <li>「無刷馬達接上電池就會轉」：不會。它沒有換向器，一定要有驅動器輪流切換三相電流。</li>
+      <li>「3 條線的馬達就是步進馬達」：不一定。模型用無刷馬達也是 3 條線；步進馬達通常是 4 條或 6 條。</li>
+      <li>「KV 值越高，馬達越有力」：不對。KV 高代表每伏特轉得快，但每安培的轉矩比較小。大螺旋槳或直接驅動輪子反而要選低 KV。</li>
+      <li>「舵機裡面是無刷馬達」：一般的 MG996R、SG90 裡面是小型有刷馬達，只有部分高階舵機才用無刷馬達。</li>
+    </ul>
+  </div>
+  <div class="recap">
+    <h4>重點回顧</h4>
+    <ul>
+      <li>無刷馬達把線圈放在定子、磁鐵放在轉子，所以不需要碳刷。</li>
+      <li>換相從馬達裡的換向器，搬到馬達外的驅動器；驅動器靠霍爾感測器或反電動勢知道轉子位置。</li>
+      <li>六步換相：每次兩相通電，讓定子磁場超前轉子 60°–120°；轉子每轉過 60° 電角度就換一步。驅動器是三個半橋、6 個開關。</li>
+      <li>沒有霍爾感測器的 ESC 用不接那一相的反電動勢判斷位置，所以低速與起步較弱；FOC 用正弦電流讓磁場連續旋轉，平順安靜。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 4c 無刷：用 Arduino 控制 ============ -->
+<section id="bldc-control">
+  <h2>無刷馬達：用 Arduino 控制</h2>
+  <div class="prose">
+    <p class="q"><b>這一節回答：</b>Arduino 要透過什麼驅動器讓無刷馬達轉、調速、正反轉？三種常見的組合各怎麼接、程式怎麼寫？該選有刷還是無刷？</p>
+  </div>
+  <div class="prose">
+    <h3>三種控制方式</h3>
+    <p>Arduino 本身不直接切換三相電流，那是驅動器的工作。差別在 Arduino 用什麼訊號告訴驅動器「要多快、往哪轉」：</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>方式</th><th>馬達與驅動器</th><th>Arduino 怎麼控制</th><th>適合</th></tr></thead>
+    <tbody>
+      <tr><td>1　模型用 ESC</td><td>3 線無刷馬達＋ESC（多半無感測器）</td><td>舵機訊號：<code>Servo</code> 程式庫的 <code>writeMicroseconds()</code></td><td>螺旋槳、遙控車；高轉速、不需要很低速</td></tr>
+      <tr><td>2　內建驅動器</td><td>馬達自帶驅動板，或無刷馬達＋霍爾式驅動板</td><td>PWM 腳 <code>analogWrite()</code> 調速、DIR 腳 <code>digitalWrite()</code> 換方向、FG 腳用中斷讀轉速</td><td>機器人輪子、風扇、泵；用法最接近有刷馬達</td></tr>
+      <tr><td>3　FOC 驅動板</td><td>雲台馬達（低 KV）＋三相驅動板＋角度感測器</td><td>SimpleFOC 等程式庫，可做速度與角度控制</td><td>需要平順低速或定位的機構</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <h3>方式 1：模型用 ESC</h3>
+    <p>模型用的無刷馬達通常搭配 <b>ESC</b>（電子調速器）。ESC 的控制訊號和舵機一樣：每 20 毫秒一個脈波，脈波寬度約 1000 µs 代表停止、2000 µs 代表全速（典型值，各廠牌略有不同）。所以 Arduino 可以直接用 <code>Servo</code> 程式庫控制它，只是 <code>writeMicroseconds()</code> 的數值代表的是油門大小，不是角度。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>從</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>電池（例如 2S 鋰電池）</td><td>ESC 的粗電源線</td><td>紅＋、黑−，電壓依 ESC 與馬達規格</td></tr>
+      <tr><td>ESC 的 3 條輸出線</td><td>馬達的 3 條線</td><td>順序不拘；轉向反了，對調其中任意兩條</td></tr>
+      <tr><td>ESC 訊號線（白或黃）</td><td><code>Arduino D9</code></td><td>和舵機訊號線一樣</td></tr>
+      <tr><td>ESC 訊號接地（黑或棕）</td><td><code>Arduino GND</code></td><td>共地</td></tr>
+      <tr><td>ESC 訊號紅線（BEC 5V 輸出）</td><td>先不接</td><td>Arduino 用 USB 供電時不要接，避免兩個 5V 電源互衝</td></tr>
+    </tbody></table></div>
+  <div class="warn"><b>測試前一定要拆掉螺旋槳。</b>無刷馬達轉速很高，程式出錯或 ESC 解鎖時突然全速，螺旋槳會造成嚴重割傷。馬達也要用螺絲固定在桌上，不要用手拿著。</div>
+<pre class="code">// 用 ESC 控制無刷馬達（訊號和舵機相同）
+#include &lt;Servo.h&gt;
+
+Servo esc;                     // 把 ESC 當成一顆舵機來控制
+const int ESC_PIN = 9;
+
+void setup() {
+  esc.attach(ESC_PIN);
+  esc.writeMicroseconds(1000); // 最低油門：多數 ESC 要先收到最低油門才會「解鎖」
+  delay(3000);                 // 等 ESC 發出解鎖完成的嗶聲
+}
+
+void loop() {
+  // 慢慢加速到 1300 µs（約三成油門），停 2 秒，再慢慢減速
+  for (int us = 1000; us &lt;= 1300; us += 10) { esc.writeMicroseconds(us); delay(50); }
+  delay(2000);
+  for (int us = 1300; us &gt;= 1000; us -= 10) { esc.writeMicroseconds(us); delay(50); }
+  delay(2000);
+}</pre>
+  <div class="prose">
+    <p>不同廠牌的 ESC 解鎖方式、油門範圍與嗶聲意義都不一樣，第一次使用前先看說明書；有些 ESC 需要先做「油門行程校正」。這支程式沒有在實體上測試過，最大值刻意只到 1300 µs，確認一切正常後再慢慢放寬。</p>
+    <p>多數無人機用的 ESC 只能單向轉。遙控車用的 ESC 通常可以倒車：中間值（約 1500 µs）是停止，往上是前進、往下是倒車，細節依型號而定。新的無人機 ESC 也支援 DShot 等數位協定，但用舵機脈波最簡單，Arduino 不需要額外的程式庫。</p>
+    <h3>方式 2：內建驅動器的無刷馬達</h3>
+    <p>很多小型無刷馬達（常見 5 條線）把三相驅動器做在馬達後面的電路板上，對外只留電源、GND、<b>PWM</b>（調速）、<b>DIR</b>（方向）、<b>FG</b>（轉速回授，每轉固定幾個脈波）。也有把霍爾式無刷馬達接到獨立驅動板的組合，控制腳一樣是這幾支。這種用法最接近「有刷馬達＋L298N」：Arduino 只送調速和方向，換相在驅動器裡完成。</p>
+    <ul>
+      <li><b>電源分開、共地</b>：馬達電源接它自己的電池或電源供應器，GND 和 Arduino 的 GND 接在一起，和有刷馬達的規則一樣。</li>
+      <li><b>先看規格書的 PWM 規定</b>：有些型號的 PWM 是反相的（低電位＝全速）、有些要求 15–25 kHz 的頻率；Uno 的 <code>analogWrite()</code> 只有約 490 Hz（D5、D6 約 980 Hz），不符合時要改計時器設定。</li>
+      <li><b>換方向前先停</b>：高速時直接切換 DIR，馬達會急停反轉，電流很大。先把 PWM 降到 0、等它停下來再切換。</li>
+      <li><b>FG 用中斷計數</b>：FG 多半是開集極輸出，用 <code>INPUT_PULLUP</code>。轉速 ＝ 每分鐘的脈波數 ÷ 每轉脈波數，和閉迴路一節的<a href="#control">編碼器測速</a>是同一個方法。</li>
+    </ul>
+  </div>
+<pre class="code">// 方式 2：內建驅動器的無刷馬達（PWM 調速、DIR 方向、FG 測速）
+const int PWM_PIN = 9;          // 調速：接馬達的 PWM 腳
+const int DIR_PIN = 8;          // 方向：接馬達的 DIR（或 CW/CCW）腳
+const int FG_PIN  = 2;          // 轉速回授：接 FG 腳（Uno 的 D2 可以用中斷）
+const int PULSES_PER_REV = 6;   // 轉一圈有幾個 FG 脈波：看規格書（常見是磁極對數或它的 3 倍）
+
+volatile unsigned long fgCount = 0;
+void onFG() { fgCount++; }      // 每個 FG 脈波進來一次
+
+void setup() {
+  pinMode(DIR_PIN, OUTPUT);
+  pinMode(FG_PIN, INPUT_PULLUP);          // FG 多半是開集極輸出，需要上拉
+  attachInterrupt(digitalPinToInterrupt(FG_PIN), onFG, FALLING);
+  Serial.begin(9600);
+  digitalWrite(DIR_PIN, LOW);             // 方向：先停下來才可以改
+  analogWrite(PWM_PIN, 80);               // 低速開始測試
+}
+
+void loop() {
+  static unsigned long last = 0;
+  if (millis() - last &gt;= 500) {           // 每 0.5 秒算一次轉速
+    last = millis();
+    noInterrupts();
+    unsigned long n = fgCount;
+    fgCount = 0;
+    interrupts();
+    float rpm = n * 120.0 / PULSES_PER_REV;   // 0.5 秒的脈波數 × 120 ＝ 每分鐘的脈波數
+    Serial.println(rpm);
+  }
+}</pre>
+  <div class="prose">
+    <p>這支程式沒有在實體上測試過；腳位名稱、PWM 極性與每轉脈波數依型號而定，第一次使用先用低速確認轉向與讀數合理。</p>
+    <h3>方式 3：FOC 驅動板與雲台馬達</h3>
+    <p>想要無刷馬達慢慢轉、停在指定角度，可以用低 KV 的<b>雲台馬達</b>，搭配小型三相驅動板（例如以 DRV8313 這類晶片做的板子）和磁性角度感測器（例如 AS5600），在 Arduino 上用 <b>SimpleFOC</b> 程式庫做 FOC 控制。程式裡設定極對數、電源電壓和控制模式（電壓、速度或角度），就能讓它像一顆沒有齒輪的伺服馬達。Uno 的運算能力只夠小功率、低速的實驗，大功率或高轉速的應用要用更快的微控制器與專用驅動器。</p>
+    <h3 id="bldc-reverse">正反轉控制：原理、控制器與程式</h3>
+    <p><b>原理</b>：無刷馬達往哪邊轉，由定子磁場往哪邊跑決定。六步換相實驗裡切到「反轉」就看得到：同一個霍爾碼，驅動器改用電流方向相反的那一步，磁場從「超前」轉子變成「落後」，轉子就被往反方向拉，整個換相順序倒過來走（1→6→5→4→3→2）。對調馬達任意兩條相線，也等於把相序倒過來，所以同樣會反轉。和有刷馬達比較：有刷馬達靠 H 橋把兩條線的正負對調；無刷馬達靠驅動器改變換相順序，三條線的正負不必對調。</p>
+    <p><b>需要什麼控制器</b>：能不能「用程式」切換正反轉，要看驅動器支不支援。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>驅動器</th><th>能不能用程式反轉</th><th>怎麼做</th></tr></thead>
+    <tbody>
+      <tr><td>無人機用的單向 ESC</td><td>不能（出廠設定）</td><td>對調任意兩條相線，方向就固定反過來；有些 ESC 可以用設定軟體改成反向或「3D 模式」（雙向，中間值是停止）</td></tr>
+      <tr><td>遙控車用的雙向 ESC（有倒車）</td><td>可以</td><td>脈波 1500 µs 停止，大於前進、小於倒車；很多型號從前進直接切到倒車會先當成煞車，要回到中間值再給一次才會倒車</td></tr>
+      <tr><td>內建驅動器馬達、霍爾式驅動板</td><td>可以</td><td>切換 DIR 腳的電位；先減速到停再切換</td></tr>
+      <tr><td>FOC 驅動板</td><td>可以</td><td>目標速度或角度給負值即可，平順通過零速</td></tr>
+      <tr><td>兩線、內建驅動器的無刷馬達（風扇類）</td><td>不能</td><td>轉向在出廠時固定；正負極對調不會反轉，可能燒掉電路（見<a href="#bldc-2wire">只有兩條線的無刷馬達</a>）</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p><b>程式實作</b>的重點只有一個：<b>先停下來，再換方向</b>。高速時直接反向，馬達的反電動勢和電源電壓同方向疊加，電流會衝得很大，可能讓 ESC 或驅動器進入保護、甚至燒毀；機構也會受到很大的衝擊。下面兩支程式分別對應雙向 ESC 與有 DIR 腳的馬達，都先把速度降到 0、等一下，再往反方向加速。</p>
+  </div>
+<pre class="code">// 正反轉 A：可倒車的雙向 ESC（1500 µs 停止，往上前進、往下倒車）
+#include &lt;Servo.h&gt;
+
+Servo esc;
+const int ESC_PIN = 9;
+const int NEUTRAL = 1500;      // 停止（中間值，依 ESC 校正結果）
+const int SPAN = 300;          // 先只用 ±300 µs（約三成油門），確認正常再放寬
+
+int lastSign = 0;              // 上一次的方向：1 前進、-1 倒車、0 停
+
+// power：-100（全速倒車）～ 0（停）～ 100（全速前進）
+void setPower(int power) {
+  power = constrain(power, -100, 100);
+  int sign = (power &gt; 0) - (power &lt; 0);
+  if (sign != 0 &amp;&amp; lastSign != 0 &amp;&amp; sign != lastSign) {
+    esc.writeMicroseconds(NEUTRAL);   // 換方向：先回到停止，等馬達停下來
+    delay(800);
+  }
+  esc.writeMicroseconds(NEUTRAL + power * SPAN / 100);
+  if (sign != 0) lastSign = sign;
+}
+
+void setup() {
+  esc.attach(ESC_PIN);
+  esc.writeMicroseconds(NEUTRAL);     // 開機先給停止訊號，讓 ESC 完成解鎖
+  delay(3000);
+}
+
+void loop() {
+  setPower(40);   delay(2000);        // 前進
+  setPower(0);    delay(1000);
+  setPower(-40);  delay(2000);        // 倒車
+  setPower(0);    delay(1000);
+}</pre>
+<pre class="code">// 正反轉 B：有 DIR 腳的無刷馬達（先減速到停，再切換方向）
+const int PWM_PIN = 9, DIR_PIN = 8, FG_PIN = 2;
+volatile unsigned long fgCount = 0;
+void onFG() { fgCount++; }
+
+int current = 0;               // 目前的速度：-255 ～ 255，正負號代表方向
+
+bool stopped() {               // 200 ms 內沒有 FG 脈波，就當作已經停了
+  noInterrupts(); fgCount = 0; interrupts();
+  delay(200);
+  noInterrupts(); unsigned long n = fgCount; interrupts();
+  return n == 0;
+}
+
+void setSpeed(int target) {
+  target = constrain(target, -255, 255);
+  bool flip = (target &gt; 0 &amp;&amp; current &lt; 0) || (target &lt; 0 &amp;&amp; current &gt; 0);
+  if (flip) {
+    for (int v = abs(current); v &gt; 0; v -= 5) { analogWrite(PWM_PIN, v); delay(10); }  // 緩減速
+    analogWrite(PWM_PIN, 0);
+    for (int i = 0; i &lt; 25 &amp;&amp; !stopped(); i++) {}   // 最多等 5 秒
+    current = 0;
+  }
+  if (target != 0) digitalWrite(DIR_PIN, target &gt; 0 ? LOW : HIGH);   // 哪個電位是正轉看規格書
+  int from = abs(current), to = abs(target);
+  int step = from &lt; to ? 5 : -5;
+  for (int v = from; v != to &amp;&amp; abs(v - to) &gt;= 5; v += step) { analogWrite(PWM_PIN, v); delay(10); }  // 緩加減速
+  analogWrite(PWM_PIN, to);
+  current = target;
+}
+
+void setup() {
+  pinMode(DIR_PIN, OUTPUT);
+  pinMode(FG_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(FG_PIN), onFG, FALLING);
+}
+
+void loop() {
+  setSpeed(120);   delay(3000);   // 正轉
+  setSpeed(-120);  delay(3000);   // 自動：減速 → 等停 → 換方向 → 加速
+  setSpeed(0);     delay(2000);
+}</pre>
+  <div class="prose">
+    <p>兩支程式都沒有在實體上測試過。雙向 ESC 的中間值、倒車方式（要不要「點兩下」）依型號而定，先拆掉螺旋槳或讓輪子懸空測試；DIR 腳哪個電位是正轉、PWM 是否反相，要看馬達的規格書。程式 B 的 <code>setSpeed()</code> 和有刷馬達用 L298N 的 <code>setMotor()</code> 寫法很像，差別只是方向由 DIR 腳決定，而不是 IN1、IN2。</p>
+    <h3>該選哪一種</h3>
+    <ul>
+      <li><b>課堂專題、自走車、玩具</b>：有刷馬達。便宜、2 條線、用 L298N 就能控制，TT 馬達就是這類。</li>
+      <li><b>需要高轉速、長時間運轉、效率高</b>（無人機、風扇、長時間運轉的機構）：無刷馬達，搭配 ESC 或專用驅動器。</li>
+      <li><b>需要準確角度</b>：兩者都不是首選，改用舵機或步進馬達，見<a href="motor-types-b01.html#choose">馬達總覽的「怎麼選」</a>。</li>
+    </ul>
+  </div>
+
+  <div class="myth">
+    <h4>常見誤會</h4>
+    <ul>
+      <li>「無刷馬達反轉要買專用的驅動器」：模型 ESC 不能設定方向時，對調馬達任意兩條相線就能反轉。</li>
+      <li>「無刷馬達比較好，所以什麼都該換成無刷」：無刷馬達要另外配驅動器，控制也較複雜；小專題用有刷馬達通常更划算。</li>
+    </ul>
+  </div>
+  <div class="recap">
+    <h4>重點回顧</h4>
+    <ul>
+      <li>有刷：2 條線、H 橋。無刷：3 條線、ESC 或三相驅動器；模型 ESC 用和舵機相同的脈波控制。</li>
+      <li>Arduino 不直接切換三相電流：ESC 用舵機脈波、內建驅動器用 PWM／DIR／FG、FOC 驅動板用程式庫。</li>
+      <li>正反轉靠驅動器把換相順序倒過來；程式要「先停下來，再換方向」。</li>
     </ul>
   </div>
 </section>
