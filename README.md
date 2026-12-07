@@ -2,9 +2,9 @@
 
 探討多種馬達的教材：直流馬達、TT 減速馬達、步進馬達、RC 舵機與工業伺服馬達的構造、差異與控制方法，以及驅動板與 Arduino 實作專題。
 
-用瀏覽器開啟 [index.html](index.html) 進入索引頁。每份講義都有互動 HTML 頁面，以及內容相同的 Markdown 版本。
+用瀏覽器開啟 [index.html](index.html) 進入索引頁（b01 版，也是 GitHub Pages 的首頁）。原版講義的索引在 [index-original.html](index-original.html)。每份講義都有互動 HTML 頁面，以及內容相同的 Markdown 版本。
 
-**b01 版**：五份講義另有改寫版（檔名加 `-b01`，從 [index-b01.html](index-b01.html) 進入），敘述與解釋更完整，圖也改得更好對應實作。原版檔案保持不變。b01 另新增 [tinkercad-b01](tinkercad-b01.html)：用 Tinkercad 線上模擬直流馬達、TT 馬達與舵機。
+**b01 版**：五份講義另有改寫版（檔名加 `-b01`，從首頁 [index.html](index.html) 進入），敘述與解釋更完整，圖也改得更好對應實作。原版檔案保持不變。b01 另新增 [tinkercad-b01](tinkercad-b01.html)：用 Tinkercad 線上模擬直流馬達、TT 馬達與舵機。
 
 ## 學習路線
 
