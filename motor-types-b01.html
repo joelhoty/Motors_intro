@@ -199,14 +199,14 @@ table.pc td{width:33%}
   <p class="lead">直流馬達、TT 馬達、步進馬達、RC 舵機、工業伺服馬達。每一種都用同樣的順序介紹：它裡面有什麼、為什麼會轉、要送什麼訊號控制它，並附上可以動手操作的動態模擬。</p>
   <p class="ask"><b>這是 b01 版。</b>內容和原版相同，另外為第一次接觸馬達與 Arduino 的讀者補上：每節開頭先說這節要回答什麼、術語出現時就地解釋、算一次的數字例子、接線圖與腳位對照，以及每張圖下方的「怎麼看這張圖」。</p>
   <nav aria-label="章節">
-    <a href="#start">一張表看結論</a><a href="#terms">基礎觀念</a><a href="#dc">直流馬達</a><a href="#tt">TT 馬達</a><a href="#stepper">步進馬達</a><a href="#servo">RC 舵機</a><a href="#industrial">工業伺服</a><a href="#arena">放在一起比</a><a href="#choose">怎麼選</a><a href="#dc-deep">第二部分：直流馬達深入</a><a href="#arduino">Arduino 範例</a><a href="#glossary">名詞總表</a>
+    <a href="#start">一張表看結論</a><a href="#terms">基礎觀念</a><a href="#dc">直流馬達</a><a href="#tt">TT 馬達</a><a href="#bldc">無刷馬達</a><a href="#stepper">步進馬達</a><a href="#servo">RC 舵機</a><a href="#industrial">工業伺服</a><a href="#arena">放在一起比</a><a href="#choose">怎麼選</a><a href="#dc-deep">第二部分：直流馬達深入</a><a href="#arduino">Arduino 範例</a><a href="#glossary">名詞總表</a>
   </nav>
 </header>
 
 <section id="start" class="part">
   <div class="eyebrow">第一部分</div>
-  <h2>先看結論：五種馬達一張表</h2>
-  <p class="ask"><b>這一節回答：</b>五種馬達最大的差別在哪？先有整體印象，後面讀到細節時才知道它放在哪個位置。</p>
+  <h2>先看結論：六種馬達一張表</h2>
+  <p class="ask"><b>這一節回答：</b>六種馬達最大的差別在哪？先有整體印象，後面讀到細節時才知道它放在哪個位置。</p>
   <div class="prose">
     <p>分辨馬達只要問三個問題：你送什麼命令給它？它保證做到什麼？被東西拖住的時候它怎麼反應？</p>
     <p>第三個問題最容易被忽略，卻最實用。做自走車、機械手臂時，馬達幾乎一定會遇到阻力：上坡、夾到東西、手臂舉起重物。馬達在這種時候是「變慢」、「讓開一點」還是「硬頂回去」，決定了你的作品能不能照你的意思動。</p>
@@ -216,14 +216,15 @@ table.pc td{width:33%}
     <tbody>
       <tr><th scope="row">直流馬達（有刷）</th><td>通電就轉的基本款</td><td>電壓的大小與正負</td><td>不保證。轉速會隨負載改變</td><td>變慢</td></tr>
       <tr><th scope="row">TT 馬達</th><td>直流馬達加上齒輪，慢而有力</td><td>與直流馬達相同</td><td>不保證。轉速會隨負載改變</td><td>變慢</td></tr>
+      <tr><th scope="row">無刷直流馬達</th><td>沒有碳刷，要配驅動器才會轉</td><td>給驅動器的轉速命令（ESC 用脈波寬度）</td><td>一般不保證；用 FOC 閉迴路才能定速、定位</td><td>一般 ESC 變慢；閉迴路的加大出力</td></tr>
       <tr><th scope="row">步進馬達</th><td>收到一個脈波就走一小步</td><td>脈波的數量與快慢</td><td>走的步數正確，前提是沒有失步</td><td>硬撐；撐不住就整個丟掉</td></tr>
       <tr><th scope="row">RC 舵機</th><td>給它角度，它自己轉過去</td><td>目標角度</td><td>大致停在指定角度</td><td>讓出一點角度</td></tr>
       <tr><th scope="row">工業伺服</th><td>位置、速度、力量都能精確控制</td><td>位置、速度或轉矩</td><td>精確到位，並回報實際狀態</td><td>加大出力，位置不讓</td></tr>
     </tbody></table></div>
   <div class="prose">
-    <p>這五種其實只有兩種基本原理。直流馬達、TT 馬達、RC 舵機是同一家：TT 馬達是直流馬達加齒輪，舵機是 TT 馬達再加上感測器與控制電路。步進馬達與工業伺服馬達是另一家：線圈固定在外圈，由外部的電子電路決定何時切換電流。</p>
+    <p>這六種其實只有兩種基本原理。直流馬達、TT 馬達、RC 舵機是同一家：TT 馬達是直流馬達加齒輪，舵機是 TT 馬達再加上感測器與控制電路，換向都靠馬達裡的碳刷與換向器。無刷馬達、步進馬達與工業伺服馬達是另一家：線圈固定在外圈，由外部的電子電路決定何時切換電流。</p>
     <p>建議的閱讀順序是由上往下。每種馬達的章節都分成相同的幾段：重點、構造、為什麼會轉、怎麼控制、動手試、優缺點、本節名詞。遇到不懂的詞，先看該節最後的「本節名詞」，或頁尾的<a href="#glossary">名詞總表</a>。</p>
-    <p>如果你手上已經有東西要做，可以跳著讀：做自走車先讀<a href="#dc">直流馬達</a>與<a href="#tt">TT 馬達</a>；做機械手臂或夾爪先讀<a href="#servo">RC 舵機</a>；做 3D 列印機、滑台先讀<a href="#stepper">步進馬達</a>。每節的接線圖都標了 Arduino 腳位，和頁尾<a href="#arduino">範例程式</a>用的腳位一致。</p>
+    <p>如果你手上已經有東西要做，可以跳著讀：做自走車先讀<a href="#dc">直流馬達</a>與<a href="#tt">TT 馬達</a>；做機械手臂或夾爪先讀<a href="#servo">RC 舵機</a>；做 3D 列印機、滑台先讀<a href="#stepper">步進馬達</a>；做無人機、螺旋槳或要長時間高速運轉，先讀<a href="#bldc">無刷直流馬達</a>。每節的接線圖都標了 Arduino 腳位，和頁尾<a href="#arduino">範例程式</a>用的腳位一致。</p>
   </div>
 </section>
 
@@ -361,7 +362,7 @@ table.pc td{width:33%}
   <h2>直流馬達（有刷）</h2>
   <p class="key">接上直流電就會轉。電壓越高轉越快，正負對調就反轉。它不知道自己轉了多快，負載一重就變慢。</p>
   <p class="ask"><b>這一節回答：</b>直流馬達為什麼通電就會一直轉？Arduino 要怎麼讓它變快、變慢、反轉、停下？TT 馬達與 RC 舵機裡面裝的都是它，所以這一節是後面兩節的基礎。</p>
-  <p>先釐清名稱：「直流馬達」其實分成<b>有刷</b>與<b>無刷</b>兩類。這一節講的是<b>有刷直流馬達</b>，也就是通電就轉、TT 馬達與舵機裡裝的那一種。電腦風扇、無人機、電動車用的多半是<b>無刷直流馬達</b>，它沒有碳刷，一定要搭配驅動器才會轉；兩者的構造與控制差異見<a href="dc-motor-b01.html#brushless">直流馬達專篇的「有刷與無刷」</a>。</p>
+  <p>先釐清名稱：「直流馬達」其實分成<b>有刷</b>與<b>無刷</b>兩類。這一節講的是<b>有刷直流馬達</b>，也就是通電就轉、TT 馬達與舵機裡裝的那一種。電腦風扇、無人機、電動車用的多半是<b>無刷直流馬達</b>，它沒有碳刷，一定要搭配驅動器才會轉；它在本頁的<a href="#bldc">無刷直流馬達</a>一節，更完整的說明見<a href="dc-motor-b01.html#brushless">直流馬達專篇的無刷馬達兩節</a>。</p>
   <div class="prose">
     <h3>構造：裡面有什麼</h3>
     <p>由外到內有三層。最外面是鋼製的機殼，內壁貼著一對<b class="term">永久磁鐵</b>，一塊 N 極朝內、一塊 S 極朝內，它們不動，屬於定子。中間是會轉的<b class="term">電樞</b>，也就是轉子：一塊鐵芯，上面繞著幾組線圈。</p>
@@ -674,6 +675,135 @@ table.pc td{width:33%}
       <dt>光遮斷器</dt><dd>一邊發光、一邊收光的 U 形感測器。碼盤的齒擋住光線時輸出改變，藉此產生脈波。</dd>
       <dt>死區補償</dt><dd>在程式裡把命令值對映到死區以上的範圍，讓任何非零的命令都能讓馬達轉動。</dd>
       <dt>定速控制</dt><dd>不管負載怎麼變，都維持指定轉速的控制。需要量測實際轉速，所以一定是閉迴路。</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="bldc">
+  <h2>無刷直流馬達</h2>
+  <p class="key">線圈在外圈不動、磁鐵在中間轉，沒有碳刷和換向器。換向改由外面的驅動器負責，所以一定要「馬達＋驅動器」一起用；換來的是壽命長、效率高、可以轉得很快。</p>
+  <p class="ask"><b>這一節回答：</b>無人機、電腦風扇、電動滑板用的無刷馬達，和前面的有刷直流馬達差在哪？沒有碳刷，電流怎麼換向？Arduino 要透過什麼才能讓它轉、調速、反轉？</p>
+  <div class="prose">
+    <h3>構造：線圈和磁鐵的位置對調</h3>
+    <p>把<a href="#dc">有刷直流馬達</a>的零件對調過來，就是無刷馬達。有刷馬達的磁鐵貼在機殼上不動、線圈在轉子上轉；無刷馬達反過來，<b class="term">線圈</b>繞在外圈固定的定子鐵芯上，<b class="term">永久磁鐵</b>裝在轉子上。線圈不動，電就可以用一般的導線直接接進去，不再需要會磨耗的碳刷與換向器，這就是「無刷」的意思。</p>
+    <p>定子的線圈分成三組，稱為 U、V、W 三<b class="term">相</b>，所以馬達通常有 3 條粗的動力線。有些型號另外有 5 條細線，接到馬達裡的三顆<b class="term">霍爾感測器</b>，用來告訴驅動器轉子轉到哪裡。常見的形式有兩種：<b class="term">內轉子</b>的磁鐵在中間轉，像一般馬達；<b class="term">外轉子</b>把磁鐵貼在外面的杯形外殼內側，整個外殼一起轉，無人機馬達就是這種，外殼轉動很容易看到。</p>
+    <h3>運作：驅動器在對的時候切換線圈</h3>
+    <p>有刷馬達靠換向器在固定的角度把電流反向，轉子才會一直追不到磁極。無刷馬達沒有換向器，這件事交給馬達外面的<b class="term">驅動器</b>做，稱為<b class="term">電子換向</b>：</p>
+    <ol>
+      <li>驅動器每次讓兩相線圈通電（一相電流流進、一相流出，第三相不接），兩組線圈的磁場合成一個方向。</li>
+      <li>轉子的磁鐵被這個磁場吸過去。</li>
+      <li>轉子快要對齊時，驅動器換下一組線圈通電，磁場往前跳 60°，又跑到轉子前面。</li>
+      <li>三相有六種「兩相通電」的組合，依序輪一次，磁場就轉了一圈，稱為<b class="term">六步換相</b>。</li>
+    </ol>
+    <p>驅動器怎麼知道「快要對齊了」？有霍爾感測器的馬達，三顆感測器的高低組合有六種，剛好對應六步，看到碼變了就換下一步。沒有感測器的馬達，驅動器量「沒通電那一相」上的<b class="term">反電動勢</b>來推算轉子位置；轉子不轉就沒有反電動勢，所以這種馬達起步與低速比較弱。</p>
+    <p>下面的實驗把六步一格一格畫出來：左邊是馬達，右邊是驅動器裡的 6 個開關。這和<a href="#industrial">工業伺服</a>的三相線圈是同一個原理，工業伺服再加上高解析度的編碼器，把電流控制得更平順。</p>
+  </div>
+  <div class="prose">
+    <h3>動手試</h3>
+  </div>
+  <div class="bench">
+    <div class="bench-title"><h3>六步換相實驗</h3><span>二極轉子的簡化模型 · 慢動作 · 和直流馬達專篇同一個實驗</span></div>
+    <p class="how"><b>怎麼看這張圖：</b>先按「下一步」一格一格看。每一步只有兩相通電（例如 U → V），兩組線圈的磁場合成橘色箭頭，它永遠比轉子的 N 極超前 60°–120°，轉子就一直被往前拉。轉子轉過 60°，霍爾碼變一個位元，驅動器就換下一步，橘色箭頭往前跳 60°。右邊的逆變器同時顯示：「＋」的那一相是上開關導通（接 +V），「−」的那一相是下開關導通（接 GND），第三相上下都關（不接）。切到「反轉」：同一個霍爾碼改用電流方向相反的那一步，箭頭改成落後，轉子就倒著轉。拉 PWM 佔空比，轉速跟著變。這個模型的轉子只有一對磁極，所以六步剛好轉一圈；真實馬達通常有好幾對磁極，六步只轉一小段，要重複很多次才轉完一圈。</p>
+    <div class="two">
+      <div style="min-width:0;display:flex;flex-direction:column;gap:14px">
+      <svg id="b6-motor" viewBox="-6 -6 312 312" class="sq" style="width:100%;height:auto" role="img" aria-label="無刷馬達六步換相模擬：外圈定子有 U、V、W 三相、共 6 個齒，中間是二極磁鐵轉子，橘色箭頭是定子線圈合成的磁場方向，三個方塊是霍爾感測器 H1、H2、H3"><circle cx="150" cy="150" r="132" style="fill:none;stroke:var(--steel);stroke-width:16"/><g transform="rotate(0 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cU" x="127" y="32" width="46" height="34" rx="3" style="fill:#d6b21f;opacity:.25"/></g><text x="150.0" y="53.0" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">U</text><text id="b6-tU" x="150.0" y="83.0" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-180 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cU2" x="127" y="32" width="46" height="34" rx="3" style="fill:#d6b21f;opacity:.25"/></g><text x="150.0" y="255.0" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">U′</text><text id="b6-tU2" x="150.0" y="225.0" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(120 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cV" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f9e5b;opacity:.25"/></g><text x="237.5" y="204.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">V</text><text id="b6-tV" x="211.5" y="189.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-60 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cV2" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f9e5b;opacity:.25"/></g><text x="62.5" y="103.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">V′</text><text id="b6-tV2" x="88.5" y="118.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-120 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cW" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f6fb5;opacity:.25"/></g><text x="62.5" y="204.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">W</text><text id="b6-tW" x="88.5" y="189.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g transform="rotate(-300 150 150)"><rect x="138" y="25" width="24" height="48" style="fill:var(--steel)"/><rect x="126" y="72" width="48" height="6" style="fill:var(--steel)"/><rect id="b6-cW2" x="127" y="32" width="46" height="34" rx="3" style="fill:#2f6fb5;opacity:.25"/></g><text x="237.5" y="103.5" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">W′</text><text id="b6-tW2" x="211.5" y="118.5" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--ink)"></text><g id="b6-rotor"><circle cx="150" cy="150" r="52" style="fill:var(--south)"/><path d="M150 98A52 52 0 0 1 150 202Z" style="fill:var(--north)"/><circle cx="150" cy="150" r="7" style="fill:var(--panel)"/></g><text id="b6-rn" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">N</text><text id="b6-rs" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#fff">S</text><g id="b6-field"><path d="M150 150H194" style="stroke:var(--copper);stroke-width:5;stroke-linecap:round"/><path d="M206 150l-14 -8v16z" style="fill:var(--copper)"/></g><rect id="b6-h1" x="196.2" y="117.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="279.9" y="79.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H1</text><rect id="b6-h2" x="95.8" y="117.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="20.1" y="79.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H2</text><rect id="b6-h3" x="146.0" y="204.0" width="8" height="8" style="fill:var(--plot);stroke:var(--ink);stroke-width:1"/><text x="150.0" y="304.0" text-anchor="middle" style="font-size:11px;fill:var(--muted)">H3</text></svg>
+      <div class="legend">
+        <span><i style="background:#d6b21f"></i>U 相</span><span><i style="background:#2f9e5b"></i>V 相</span><span><i style="background:#2f6fb5"></i>W 相（顏色亮的是正在通電的線圈）</span>
+        <span><i style="background:var(--copper)"></i>定子合成磁場</span><span><i style="background:var(--north)"></i>轉子 N 極</span>
+        <span>齒尖的 N、S：通電線圈在齒尖產生的磁極</span><span>H1–H3 亮起＝感測器前面是轉子的 N 極（輸出 1）</span>
+      </div>
+    </div>
+      <div style="min-width:0;display:flex;flex-direction:column;gap:14px">
+      <div class="ctl"><div class="ctl-h"><span>三相逆變器（驅動器裡的 6 個開關）</span></div>
+        <svg id="b6-inv" viewBox="-16 0 316 214" style="width:100%;height:auto;max-width:420px" role="img" aria-label="三相逆變器：U、V、W 各有上下兩個開關；上開關接 +V、下開關接 GND。亮起的開關是目前導通的，橘色是電流路徑"><path d="M24 22H276M24 198H276" style="stroke:var(--ink);stroke-width:2"/><text x="20" y="26" text-anchor="end" style="font-size:11px;fill:var(--ink)">+V</text><text x="20" y="202" text-anchor="end" style="font-size:11px;fill:var(--ink)">GND</text><path id="b6-path" d="" style="fill:none;stroke:var(--copper);stroke-width:7;stroke-opacity:.45;stroke-linecap:round;stroke-linejoin:round"/><path d="M60 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="60" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M60 110H82" style="stroke:#d6b21f;stroke-width:3"/><text x="86" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">U</text><rect id="b6-sUH" x="35" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lUH" x="60" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">UH</text><rect id="b6-sUL" x="35" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lUL" x="60" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">UL</text><path d="M150 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="150" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M150 110H172" style="stroke:#2f9e5b;stroke-width:3"/><text x="176" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">V</text><rect id="b6-sVH" x="125" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lVH" x="150" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">VH</text><rect id="b6-sVL" x="125" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lVL" x="150" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">VL</text><path d="M240 22V198" style="stroke:var(--ink);stroke-width:1.5"/><circle cx="240" cy="110" r="3.5" style="fill:var(--ink)"/><path d="M240 110H262" style="stroke:#2f6fb5;stroke-width:3"/><text x="266" y="114" style="font-size:12px;font-weight:700;fill:var(--ink)">W</text><rect id="b6-sWH" x="215" y="46" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lWH" x="240" y="68" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">WH</text><rect id="b6-sWL" x="215" y="138" width="50" height="36" rx="4" style="fill:var(--plot);stroke:var(--ink);stroke-width:1.3"/><text id="b6-lWL" x="240" y="160" text-anchor="middle" style="font-size:11px;font-family:var(--font-mono);fill:var(--ink)">WL</text></svg></div>
+      <div class="ctl"><div class="ctl-h"><span>轉向</span></div>
+        <div class="seg" id="b6-dir"><button data-v="-1" aria-pressed="true">正轉（順時針）</button><button data-v="1" aria-pressed="false">反轉（逆時針）</button></div></div>
+      <div class="ctl"><div class="ctl-h"><label for="b6-duty">PWM 佔空比（決定轉速）</label><output id="b6-duty-o"></output></div>
+        <input type="range" id="b6-duty" min="10" max="100" step="5" value="50"></div>
+      <div class="seg"><button id="b6-play" aria-pressed="true">播放中</button><button id="b6-next">下一步</button></div>
+      <dl class="read">
+        <div><dt>步驟</dt><dd id="b6-step">–</dd></div>
+        <div><dt>通電</dt><dd id="b6-cur">–</dd></div>
+        <div><dt>霍爾 H1 H2 H3</dt><dd id="b6-hall">–</dd></div>
+        <div><dt>磁場領先轉子</dt><dd id="b6-lead">–</dd></div>
+      </dl>
+    </div>
+    </div>
+  </div>
+  <div class="prose">
+    <ul class="try">
+      <li><b>操作</b>按「播放中」讓它停下，再一直按「下一步」。<br><b>現象</b>每一步只有兩相的線圈變亮，橘色箭頭往前跳 60°，轉子跟著轉 60°；右邊亮起的永遠是一相的上開關加另一相的下開關。<br><b>原因</b>「＋」的那一相接 +V、「−」的那一相接 GND，第三相不接，電流就從一相流進、另一相流出。</li>
+      <li><b>操作</b>看右邊讀數的「霍爾 H1 H2 H3」，同時按「下一步」。<br><b>現象</b>每換一步，三個位元只變一個；六步剛好六種碼，不重複。<br><b>原因</b>驅動器就是用這組碼查表，決定下一步該讓哪兩相通電。</li>
+      <li><b>操作</b>切到「反轉」。<br><b>現象</b>同樣的霍爾碼，通電的組合換成電流方向相反的那一組，箭頭改在轉子後面，轉子倒著轉。<br><b>原因</b>無刷馬達的正反轉是驅動器把換相順序倒過來，不是像有刷馬達那樣把電源正負對調。</li>
+      <li><b>操作</b>拉 PWM 佔空比。<br><b>現象</b>轉速跟著變，但通電的順序不變。<br><b>原因</b>換相決定「往哪個方向推」，PWM 決定「推多大力」。驅動器對通電的上開關做 PWM，和有刷馬達的 H 橋調速是同一個方法。</li>
+    </ul>
+    <h3>控制：Arduino 透過驅動器下命令</h3>
+    <p>Arduino 的腳位推不動馬達，更不能自己快速切換三相電流，所以一定要有驅動器。常見的組合有三種：</p>
+  </div>
+  <div class="tbl"><table style="min-width:680px">
+    <thead><tr><th></th><th>模型用 ESC＋無刷馬達</th><th>內建驅動器的無刷馬達</th><th>FOC 驅動板＋雲台馬達</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">常見用途</th><td>無人機、遙控車、螺旋槳</td><td>風扇、小型減速馬達、自走車</td><td>雲台、機械手臂關節、平衡車</td></tr>
+      <tr><th scope="row">馬達的線</th><td>3 條動力線接 ESC</td><td>電源 2 條＋PWM、DIR、FG 等訊號線</td><td>3 條動力線＋編碼器</td></tr>
+      <tr><th scope="row">Arduino 送什麼</th><td>和舵機一樣的 50 Hz 脈波：1000 µs 停、2000 µs 全速</td><td><code>analogWrite</code> 調速，一支腳位決定方向</td><td>程式庫（例如 SimpleFOC）直接設定速度或角度</td></tr>
+      <tr><th scope="row">Arduino 寫法</th><td class="m">Servo.h 的 writeMicroseconds()</td><td class="m">analogWrite() ＋ digitalWrite()</td><td class="m">SimpleFOC</td></tr>
+      <tr><th scope="row">能不能反轉</th><td>一般 ESC 不行，對調任意兩條動力線改方向；車用 ESC 可設定雙向</td><td>可以，改 DIR 腳位</td><td>可以，給負的速度</td></tr>
+      <tr><th scope="row">能不能定位</th><td>不能</td><td>不能（FG 只能算轉速）</td><td>可以</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>最常見的是第一種。ESC 上電時要先收到「停止」的脈波才會解鎖，所以程式在 <code>setup()</code> 裡先送 1000 µs、等幾秒，之後再加速：</p>
+  </div>
+  <pre class="code">#include &lt;Servo.h&gt;
+Servo esc;                         // ESC 當成舵機來控制
+void setup() {
+  esc.attach(9);                   // 訊號線接 D9
+  esc.writeMicroseconds(1000);     // 先送「停止」，讓 ESC 解鎖
+  delay(3000);
+}
+void loop() {
+  int us = map(analogRead(A0), 0, 1023, 1000, 2000);  // 可變電阻調速
+  esc.writeMicroseconds(us);
+}</pre>
+  <div class="prose">
+    <p>接線時 ESC 的粗紅黑線接電池，3 條動力線接馬達，細的三線插頭只接訊號與 GND 到 Arduino（中間的紅線是 ESC 輸出的 5 V，Arduino 已經有電源時不要再接）。正式運轉前<b>先拆下螺旋槳</b>測試。三種方式的接線、程式與正反轉的寫法，見<a href="dc-motor-b01.html#bldc-control">直流馬達專篇：無刷馬達用 Arduino 控制</a>。</p>
+  </div>
+  <div class="myth">
+    <h4>常見誤會</h4>
+    <ul>
+      <li><b>「無刷馬達接上電池就會轉。」</b>不會。它沒有換向器，直接接電只會讓某兩相一直通電，轉子被吸住不動，線圈還會發燙。一定要接驅動器。</li>
+      <li><b>「3 條線的馬達就是步進馬達。」</b>不一定。模型用的無刷馬達也是 3 條線，但線比較粗、轉得很快，要用 ESC 而不是步進驅動模組。</li>
+      <li><b>「只有兩條線的就一定是有刷馬達。」</b>不一定。有些風扇與減速馬達把驅動電路做在馬達裡面，外面只看到兩條電源線，接反不會反轉，也不能用 H 橋控制方向。分辨方法見 <a href="tt-motor-b01.html#brushed-check">TT 馬達講義</a>。</li>
+      <li><b>「KV 值越高，馬達越有力。」</b>不對。KV 是每伏特的無載轉速（rpm/V）。KV 高代表轉得快，但每安培產生的轉矩比較小；要推大螺旋槳反而選 KV 低的。</li>
+    </ul>
+  </div>
+  <div class="prose">
+    <h3>優點、限制與用途</h3>
+  </div>
+  <div class="tbl"><table class="pc"><thead><tr><th>優點</th><th>限制</th><th>常見用途</th></tr></thead><tbody><tr><td>沒有碳刷，不磨耗、火花與雜訊少，壽命長；效率高、發熱少；同樣大小能轉得更快、出更大的力；搭配 FOC 驅動可以又安靜又平順。</td><td>一定要配驅動器，系統比較貴、接線比較多；模型用 ESC 通常只能單向，起步與低速較弱；本身和有刷馬達一樣不能定位，要定位得加感測器與閉迴路控制。</td><td>無人機與遙控模型、電腦與家電的風扇、電動滑板與電動車、硬碟與光碟機、雲台、機械手臂關節。</td></tr></tbody></table></div>
+  <div class="recap">
+    <h4>重點回顧</h4>
+    <ul>
+      <li>無刷馬達把線圈放在定子、磁鐵放在轉子，所以不需要碳刷與換向器。</li>
+      <li>換向從馬達裡面搬到外面的驅動器：每次兩相通電，六步輪一次，讓磁場永遠跑在轉子前面。</li>
+      <li>驅動器靠霍爾感測器或反電動勢知道轉子位置；沒有感測器的型號低速與起步較弱。</li>
+      <li>Arduino 只下命令：ESC 用舵機脈波、內建驅動器用 PWM 與方向腳位、FOC 驅動板用程式庫。</li>
+    </ul>
+  </div>
+  <div class="prose">
+    <p>無刷馬達的縱剖與橫剖圖、三相逆變器、電角度與 KV 值、FOC，以及三種控制方式的完整接線與程式，請見 <a href="dc-motor-b01.html#brushless">dc-motor-b01.html 的無刷馬達兩節</a>。</p>
+    <h3>本節名詞</h3>
+    <dl class="gloss">
+      <dt>無刷直流馬達（BLDC）</dt><dd>線圈在定子、永久磁鐵在轉子，沒有碳刷與換向器的直流馬達，由外部驅動器換向。</dd>
+      <dt>相（U、V、W）</dt><dd>定子上的三組線圈。無刷馬達的 3 條動力線分別接到這三組線圈。</dd>
+      <dt>內轉子、外轉子</dt><dd>內轉子的磁鐵在中間轉；外轉子的磁鐵貼在外殼內側，整個外殼一起轉，無人機馬達多是這種。</dd>
+      <dt>電子換向</dt><dd>由驅動器依轉子的位置切換線圈電流，取代有刷馬達的換向器與碳刷。</dd>
+      <dt>六步換相</dt><dd>三相中每次讓兩相通電，六種組合依序輪一次，定子磁場就轉一圈。</dd>
+      <dt>霍爾感測器</dt><dd>偵測磁場的感測器。無刷馬達裡的三顆用來告訴驅動器轉子轉到哪裡，三個位元的組合對應六步。</dd>
+      <dt>無感測器控制</dt><dd>不用霍爾感測器，改量沒通電那一相的反電動勢來判斷轉子位置。轉子要先轉起來才量得到，所以起步較弱。</dd>
+      <dt>三相逆變器</dt><dd>驅動器裡的 6 個電子開關，每相一上一下，讓每一相可以接 +V、接 GND 或不接。</dd>
+      <dt>ESC</dt><dd>電子調速器（Electronic Speed Controller），模型用的無刷馬達驅動器。用和舵機相同的 50 Hz 脈波控制轉速。</dd>
+      <dt>KV 值</dt><dd>每伏特的無載轉速，單位 rpm/V。例如 1000 KV 的馬達接 11.1 V，無載約轉 11100 rpm。</dd>
+      <dt>FOC</dt><dd>磁場導向控制。驅動器依精確的轉子角度送出平滑的正弦電流，比六步換相安靜、平順，低速也能出力。</dd>
     </dl>
   </div>
 </section>
@@ -1221,8 +1351,9 @@ table.pc td{width:33%}
 <section id="arena">
   <h2>放在一起比：同樣的負載，五種反應</h2>
   <p class="key">分辨馬達最快的方法，是看它被拖住的時候怎麼反應。</p>
-  <p class="ask"><b>這一節回答：</b>前面五節分開看，很難比較。這裡讓五種馬達同時面對同一個負載，一眼看出「開迴路」、「步進」、「比例控制」、「有積分的閉迴路」四種反應的差別。</p>
+  <p class="ask"><b>這一節回答：</b>前面各節分開看，很難比較。這裡讓其中五種馬達同時面對同一個負載，一眼看出「開迴路」、「步進」、「比例控制」、「有積分的閉迴路」四種反應的差別。</p>
   <div class="prose">
+    <p>無刷馬達沒有放進來，因為它被拖住時的反應取決於驅動器：模型用 ESC 是開迴路，反應和直流馬達一樣是變慢；FOC 閉迴路驅動則像工業伺服，加大出力把轉速或位置補回來。</p>
     <p>下面五種馬達各自收到一個固定的命令。拉動同一支滑桿，同時對它們加上外部負載。負載以各馬達自身最大能力的百分比表示。</p>
   </div>
   <div class="bench">
@@ -1253,49 +1384,50 @@ table.pc td{width:33%}
 
 <section id="design">
   <h2>放在一起比：構造與控制</h2>
-  <p class="ask"><b>這一節回答：</b>把五種馬達的構造、控制方式、性能並排成表，方便查詢與複習。表格很長，第一次讀可以先看下面的「親屬關係」，表格等需要時再回來查。</p>
-  <div class="prose"><p>五種馬達在構造上的親屬關係如下。前三列一脈相承，每往下一列就多加一樣東西（銅色框）；後兩列的共同點是線圈在定子、由電子電路換向。</p></div>
+  <p class="ask"><b>這一節回答：</b>把六種馬達的構造、控制方式、性能並排成表，方便查詢與複習。表格很長，第一次讀可以先看下面的「親屬關係」，表格等需要時再回來查。</p>
+  <div class="prose"><p>六種馬達在構造上的親屬關係如下。前三列一脈相承，每往下一列就多加一樣東西（銅色框）；後三列的共同點是線圈在定子、磁鐵在轉子、由電子電路換向。</p></div>
   <div class="chain">
     <div><b>直流馬達</b><span>有刷直流馬達</span></div>
     <div><b>TT 馬達</b><span>有刷直流馬達</span><span class="add">＋減速齒輪箱</span></div>
     <div><b>RC 舵機</b><span>有刷直流馬達</span><span>＋減速齒輪箱</span><span class="add">＋電位器</span><span class="add">＋控制電路</span></div>
-    <div><b>步進馬達</b><span class="add">線圈在定子、磁鐵在轉子，無電刷，外部依序切換，不需回授</span></div>
+    <div><b>無刷直流馬達</b><span class="add">線圈在定子、磁鐵在轉子，無電刷，驅動器依轉子位置換相</span></div>
+    <div><b>步進馬達</b><span>線圈在定子、磁鐵在轉子，無電刷</span><span class="add">外部依序切換，不需回授</span></div>
     <div><b>工業伺服</b><span>線圈在定子、磁鐵在轉子，無電刷</span><span class="add">＋編碼器</span><span class="add">＋伺服驅動器</span></div>
   </div>
   <div class="prose"><h3>構造</h3></div>
-  <div class="tbl"><table style="min-width:900px">
-    <thead><tr><th></th><th>直流馬達</th><th>TT 馬達</th><th>步進馬達</th><th>RC 舵機</th><th>工業伺服</th></tr></thead>
+  <div class="tbl"><table style="min-width:1000px">
+    <thead><tr><th></th><th>直流馬達</th><th>TT 馬達</th><th>無刷馬達</th><th>步進馬達</th><th>RC 舵機</th><th>工業伺服</th></tr></thead>
     <tbody>
-      <tr><th scope="row">線圈位置</th><td>轉子</td><td>轉子</td><td>定子</td><td>轉子</td><td>定子</td></tr>
-      <tr><th scope="row">換向方式</th><td>電刷＋換向器</td><td>電刷＋換向器</td><td>外部驅動器</td><td>電刷＋換向器</td><td>伺服驅動器</td></tr>
-      <tr><th scope="row">減速機構</th><td>無</td><td>三級塑膠齒輪</td><td>部分型號有</td><td>多級齒輪</td><td>無，可外加</td></tr>
-      <tr><th scope="row">內建感測器</th><td>無</td><td>無</td><td>無</td><td>電位器</td><td>高解析度編碼器</td></tr>
-      <tr><th scope="row">接線</th><td>2 條</td><td>2 條</td><td>4 條或 5–6 條</td><td>3 條</td><td>動力線＋編碼器線</td></tr>
+      <tr><th scope="row">線圈位置</th><td>轉子</td><td>轉子</td><td>定子</td><td>定子</td><td>轉子</td><td>定子</td></tr>
+      <tr><th scope="row">換向方式</th><td>電刷＋換向器</td><td>電刷＋換向器</td><td>驅動器（霍爾或反電動勢）</td><td>外部驅動器</td><td>電刷＋換向器</td><td>伺服驅動器</td></tr>
+      <tr><th scope="row">減速機構</th><td>無</td><td>三級塑膠齒輪</td><td>無，可外加</td><td>部分型號有</td><td>多級齒輪</td><td>無，可外加</td></tr>
+      <tr><th scope="row">內建感測器</th><td>無</td><td>無</td><td>霍爾感測器或無</td><td>無</td><td>電位器</td><td>高解析度編碼器</td></tr>
+      <tr><th scope="row">接線</th><td>2 條</td><td>2 條</td><td>3 條動力線（＋5 條霍爾線）</td><td>4 條或 5–6 條</td><td>3 條</td><td>動力線＋編碼器線</td></tr>
     </tbody></table></div>
   <div class="prose"><h3>控制</h3></div>
-  <div class="tbl"><table style="min-width:900px">
-    <thead><tr><th></th><th>直流馬達</th><th>TT 馬達</th><th>步進馬達</th><th>RC 舵機</th><th>工業伺服</th></tr></thead>
+  <div class="tbl"><table style="min-width:1000px">
+    <thead><tr><th></th><th>直流馬達</th><th>TT 馬達</th><th>無刷馬達</th><th>步進馬達</th><th>RC 舵機</th><th>工業伺服</th></tr></thead>
     <tbody>
-      <tr><th scope="row">控制訊號</th><td>PWM＋方向</td><td>PWM＋方向</td><td>STEP 脈波＋DIR</td><td>50 Hz 脈波寬度</td><td>脈波＋方向、類比、通訊</td></tr>
-      <tr><th scope="row">訊號代表</th><td>平均電壓</td><td>平均電壓</td><td>一個脈波走一步</td><td>目標角度</td><td>位置、速度或轉矩</td></tr>
-      <tr><th scope="row">迴路型態</th><td>開迴路</td><td>開迴路</td><td>開迴路，但能定位</td><td>內建閉迴路</td><td>三層閉迴路</td></tr>
-      <tr><th scope="row">驅動電路</th><td>電晶體或 H 橋</td><td>H 橋</td><td>步進驅動模組</td><td>內建</td><td>伺服驅動器</td></tr>
-      <tr><th scope="row">怎麼調速</th><td>改佔空比</td><td>改佔空比</td><td>改脈波頻率</td><td>程式分段改角度</td><td>直接下速度命令</td></tr>
-      <tr><th scope="row">怎麼定位</th><td>加編碼器＋PID</td><td>加編碼器＋PID</td><td>數脈波</td><td>直接給角度</td><td>直接給位置</td></tr>
-      <tr><th scope="row">Arduino 腳位</th><td>PWM×1＋數位×2</td><td>PWM×1＋數位×2</td><td>數位×2 或 ×4</td><td>數位×1</td><td>數位×2（脈波介面）</td></tr>
-      <tr><th scope="row">Arduino 寫法</th><td class="m">analogWrite()</td><td class="m">analogWrite()</td><td class="m">AccelStepper</td><td class="m">Servo.h</td><td class="m">同步進驅動器</td></tr>
+      <tr><th scope="row">控制訊號</th><td>PWM＋方向</td><td>PWM＋方向</td><td>ESC 脈波或 PWM＋方向</td><td>STEP 脈波＋DIR</td><td>50 Hz 脈波寬度</td><td>脈波＋方向、類比、通訊</td></tr>
+      <tr><th scope="row">訊號代表</th><td>平均電壓</td><td>平均電壓</td><td>轉速（油門）</td><td>一個脈波走一步</td><td>目標角度</td><td>位置、速度或轉矩</td></tr>
+      <tr><th scope="row">迴路型態</th><td>開迴路</td><td>開迴路</td><td>ESC 開迴路；FOC 可閉迴路</td><td>開迴路，但能定位</td><td>內建閉迴路</td><td>三層閉迴路</td></tr>
+      <tr><th scope="row">驅動電路</th><td>電晶體或 H 橋</td><td>H 橋</td><td>ESC 或三相驅動器</td><td>步進驅動模組</td><td>內建</td><td>伺服驅動器</td></tr>
+      <tr><th scope="row">怎麼調速</th><td>改佔空比</td><td>改佔空比</td><td>改脈波寬度或佔空比</td><td>改脈波頻率</td><td>程式分段改角度</td><td>直接下速度命令</td></tr>
+      <tr><th scope="row">怎麼定位</th><td>加編碼器＋PID</td><td>加編碼器＋PID</td><td>加編碼器＋FOC</td><td>數脈波</td><td>直接給角度</td><td>直接給位置</td></tr>
+      <tr><th scope="row">Arduino 腳位</th><td>PWM×1＋數位×2</td><td>PWM×1＋數位×2</td><td>數位×1（ESC）</td><td>數位×2 或 ×4</td><td>數位×1</td><td>數位×2（脈波介面）</td></tr>
+      <tr><th scope="row">Arduino 寫法</th><td class="m">analogWrite()</td><td class="m">analogWrite()</td><td class="m">Servo.h／SimpleFOC</td><td class="m">AccelStepper</td><td class="m">Servo.h</td><td class="m">同步進驅動器</td></tr>
     </tbody></table></div>
   <div class="prose"><h3>性能與特性</h3></div>
-  <div class="tbl"><table style="min-width:900px">
-    <thead><tr><th></th><th>直流馬達</th><th>TT 馬達</th><th>步進馬達</th><th>RC 舵機</th><th>工業伺服</th></tr></thead>
+  <div class="tbl"><table style="min-width:1000px">
+    <thead><tr><th></th><th>直流馬達</th><th>TT 馬達</th><th>無刷馬達</th><th>步進馬達</th><th>RC 舵機</th><th>工業伺服</th></tr></thead>
     <tbody>
-      <tr><th scope="row">連續旋轉</th><td>可以</td><td>可以</td><td>可以</td><td>約 180°</td><td>可以</td></tr>
-      <tr><th scope="row">典型轉速</th><td>數千到上萬 rpm</td><td>100–250 rpm</td><td>0 到數百 rpm</td><td>0.1–0.2 秒轉 60°</td><td>0–3000 rpm 以上</td></tr>
-      <tr><th scope="row">轉矩特性</th><td>小，隨轉速線性下降</td><td>放大約減速比倍</td><td>低速大，高速急降</td><td>大</td><td>全速域都大</td></tr>
-      <tr><th scope="row">停止時保持位置</th><td>不能</td><td>只靠齒輪摩擦</td><td>能</td><td>能</td><td>能</td></tr>
-      <tr><th scope="row">定位精度</th><td>無</td><td>無</td><td>1.8° 或更細</td><td>約 1°</td><td>千分之一度等級</td></tr>
-      <tr><th scope="row">過載時</th><td>變慢</td><td>變慢，可能崩齒</td><td>失步且不自知</td><td>偏移，久了過熱</td><td>加大出力，超限則警報</td></tr>
-      <tr><th scope="row">相對價格</th><td>最低</td><td>低</td><td>中</td><td>低到中</td><td>高</td></tr>
+      <tr><th scope="row">連續旋轉</th><td>可以</td><td>可以</td><td>可以</td><td>可以</td><td>約 180°</td><td>可以</td></tr>
+      <tr><th scope="row">典型轉速</th><td>數千到上萬 rpm</td><td>100–250 rpm</td><td>數千到數萬 rpm</td><td>0 到數百 rpm</td><td>0.1–0.2 秒轉 60°</td><td>0–3000 rpm 以上</td></tr>
+      <tr><th scope="row">轉矩特性</th><td>小，隨轉速線性下降</td><td>放大約減速比倍</td><td>隨轉速線性下降，同尺寸比有刷大</td><td>低速大，高速急降</td><td>大</td><td>全速域都大</td></tr>
+      <tr><th scope="row">停止時保持位置</th><td>不能</td><td>只靠齒輪摩擦</td><td>不能（FOC 可以）</td><td>能</td><td>能</td><td>能</td></tr>
+      <tr><th scope="row">定位精度</th><td>無</td><td>無</td><td>無（FOC＋編碼器可達 0.1° 等級）</td><td>1.8° 或更細</td><td>約 1°</td><td>千分之一度等級</td></tr>
+      <tr><th scope="row">過載時</th><td>變慢</td><td>變慢，可能崩齒</td><td>變慢；ESC 可能過熱保護</td><td>失步且不自知</td><td>偏移，久了過熱</td><td>加大出力，超限則警報</td></tr>
+      <tr><th scope="row">相對價格</th><td>最低</td><td>低</td><td>中（含驅動器）</td><td>中</td><td>低到中</td><td>高</td></tr>
     </tbody></table></div>
   <div class="prose"><h3>兩個視圖各看什麼</h3></div>
   <div class="tbl"><table>
@@ -1303,6 +1435,7 @@ table.pc td{width:33%}
     <tbody>
       <tr><th scope="row">直流馬達</th><td>磁鐵在外、線圈在內；凸極的極性如何被換向器切換</td><td>電刷壓在後端的換向器上，電流由此進入旋轉的電樞</td><td>電樞、換向器、轉軸</td></tr>
       <tr><th scope="row">TT 馬達</th><td>齒輪系正面：小齒輪帶大齒輪，一級比一級慢</td><td>馬達在一端，三級齒輪依序把動力傳到輸出軸</td><td>馬達轉子與全部齒輪，越後面越慢</td></tr>
+      <tr><th scope="row">無刷馬達</th><td>線圈在外、磁鐵在內；兩相通電的合成磁場永遠超前轉子</td><td>本頁未畫；縱剖見<a href="dc-motor-b01.html#brushless">直流馬達專篇</a></td><td>只有轉子與轉軸；驅動器裡的開關依序切換</td></tr>
       <tr><th scope="row">步進馬達</th><td>線圈在外、磁鐵在內；定子磁極依相序輪流通電</td><td>沒有電刷；轉子是兩段錯開的齒輪夾一塊磁鐵</td><td>只有轉子與轉軸，一步一步跳</td></tr>
       <tr><th scope="row">RC 舵機</th><td>擺臂的實際角度與目標角度</td><td>三層：齒輪在上、馬達與電位器在中、控制板在下</td><td>馬達高速轉、齒輪減速、輸出軸與電位器慢慢轉</td></tr>
       <tr><th scope="row">工業伺服</th><td>三相線圈在外、磁鐵在內；定子磁場領先轉子 90°</td><td>沒有電刷也沒有齒輪；尾端多一個編碼器</td><td>轉子、轉軸與編碼器碼盤</td></tr>
@@ -1316,13 +1449,13 @@ table.pc td{width:33%}
     <p>依序回答四個問題，大致就能決定。下面先用文字列出，再畫成一張流程圖。</p>
     <ol>
       <li><b>要一直轉，還是轉到某個位置停住？</b>一直轉：直流或 TT 馬達。轉到定點：步進馬達或伺服。</li>
-      <li><b>如果要一直轉，需要的是速度還是力氣？</b>高速、不需要太大力氣（風扇、螺旋槳）：直流馬達。低速、要推得動東西（車輪）：TT 馬達。</li>
+      <li><b>如果要一直轉，需要的是速度還是力氣？</b>高速、不需要太大力氣（小風扇、玩具螺旋槳）：直流馬達。低速、要推得動東西（車輪）：TT 馬達。要大功率、長時間高速運轉（無人機、電動滑板）：無刷馬達配 ESC。</li>
       <li><b>如果要定位，範圍多大？</b>半圈以內（關節、夾爪）：RC 舵機。多圈或直線移動（滑台、進給）：步進馬達。</li>
       <li><b>負載會不會突然變大、或精度與速度要求很高？</b>會的話，步進馬達有失步風險，要留足轉矩餘裕，或改用有回授的方案：加了編碼器的直流減速馬達，或工業伺服。</li>
     </ol>
   </div>
   <div class="fig">
-    <div class="svgbox"><svg viewBox="0 0 760 300" role="img" aria-label="選馬達的流程圖：先問要一直轉還是定位，再依速度、力氣、範圍與負載選擇">
+    <div class="svgbox"><svg viewBox="0 0 760 300" role="img" aria-label="選馬達的流程圖：先問要一直轉還是定位，再依速度、力氣、範圍與負載選擇；高速又要大功率、長時間運轉時改用無刷馬達">
       <defs><marker id="b1f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
       <rect class="bx" x="230" y="10" width="300" height="40" rx="20"/>
       <text class="h" x="380" y="35" text-anchor="middle">① 要一直轉，還是轉到某個位置停住？</text>
@@ -1337,7 +1470,11 @@ table.pc td{width:33%}
       <path class="wire" d="M470 130V178" marker-end="url(#b1f)"/><text class="s" x="476" y="158">是</text>
       <path class="wire" d="M660 130V178" marker-end="url(#b1f)"/><text class="s" x="666" y="158">否：多圈或直線</text>
       <rect class="bxp" x="20" y="180" width="140" height="44" rx="4" style="stroke:var(--copper);stroke-width:2"/>
-      <text class="h" x="90" y="200" text-anchor="middle">直流馬達</text><text class="s" x="90" y="217" text-anchor="middle">風扇、螺旋槳</text>
+      <text class="h" x="90" y="200" text-anchor="middle">直流馬達</text><text class="s" x="90" y="217" text-anchor="middle">小風扇、玩具螺旋槳</text>
+      <path class="wire" d="M90 224V250" marker-end="url(#b1f)"/>
+      <text class="s" x="98" y="242">要大功率、長時間運轉？</text>
+      <rect class="bxp" x="20" y="252" width="290" height="44" rx="4" style="stroke:var(--copper);stroke-width:2"/>
+      <text class="h" x="165" y="271" text-anchor="middle">無刷馬達＋ESC</text><text class="s" x="165" y="288" text-anchor="middle">無人機、電動滑板、散熱風扇</text>
       <rect class="bxp" x="170" y="180" width="140" height="44" rx="4" style="stroke:var(--copper);stroke-width:2"/>
       <text class="h" x="240" y="200" text-anchor="middle">TT 馬達</text><text class="s" x="240" y="217" text-anchor="middle">自走車的輪子</text>
       <rect class="bxp" x="400" y="180" width="140" height="44" rx="4" style="stroke:var(--copper);stroke-width:2"/>
@@ -1350,7 +1487,7 @@ table.pc td{width:33%}
       <text class="gg" x="570" y="271" text-anchor="middle">改用有回授的方案</text>
       <text class="s" x="570" y="288" text-anchor="middle">編碼器＋直流減速馬達，或工業伺服</text>
     </svg></div>
-    <p class="cap"><b>怎麼看這張圖：</b>從最上面的 ① 開始，依你的答案沿箭頭往下走，停在銅色框就是建議的馬達。若走到步進馬達，再問自己第 ④ 題：答案是「會」，就沿綠框改用有回授的方案。</p>
+    <p class="cap"><b>怎麼看這張圖：</b>從最上面的 ① 開始，依你的答案沿箭頭往下走，停在銅色框就是建議的馬達。走到直流馬達時，如果需要大功率或長時間高速運轉，沿箭頭往下改用無刷馬達。若走到步進馬達，再問自己第 ④ 題：答案是「會」，就沿綠框改用有回授的方案。</p>
   </div>
   <div class="prose">
     <p>對自走車來說，最常見的升級路線是：先用 TT 馬達開迴路跑起來；走不直就加上測速碼盤，用程式做閉迴路；還要更準，就換成帶編碼器的直流減速馬達。這條路上需要的知識，正是第二部分的內容。</p>
@@ -1364,7 +1501,7 @@ table.pc td{width:33%}
   <h2>以直流馬達為例，從原理一路做到閉迴路控制</h2>
   <div class="prose">
     <p class="ask"><b>這一部分回答：</b>想自己用直流馬達做出「能定速、能定位」的系統，需要懂哪些東西？五節的順序就是實作的順序：先懂它怎麼轉（深入 1、2），再學怎麼驅動（深入 3）、怎麼量測（深入 4），最後把量測接回控制（深入 5）。數學式只用到加減乘除，看不懂的式子可以先跳過，讀白話說明即可。</p>
-    <p>TT 馬達與 RC 舵機裡面都是直流馬達，所以把直流馬達弄懂，另外兩種也就懂了大半。第一部分看的是五種馬達各自長什麼樣、怎麼下命令。這一部分只盯著直流馬達，用同一顆 12 V 示範馬達把每個環節拆開：換向細節、電氣與機械模型、H 橋與 PWM 驅動、編碼器回授，最後用 PID 把轉速控制住。這條路走完，就是自己動手做出一顆伺服馬達。</p>
+    <p>TT 馬達與 RC 舵機裡面都是直流馬達，所以把直流馬達弄懂，另外兩種也就懂了大半。第一部分看的是六種馬達各自長什麼樣、怎麼下命令。這一部分只盯著直流馬達，用同一顆 12 V 示範馬達把每個環節拆開：換向細節、電氣與機械模型、H 橋與 PWM 驅動、編碼器回授，最後用 PID 把轉速控制住。這條路走完，就是自己動手做出一顆伺服馬達。</p>
   </div>
 </section>
 
@@ -1899,11 +2036,12 @@ PWM = 限制在 −255 ~ 255 的 u</div>
 
 <section id="glossary">
   <h2>名詞總表</h2>
-  <div class="prose"><p>全頁共 182 個名詞，依出現的章節排列。點名詞可以跳到該章節，解釋在該節的「本節名詞」。</p></div>
+  <div class="prose"><p>全頁共 193 個名詞，依出現的章節排列。點名詞可以跳到該章節，解釋在該節的「本節名詞」。</p></div>
   <div class="idx">
     <div><h4>基礎觀念</h4><a href="#terms">定子</a><a href="#terms">轉子</a><a href="#terms">轉軸（出力軸）</a><a href="#terms">線圈（繞組）</a><a href="#terms">鐵芯</a><a href="#terms">永久磁鐵</a><a href="#terms">電磁鐵</a><a href="#terms">N 極、S 極</a><a href="#terms">軸承</a><a href="#terms">轉矩（扭力）</a><a href="#terms">轉速（rpm）</a><a href="#terms">負載</a><a href="#terms">無載</a><a href="#terms">堵轉</a><a href="#terms">減速比</a><a href="#terms">電壓（V）</a><a href="#terms">電流（A）</a><a href="#terms">電源</a><a href="#terms">微控制器</a><a href="#terms">驅動器（驅動電路）</a><a href="#terms">訊號</a><a href="#terms">脈波</a><a href="#terms">頻率（Hz）</a><a href="#terms">PWM（脈波寬度調變）</a><a href="#terms">佔空比</a><a href="#terms">命令</a><a href="#terms">感測器</a><a href="#terms">回授</a><a href="#terms">誤差</a><a href="#terms">開迴路</a><a href="#terms">閉迴路</a><a href="#terms">平面 A–A（橫截面）</a><a href="#terms">縱剖面 B–B</a></div>
     <div><h4>直流馬達</h4><a href="#dc">有刷</a><a href="#dc">電樞</a><a href="#dc">凸極</a><a href="#dc">換向器</a><a href="#dc">電刷（碳刷）</a><a href="#dc">換向</a><a href="#dc">反電動勢</a><a href="#dc">H 橋</a><a href="#dc">平均電壓</a><a href="#dc">啟動電流</a><a href="#dc">滑行</a><a href="#dc">短路煞車</a><a href="#dc">機殼（軛鐵）</a><a href="#dc">⊙ 與 ⊗</a></div>
     <div><h4>TT 馬達</h4><a href="#tt">TT 馬達</a><a href="#tt">130 型馬達</a><a href="#tt">減速馬達</a><a href="#tt">小齒輪</a><a href="#tt">齒數比</a><a href="#tt">級</a><a href="#tt">齒輪效率</a><a href="#tt">背隙</a><a href="#tt">靜摩擦</a><a href="#tt">啟動死區</a><a href="#tt">輸出軸</a><a href="#tt">測速碼盤</a><a href="#tt">光遮斷器</a><a href="#tt">死區補償</a><a href="#tt">定速控制</a></div>
+    <div><h4>無刷直流馬達</h4><a href="#bldc">無刷直流馬達（BLDC）</a><a href="#bldc">相（U、V、W）</a><a href="#bldc">內轉子、外轉子</a><a href="#bldc">電子換向</a><a href="#bldc">六步換相</a><a href="#bldc">霍爾感測器</a><a href="#bldc">無感測器控制</a><a href="#bldc">三相逆變器</a><a href="#bldc">ESC</a><a href="#bldc">KV 值</a><a href="#bldc">FOC</a></div>
     <div><h4>步進馬達</h4><a href="#stepper">相</a><a href="#stepper">激磁</a><a href="#stepper">相序</a><a href="#stepper">拍</a><a href="#stepper">步距角</a><a href="#stepper">單相全步</a><a href="#stepper">雙相全步</a><a href="#stepper">半步</a><a href="#stepper">微步</a><a href="#stepper">保持轉矩</a><a href="#stepper">失步</a><a href="#stepper">共振</a><a href="#stepper">加減速（斜坡）</a><a href="#stepper">STEP、DIR</a><a href="#stepper">單極、雙極</a><a href="#stepper">混合式</a><a href="#stepper">限流</a><a href="#stepper">歸零（原點復歸）</a></div>
     <div><h4>RC 舵機（伺服馬達）</h4><a href="#servo">伺服（Servo）</a><a href="#servo">RC 伺服、舵機</a><a href="#servo">電位器（可變電阻）</a><a href="#servo">脈波寬度</a><a href="#servo">週期</a><a href="#servo">目標角度</a><a href="#servo">誤差</a><a href="#servo">比例控制</a><a href="#servo">穩態誤差</a><a href="#servo">擺臂（舵臂）</a><a href="#servo">控制 IC</a><a href="#servo">抖動</a><a href="#servo">連續旋轉型</a><a href="#servo">分段控速</a></div>
     <div><h4>工業伺服馬達</h4><a href="#industrial">AC 伺服</a><a href="#industrial">永磁同步馬達（PMSM）</a><a href="#industrial">無刷</a><a href="#industrial">三相（U、V、W）</a><a href="#industrial">旋轉磁場</a><a href="#industrial">電子換向</a><a href="#industrial">磁場導向控制（FOC）</a><a href="#industrial">伺服驅動器</a><a href="#industrial">上位控制器</a><a href="#industrial">PLC</a><a href="#industrial">編碼器</a><a href="#industrial">編碼器解析度（位元）</a><a href="#industrial">增量式、絕對式</a><a href="#industrial">三環控制（串級控制）</a><a href="#industrial">增益</a><a href="#industrial">積分</a><a href="#industrial">剛性</a><a href="#industrial">自動調諧</a><a href="#industrial">負載慣量比</a><a href="#industrial">電子齒輪比</a><a href="#industrial">脈波＋方向</a><a href="#industrial">EtherCAT、CANopen</a><a href="#industrial">到位範圍</a><a href="#industrial">原點復歸</a><a href="#industrial">伺服啟用（Servo ON）</a><a href="#industrial">位置偏差過大</a><a href="#industrial">額定轉矩</a></div>
@@ -2771,5 +2909,61 @@ function frame(now){const pb=window.__PB||{play:true,slow:false},dt=pb.play?clam
   if(frameN%6===0){read2();read3();read4();}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* 六步換相實驗（二極轉子簡化模型） */
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+if(!$('b6-motor'))return;
+const R=Math.PI/180, CX=150, CY=150;
+const AX={U:90,V:-30,W:210};
+const STEPS=[['U','V'],['U','W'],['V','W'],['V','U'],['W','U'],['W','V']];
+const HALL=[30,150,270];
+const md=x=>((x%360)+360)%360;
+const FIELD=STEPS.map(([a,b])=>Math.atan2(Math.sin(AX[a]*R)-Math.sin(AX[b]*R),Math.cos(AX[a]*R)-Math.cos(AX[b]*R))/R);
+const LX={U:60,V:150,W:240};
+const S={th:210,dir:-1,duty:0.5,play:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+const lead=k=>S.dir<0?md(S.th-FIELD[k]):md(FIELD[k]-S.th);
+function pick(){let best=0,bd=1e9;for(let k=0;k<6;k++){const d=Math.abs(lead(k)-90);if(d<bd){bd=d;best=k;}}return best;}
+const pt=(r,a)=>[CX+r*Math.cos(a*R),CY-r*Math.sin(a*R)];
+function setTxt(id,t){const e=$(id);if(e.textContent!==t)e.textContent=t;}
+function draw(){
+  const k=pick(),[a,b]=STEPS[k],sg={U:0,V:0,W:0};sg[a]=1;sg[b]=-1;
+  for(const ph of 'UVW'){
+    const on=sg[ph]!==0;
+    $('b6-c'+ph).style.opacity=on?1:.22;$('b6-c'+ph+'2').style.opacity=on?1:.22;
+    setTxt('b6-t'+ph,sg[ph]>0?'S':sg[ph]<0?'N':'');setTxt('b6-t'+ph+'2',sg[ph]>0?'N':sg[ph]<0?'S':'');
+    for(const pos of 'HL'){const sw=(pos==='H'&&sg[ph]>0)||(pos==='L'&&sg[ph]<0);
+      $('b6-s'+ph+pos).style.fill=sw?'var(--good)':'var(--plot)';
+      $('b6-l'+ph+pos).style.fill=sw?'var(--panel)':'var(--ink)';
+      setTxt('b6-l'+ph+pos,ph+pos+(sw&&pos==='H'?' PWM':''));$('b6-l'+ph+pos).style.fontSize=(sw&&pos==='H')?'9.5px':'11px';}
+  }
+  $('b6-rotor').setAttribute('transform',`rotate(${-S.th} ${CX} ${CY})`);
+  const n=pt(30,S.th),s=pt(30,S.th+180);
+  $('b6-rn').setAttribute('x',n[0]);$('b6-rn').setAttribute('y',n[1]+5);
+  $('b6-rs').setAttribute('x',s[0]);$('b6-rs').setAttribute('y',s[1]+5);
+  $('b6-field').setAttribute('transform',`rotate(${-FIELD[k]} ${CX} ${CY})`);
+  let code='';HALL.forEach((h,i)=>{const on=Math.cos((S.th-h)*R)>0;code+=on?'1':'0';
+    const e=$('b6-h'+(i+1));e.style.fill=on?'var(--good)':'var(--plot)';});
+  const xa=LX[a],xb=LX[b];
+  $('b6-path').setAttribute('d',`M${xa} 22V110C${xa} 128 ${xb} 128 ${xb} 110V198`);
+  setTxt('b6-step',String(k+1));setTxt('b6-cur',a+' → '+b);setTxt('b6-hall',code.split('').join(' '));
+  setTxt('b6-lead',Math.round(lead(k))+'°');
+}
+const duty=$('b6-duty'),dutyO=$('b6-duty-o');
+const fd=()=>{S.duty=+duty.value/100;dutyO.textContent=duty.value+'%';};duty.addEventListener('input',fd);fd();
+const play=$('b6-play');
+const setPlay=v=>{S.play=v;play.setAttribute('aria-pressed',String(v));play.textContent=v?'播放中':'已暫停';};
+play.addEventListener('click',()=>setPlay(!S.play));setPlay(S.play);
+$('b6-next').addEventListener('click',()=>{setPlay(false);S.th=md(S.th+S.dir*60);const k=pick();S.th=md(FIELD[k]+(S.dir<0?90:-90));draw();});
+const bs=[...$('b6-dir').querySelectorAll('button')];
+bs.forEach(btn=>btn.addEventListener('click',()=>{S.dir=+btn.dataset.v;bs.forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));draw();}));
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(S.play)S.th=md(S.th+S.dir*S.duty*80*dt);
+  draw();requestAnimationFrame(frame);}
+draw();requestAnimationFrame(frame);
 })();
 </script>
