@@ -4,7 +4,7 @@
 
 用瀏覽器開啟 [index.html](index.html) 進入索引頁。每份講義都有互動 HTML 頁面，以及內容相同的 Markdown 版本。
 
-**b01 版**：五份講義另有改寫版（檔名加 `-b01`，從 [index-b01.html](index-b01.html) 進入），敘述與解釋更完整，圖也改得更好對應實作。原版檔案保持不變。
+**b01 版**：五份講義另有改寫版（檔名加 `-b01`，從 [index-b01.html](index-b01.html) 進入），敘述與解釋更完整，圖也改得更好對應實作。原版檔案保持不變。b01 另新增 [tinkercad-b01](tinkercad-b01.html)：用 Tinkercad 線上模擬直流馬達、TT 馬達與舵機。
 
 ## 學習路線
 
@@ -24,6 +24,14 @@
 
 ```
 node tools/html2md.js mg996r-servo.html
+```
+
+b01 版的兩個互動頁用專用腳本（在 `tools/b01/`）：
+
+```
+node tools/b01/dc-motor-conv.js dc-motor-b01.html tmp.md
+node tools/b01/dc-motor-post.js tmp.md dc-motor-b01.md
+node tools/b01/motor-types-md.js motor-types-b01.html motor-types.md motor-types-b01.md
 ```
 
 ## 來源

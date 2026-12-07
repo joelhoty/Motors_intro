@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>用 Tinkercad 模擬馬達</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版面：單欄講義，沿用 b01 系列的配色。先說模擬能練什麼，再依馬達種類給零件替換、接線圖與可直接貼上的程式，最後列出模擬不到的事。 */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --plot:#f6f8fa; --ink:#17212b; --muted:#56636f; --line:#cdd5dc;
+  --copper:#b55d1c; --north:#c5352d; --south:#235fb4; --steel:#8793a0; --good:#1c8757;
+  --font-body:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151b; --panel:#182029; --plot:#131a21; --ink:#e7ecf1; --muted:#97a4b1; --line:#2e3944;
+  --copper:#e68f4a; --north:#ee645b; --south:#62a1f2; --steel:#66737f; --good:#4cc38a; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.75;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding-block:40px 72px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:52px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.2;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:25px;line-height:1.3;margin:0;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:8px 0 0;font-weight:700}
+p{margin:0}
+.lead{font-size:18px;color:var(--muted);max-width:40em}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+a{color:var(--copper);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:18px}
+.prose{display:flex;flex-direction:column;gap:14px;max-width:42em}
+.prose ul,.prose ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
+code{font-family:var(--font-mono);font-size:.9em}
+.key{border-left:4px solid var(--copper);background:var(--panel);padding:12px 18px;font-size:17px;line-height:1.7;max-width:44em;margin:0}
+.warn{border-left:4px solid var(--north);background:var(--panel);padding:12px 18px;max-width:44em;margin:0}
+.term{font-weight:700;color:var(--copper)}
+.intro{max-width:42em;color:var(--muted);font-size:15.5px;border-bottom:1px dashed var(--line);padding-bottom:10px}
+.intro b{color:var(--ink)}
+.recap{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--good);padding:12px 18px;max-width:44em;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.recap ul{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+.recap.myth{border-left-color:var(--south)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14.5px;width:100%;min-width:620px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+tbody th{white-space:nowrap;color:var(--ink);font-size:14.5px;font-weight:700;letter-spacing:0}
+td.m{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
+.code{font-variant-ligatures:none;font-family:var(--font-mono);font-size:13px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--copper);padding:12px 14px;margin:0;overflow-x:auto;white-space:pre;tab-size:2}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:760px;height:auto}
+.fig text{font-family:var(--font-body);font-size:13px;fill:var(--ink)}
+.fig text.s{font-size:11.5px;fill:var(--muted)}
+.fig text.p{font-family:var(--font-mono);font-size:11.5px}
+.fig text.t{font-size:15px;font-weight:700}
+.fig text.cd{font-family:var(--font-mono);font-size:11.5px;fill:var(--copper);font-weight:600}
+.fig text.gn{fill:var(--muted)}
+.fig text.mo{fill:var(--good);font-weight:700}
+.fig text.pw{fill:var(--north);font-weight:700}
+.fig .box{fill:var(--plot);stroke:var(--ink);stroke-width:1.5}
+.fig .chip{fill:var(--ink)}
+.fig text.cn{fill:var(--panel);font-family:var(--font-mono);font-size:11.5px;font-weight:600}
+.fig .pin{stroke:var(--steel);stroke-width:4}
+.fig .w{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.fig .red{stroke:var(--north)}.fig .blk{stroke:var(--ink)}.fig .v5{stroke:var(--copper)}.fig .sig{stroke:var(--south)}.fig .mot{stroke:var(--good)}
+.fig .org{stroke:#e08a2c}.fig .brn{stroke:#7a5230}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .fig .brn{stroke:#a87652} }
+.fig .dot{fill:var(--ink)}
+.fig .cap{font-size:13.5px;color:var(--muted);margin-top:10px;line-height:1.7;max-width:60em}
+.fig .cap b{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}
+.gloss{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0;font-size:15px;line-height:1.7;border-top:1px solid var(--line);padding-top:12px}
+.gloss dt{font-weight:700;max-width:11em}
+.gloss dd{margin:0}
+@media (max-width:560px){ .gloss{grid-template-columns:minmax(0,1fr);gap:2px} .gloss dt{max-width:none;margin-top:10px} }
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">馬達的類型與驅動 · Tinkercad 線上模擬 · b01 版</div>
+  <h1>用 Tinkercad 模擬直流馬達、TT 馬達與舵機</h1>
+  <p class="lead">還沒拿到零件，或想先確認接線和程式沒問題，可以先在瀏覽器裡用 Tinkercad Circuits 模擬。本頁說明教材裡的零件在 Tinkercad 要換成什麼、怎麼接，並附上可以直接貼上執行的程式。</p>
+  <p>怎麼讀這一頁：先讀<a href="#why">能練什麼、不能練什麼</a>，再依你要做的馬達跳到<a href="#dc">直流／TT 馬達</a>或<a href="#servo">舵機</a>。換到實體電路之前，一定要讀<a href="#limits">模擬不到的事</a>。</p>
+  <nav aria-label="章節">
+    <a href="#why">能練什麼</a><a href="#parts">零件對照</a><a href="#start">開始使用</a><a href="#dc">直流／TT 馬達</a><a href="#encoder">編碼器馬達</a><a href="#servo">舵機</a><a href="#limits">模擬不到的事</a><a href="#to-real">換到實體</a><a href="#debug">排錯</a><a href="#terms">名詞</a>
+  </nav>
+</header>
+
+<section id="why">
+  <h2>模擬能練什麼、不能練什麼</h2>
+  <p class="intro"><b>這一節回答</b>：Tinkercad 適合拿來做哪些練習？先知道它的強項和盲點，才不會把「模擬會動」誤當成「實體也會動」。</p>
+  <p class="key">Tinkercad 適合練<b>接線邏輯</b>和<b>程式</b>，不適合驗證<b>供電設計</b>。它會照你的程式讓馬達轉、讓舵機轉到指定角度，但不會模擬電池沒力、Arduino 被拖到重開機這類「電流不夠」的問題。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>可以放心練</th><th>模擬不出來，要到實體才學得到</th></tr></thead>
+    <tbody>
+      <tr><td>H 橋的 IN1、IN2 高低組合與轉向</td><td>Arduino 5V 腳位電流不夠，舵機一動就重開機</td></tr>
+      <tr><td><code>analogWrite()</code> 數值與轉速的關係</td><td>L298N 吃掉約 2 V 的壓降</td></tr>
+      <tr><td>用示波器看 PWM 波形、用電表量電壓</td><td>馬達的死區、左右輪轉速不一致</td></tr>
+      <tr><td><code>Servo</code> 程式庫、電位器控制角度</td><td>每顆舵機的實際角度範圍都不同，需要校正</td></tr>
+      <tr><td><code>attachInterrupt()</code> 讀編碼器、計算轉速</td><td>車輪、摩擦、重量這些機構上的問題</td></tr>
+      <tr><td>序列埠監控視窗印出數值除錯</td><td>接觸不良、杜邦線鬆脫、焊接問題</td></tr>
+    </tbody></table></div>
+  <div class="recap"><p><b>重點回顧</b></p><ul>
+    <li>模擬是用來確認「接法對不對、程式邏輯對不對」。</li>
+    <li>供電能不能撐住、機構會不會卡，一定要在實體電路上驗證。</li>
+  </ul></div>
+</section>
+
+<section id="parts">
+  <h2>教材零件在 Tinkercad 要換成什麼</h2>
+  <p class="intro"><b>這一節回答</b>：教材用的零件，Tinkercad 的元件庫裡不一定有。哪些有、哪些要換、換了之後差在哪裡？</p>
+  <div class="prose"><p>Tinkercad 的元件面板可以用名稱搜尋，搜尋框輸入英文名稱最準。下表的元件名稱以 Tinkercad 英文介面為準，中文介面的翻譯可能略有不同，搜尋不到時改用英文名稱。</p></div>
+  <div class="tbl"><table>
+    <thead><tr><th>教材用的</th><th>Tinkercad 裡用</th><th>差異與注意</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Arduino Uno</th><td>Arduino Uno R3</td><td>相同</td></tr>
+      <tr><th scope="row">直流馬達</th><td>DC Motor</td><td>相同概念，模擬時會轉，可以看轉速</td></tr>
+      <tr><th scope="row">TT 減速馬達</th><td>Hobby Gearmotor</td><td>外型就是黃色的 TT 減速馬達</td></tr>
+      <tr><th scope="row">帶編碼器的馬達</th><td>DC Motor with Encoder</td><td>可以練 <code>attachInterrupt()</code> 與轉速計算。教材 TT 兩輪車用的是碼盤測速模組，每圈脈波數不同</td></tr>
+      <tr><th scope="row">L298N 模組</th><td><b>沒有</b>，改用 L293D 晶片</td><td>控制邏輯相同（IN1、IN2 決定方向，EN 決定速度），但要自己在麵包板上接，見<a href="#dc">下一節</a></td></tr>
+      <tr><th scope="row">MG996R 舵機</th><td><b>沒有</b>，改用 Micro Servo</td><td>程式相同。只有 180° 定位版，沒有 360° 連續旋轉版</td></tr>
+      <tr><th scope="row">PCA9685 控制板</th><td><b>沒有</b></td><td>MG996R 講義的程式 6 無法模擬。Tinkercad 也不能自己安裝程式庫</td></tr>
+      <tr><th scope="row">18650 電池、變壓器</th><td>Power Supply；或 9V、AA 電池</td><td>Power Supply 可以調電壓、設定電流上限，最方便</td></tr>
+      <tr><th scope="row">三用電表</th><td>Multimeter</td><td>可量電壓、電流、電阻</td></tr>
+      <tr><th scope="row">（實體課通常沒有）</th><td>Oscilloscope</td><td>可以直接看 PWM 波形，這是模擬的一大好處</td></tr>
+      <tr><th scope="row">電位器 10 kΩ</th><td>Potentiometer</td><td>相同</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="start">
+  <h2>開始使用</h2>
+  <p class="intro"><b>這一節回答</b>：第一次打開 Tinkercad，要點哪裡才能放零件、寫程式、開始模擬？</p>
+  <div class="prose">
+    <ol>
+      <li>登入 Tinkercad，進入 <b>Circuits</b>，按 <b>Create new Circuit</b>（建立新電路）。</li>
+      <li>在右側元件面板搜尋零件（例如 <code>Arduino Uno R3</code>、<code>L293D</code>），拖到畫布上。</li>
+      <li>在零件的接腳上按一下開始拉線，在另一個接腳上按一下結束。<b>把滑鼠移到接腳上，會顯示腳位名稱</b>，接線前先確認。</li>
+      <li>點一下導線可以改顏色。建議照教材的慣例：紅色電源、黑色接地、其他顏色當訊號，之後對照接線圖比較不會亂。</li>
+      <li>按上方的 <b>Code</b>（程式碼），預設是積木模式，把下拉選單改成 <b>Text</b>（文字），就能貼上 Arduino 程式。</li>
+      <li>按 <b>Start Simulation</b>（開始模擬）。程式面板下方的 <b>Serial Monitor</b>（序列埠監控視窗）可以看到 <code>Serial.println()</code> 印出的內容。</li>
+    </ol>
+  </div>
+  <div class="recap myth"><p><b>常見誤會</b></p><ul>
+    <li>「模擬中改了接線，馬達沒反應」：要先停止模擬，改好接線再重新開始。</li>
+    <li>「貼上程式後還是跑積木的程式」：確認程式碼面板已經切成 Text 模式。</li>
+  </ul></div>
+</section>
+
+<section id="dc">
+  <h2>直流馬達與 TT 馬達：用 L293D 代替 L298N</h2>
+  <p class="intro"><b>這一節回答</b>：Tinkercad 沒有 L298N 模組，要怎麼照教材的接法和程式來練習？答案是改用 L293D 晶片，它的控制方法和 L298N 一樣。</p>
+  <p class="key">L293D 和 L298N 都是「雙 H 橋」：一顆晶片可以控制兩顆馬達，每顆馬達用兩支 IN 決定方向、一支 EN 決定速度。只要腳位對應好，TT 兩輪車的程式不用改就能跑。</p>
+  <div class="prose">
+    <p>差別在於 L298N 模組已經把晶片、端子和穩壓都焊好了，L293D 只是一顆 16 支腳的晶片，要自己插在麵包板上，把每一支腳接到對的地方。所以第一步是認識它的腳位。</p>
+    <h3>L293D 的腳位，和 L298N 怎麼對應</h3>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 380" role="img" aria-label="L293D 晶片 16 支腳位與 L298N 模組端子、Arduino 腳位的對應圖">
+      <text class="s" x="230" y="30" text-anchor="end">對應 L298N ｜ 接到</text><text class="s" x="318" y="30" text-anchor="end">L293D 腳位</text>
+      <text class="s" x="582" y="30">L293D 腳位</text><text class="s" x="670" y="30">對應 L298N ｜ 接到</text>
+      <rect class="chip" x="360" y="40" width="180" height="300" rx="4"/>
+      <path d="M435 40a15 15 0 0 0 30 0z" fill="var(--panel)"/>
+      <circle cx="396" cy="53" r="3.5" fill="var(--panel)"/>
+      <text class="cn" x="450" y="200" text-anchor="middle" font-size="16" style="font-size:16px">L293D</text>
+      <text class="cn" x="450" y="220" text-anchor="middle" style="font-size:10.5px;font-weight:400">缺口朝上</text>
+      <g>
+        <line class="pin" x1="330" y1="60" x2="360" y2="60"/><line class="pin" x1="330" y1="97" x2="360" y2="97"/><line class="pin" x1="330" y1="134" x2="360" y2="134"/><line class="pin" x1="330" y1="171" x2="360" y2="171"/>
+        <line class="pin" x1="330" y1="208" x2="360" y2="208"/><line class="pin" x1="330" y1="245" x2="360" y2="245"/><line class="pin" x1="330" y1="282" x2="360" y2="282"/><line class="pin" x1="330" y1="319" x2="360" y2="319"/>
+        <line class="pin" x1="540" y1="60" x2="570" y2="60"/><line class="pin" x1="540" y1="97" x2="570" y2="97"/><line class="pin" x1="540" y1="134" x2="570" y2="134"/><line class="pin" x1="540" y1="171" x2="570" y2="171"/>
+        <line class="pin" x1="540" y1="208" x2="570" y2="208"/><line class="pin" x1="540" y1="245" x2="570" y2="245"/><line class="pin" x1="540" y1="282" x2="570" y2="282"/><line class="pin" x1="540" y1="319" x2="570" y2="319"/>
+      </g>
+      <text class="cn" x="372" y="64">1</text><text class="cn" x="372" y="101">2</text><text class="cn" x="372" y="138">3</text><text class="cn" x="372" y="175">4</text>
+      <text class="cn" x="372" y="212">5</text><text class="cn" x="372" y="249">6</text><text class="cn" x="372" y="286">7</text><text class="cn" x="372" y="323">8</text>
+      <text class="cn" x="528" y="64" text-anchor="end">16</text><text class="cn" x="528" y="101" text-anchor="end">15</text><text class="cn" x="528" y="138" text-anchor="end">14</text><text class="cn" x="528" y="175" text-anchor="end">13</text>
+      <text class="cn" x="528" y="212" text-anchor="end">12</text><text class="cn" x="528" y="249" text-anchor="end">11</text><text class="cn" x="528" y="286" text-anchor="end">10</text><text class="cn" x="528" y="323" text-anchor="end">9</text>
+      <!-- 左側 1–8 -->
+      <text class="p" x="318" y="64" text-anchor="end">EN1,2</text><text class="cd" x="230" y="64" text-anchor="end">ENA ｜ D5</text>
+      <text class="p" x="318" y="101" text-anchor="end">IN1</text><text class="cd" x="230" y="101" text-anchor="end">IN1 ｜ D7</text>
+      <text class="p" x="318" y="138" text-anchor="end">OUT1</text><text class="mo" x="230" y="138" text-anchor="end">OUT1 ｜ 左馬達</text>
+      <text class="p gn" x="318" y="175" text-anchor="end">GND</text><text class="gn" x="230" y="175" text-anchor="end">GND</text>
+      <text class="p gn" x="318" y="212" text-anchor="end">GND</text><text class="gn" x="230" y="212" text-anchor="end">GND</text>
+      <text class="p" x="318" y="249" text-anchor="end">OUT2</text><text class="mo" x="230" y="249" text-anchor="end">OUT2 ｜ 左馬達</text>
+      <text class="p" x="318" y="286" text-anchor="end">IN2</text><text class="cd" x="230" y="286" text-anchor="end">IN2 ｜ D8</text>
+      <text class="p" x="318" y="323" text-anchor="end">VCC2</text><text class="pw" x="230" y="323" text-anchor="end">12V 端子 ｜ 馬達電源 ＋</text>
+      <!-- 右側 16–9 -->
+      <text class="p" x="582" y="64">VCC1</text><text class="pw" x="670" y="64">5V 端子 ｜ Arduino 5V</text>
+      <text class="p" x="582" y="101">IN4</text><text class="cd" x="670" y="101">IN4 ｜ D10</text>
+      <text class="p" x="582" y="138">OUT4</text><text class="mo" x="670" y="138">OUT4 ｜ 右馬達</text>
+      <text class="p gn" x="582" y="175">GND</text><text class="gn" x="670" y="175">GND</text>
+      <text class="p gn" x="582" y="212">GND</text><text class="gn" x="670" y="212">GND</text>
+      <text class="p" x="582" y="249">OUT3</text><text class="mo" x="670" y="249">OUT3 ｜ 右馬達</text>
+      <text class="p" x="582" y="286">IN3</text><text class="cd" x="670" y="286">IN3 ｜ D9</text>
+      <text class="p" x="582" y="323">EN3,4</text><text class="cd" x="670" y="323">ENB ｜ D6</text>
+      <text class="s" x="450" y="368" text-anchor="middle">4、5、12、13 四支 GND 全部接地。D5、D6 一定要用有 ~ 記號的 PWM 腳位</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--copper)"></i>控制訊號（接 Arduino）</span>
+      <span><i style="background:var(--good)"></i>馬達輸出</span>
+      <span><i style="background:var(--north)"></i>電源</span>
+      <span><i style="background:var(--muted)"></i>接地</span>
+    </div>
+    <p class="cap"><b>怎麼看這張圖</b>：先找晶片上方的半圓缺口，缺口朝上時，左上角（有小圓點）是 1 號腳，左邊由上往下是 1 到 8，右邊由下往上是 9 到 16。每支腳旁邊先寫 L293D 的腳位名稱，再寫「它相當於 L298N 的哪個端子 ｜ 要接到哪裡」。Arduino 腳位和 <a href="tt-motor-b01.html#wiring">TT 馬達講義</a>完全相同。</p>
+  </div>
+  <div class="prose">
+    <p>L293D 有兩支電源腳，和 L298N 的觀念一樣要分清楚：</p>
+    <ul>
+      <li><b>VCC1（16 號腳）</b>：給晶片內部的邏輯電路用，接 Arduino 的 5V。耗電很小。</li>
+      <li><b>VCC2（8 號腳）</b>：給馬達的電力，接外接電源。相當於 L298N 的 12V 端子。</li>
+    </ul>
+    <h3>兩輪車接線</h3>
+    <p>下圖是用 L293D 模擬 TT 兩輪車的完整接法。為了看得清楚，畫成線路圖，在 Tinkercad 裡實際是把晶片插在麵包板中間的凹槽上，左右兩排腳各自接出去。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 450" role="img" aria-label="Tinkercad 兩輪車接線圖：Power Supply 接 L293D 的 VCC2，Arduino 5V 接 VCC1，D5、D7、D8、D6、D9、D10 接 L293D 的控制腳，OUT1 到 OUT4 接兩顆 Hobby Gearmotor，全部共地">
+      <rect class="box" x="40" y="30" width="170" height="80"/>
+      <text class="t" x="125" y="62" text-anchor="middle">Power Supply</text><text class="s" x="125" y="82" text-anchor="middle">設 6 V（模擬用）</text>
+      <text class="p" x="202" y="64" text-anchor="end">＋</text><text class="p" x="90" y="104" text-anchor="middle">−</text>
+      <rect class="box" x="40" y="150" width="170" height="250"/>
+      <text class="t" x="95" y="270" text-anchor="middle">Arduino</text><text class="t" x="95" y="290" text-anchor="middle">Uno</text>
+      <text class="p" x="90" y="168" text-anchor="middle">GND</text><text class="p" x="170" y="168" text-anchor="middle">5V</text><text class="p" x="90" y="392" text-anchor="middle">GND</text>
+      <text class="p" x="200" y="204" text-anchor="end">~5</text><text class="p" x="200" y="234" text-anchor="end">7</text><text class="p" x="200" y="264" text-anchor="end">8</text>
+      <text class="p" x="200" y="304" text-anchor="end">~6</text><text class="p" x="200" y="334" text-anchor="end">9</text><text class="p" x="200" y="364" text-anchor="end">10</text>
+      <rect class="box" x="380" y="150" width="180" height="250"/>
+      <text class="t" x="470" y="270" text-anchor="middle">L293D</text>
+      <text class="p" x="420" y="168" text-anchor="middle">16 VCC1</text><text class="p" x="500" y="168" text-anchor="middle">8 VCC2</text>
+      <text class="p" x="388" y="204">1 EN1,2</text><text class="p" x="388" y="234">2 IN1</text><text class="p" x="388" y="264">7 IN2</text>
+      <text class="p" x="388" y="304">9 EN3,4</text><text class="p" x="388" y="334">10 IN3</text><text class="p" x="388" y="364">15 IN4</text>
+      <text class="p" x="552" y="204" text-anchor="end">OUT1 3</text><text class="p" x="552" y="234" text-anchor="end">OUT2 6</text>
+      <text class="p" x="552" y="304" text-anchor="end">OUT3 11</text><text class="p" x="552" y="334" text-anchor="end">OUT4 14</text>
+      <text class="p" x="470" y="392" text-anchor="middle">GND 4·5·12·13</text>
+      <rect class="box" x="680" y="180" width="180" height="70"/>
+      <text class="t" x="770" y="210" text-anchor="middle">左輪</text><text class="s" x="770" y="230" text-anchor="middle">Hobby Gearmotor</text>
+      <rect class="box" x="680" y="280" width="180" height="70"/>
+      <text class="t" x="770" y="310" text-anchor="middle">右輪</text><text class="s" x="770" y="330" text-anchor="middle">Hobby Gearmotor</text>
+      <!-- 電源 -->
+      <path class="w red" d="M210 60H500V150"/>
+      <path class="w v5" d="M170 150V130H420V150"/>
+      <path class="w blk" d="M90 110V150"/>
+      <path class="w blk" d="M470 400V425H90V400"/>
+      <!-- 訊號 -->
+      <path class="w sig" d="M210 200H380"/><path class="w sig" d="M210 230H380"/><path class="w sig" d="M210 260H380"/>
+      <path class="w sig" d="M210 300H380"/><path class="w sig" d="M210 330H380"/><path class="w sig" d="M210 360H380"/>
+      <!-- 馬達 -->
+      <path class="w mot" d="M560 200H680"/><path class="w mot" d="M560 230H680"/>
+      <path class="w mot" d="M560 300H680"/><path class="w mot" d="M560 330H680"/>
+      <text class="s" x="230" y="52">Power Supply ＋ → VCC2（馬達電力）</text>
+      <text class="s" x="230" y="122">Arduino 5V → VCC1（晶片自己用）</text>
+      <text class="s" x="230" y="192">ENA 和 IN 的接法同 TT 講義</text>
+      <text class="s" x="600" y="404">Power Supply − 接 Arduino GND＝共地。</text>
+      <text class="s" x="600" y="421">Arduino 的兩個 GND 在板子內部相通。</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--north)"></i>馬達電源</span>
+      <span><i style="background:var(--copper)"></i>Arduino 5V（邏輯電源）</span>
+      <span><i style="background:var(--ink)"></i>接地</span>
+      <span><i style="background:var(--south)"></i>控制訊號</span>
+      <span><i style="background:var(--good)"></i>到馬達</span>
+    </div>
+    <p class="cap"><b>怎麼看這張圖</b>：中間六條藍線是控制訊號，左右兩端的編號一一對應，照著拉就好。上方兩條是電源：紅線是馬達用的電，橘線是晶片自己用的 5V，<b>兩條不要接在一起</b>。最下面的黑線把 L293D 的接地接回 Arduino，Power Supply 的負極也接到 Arduino GND，三者共地。</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>步驟</th><th>從</th><th>接到</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>L293D</td><td>麵包板中間凹槽</td><td>缺口朝向麵包板的一端，左右兩排腳分在凹槽兩側</td></tr>
+      <tr><td>2</td><td>L293D 4、5、12、13</td><td>麵包板負極軌</td><td>四支 GND 都要接</td></tr>
+      <tr><td>3</td><td>Arduino GND</td><td>麵包板負極軌</td><td></td></tr>
+      <tr><td>4</td><td>Power Supply −</td><td>麵包板負極軌</td><td>共地</td></tr>
+      <tr><td>5</td><td>Power Supply ＋</td><td>L293D 8（VCC2）</td><td>馬達電力</td></tr>
+      <tr><td>6</td><td>Arduino 5V</td><td>L293D 16（VCC1）</td><td>晶片邏輯電源</td></tr>
+      <tr><td>7</td><td>Arduino D5、D7、D8</td><td>L293D 1、2、7</td><td>左馬達的 EN、IN1、IN2</td></tr>
+      <tr><td>8</td><td>Arduino D6、D9、D10</td><td>L293D 9、10、15</td><td>右馬達的 EN、IN3、IN4</td></tr>
+      <tr><td>9</td><td>L293D 3、6</td><td>左輪馬達兩端</td><td>OUT1、OUT2</td></tr>
+      <tr><td>10</td><td>L293D 11、14</td><td>右輪馬達兩端</td><td>OUT3、OUT4</td></tr>
+    </tbody></table></div>
+  <div class="prose">
+    <p>Power Supply 設成 6 V，是因為 TT 馬達的常見額定電壓是 3–6 V（典型值）。實體電路用 7.4 V 電池，是因為 L298N 會吃掉約 2 V；模擬裡的 L293D 壓降不一定和實體相同，可以在模擬中用 Multimeter 量 OUT1 和 OUT2 之間的電壓看看。</p>
+    <h3>練習 1：兩輪車的基本動作</h3>
+    <p><b>這支程式在做什麼</b>：就是 <a href="tt-motor-b01.html#code">TT 馬達講義的程式 2</a>，腳位完全相同，只多加了 <code>Serial.println()</code>，讓你在序列埠監控視窗看到現在執行到哪個動作，對照兩顆馬達的轉向。</p>
+    <p><b>應該看到</b>：兩顆馬達同向轉 → 停 → 反向轉 → 停 → 一正一反 → 反過來 → 一慢一快 → 停，同時序列埠印出動作名稱。</p>
+  </div>
+<pre class="code">// Tinkercad 練習 1：兩輪車的基本動作（腳位同 TT 馬達講義）
+const int ENA = 5, IN1 = 7, IN2 = 8;    // 左馬達：L293D 的 1、2、7 號腳
+const int ENB = 6, IN3 = 9, IN4 = 10;   // 右馬達：L293D 的 9、10、15 號腳
+
+// speed：-255 ~ 255，正數前進、負數後退、0 停止
+void setMotor(int en, int inA, int inB, int speed) {
+  speed = constrain(speed, -255, 255);
+  if (speed &gt; 0)      { digitalWrite(inA, HIGH); digitalWrite(inB, LOW);  }
+  else if (speed &lt; 0) { digitalWrite(inA, LOW);  digitalWrite(inB, HIGH); }
+  else                { digitalWrite(inA, LOW);  digitalWrite(inB, LOW);  }
+  analogWrite(en, abs(speed));
+}
+
+void drive(int left, int right) {
+  setMotor(ENA, IN1, IN2, left);
+  setMotor(ENB, IN3, IN4, right);
+}
+
+void step(const char *name, int left, int right, int ms) {
+  Serial.print(name); Serial.print("  左="); Serial.print(left);
+  Serial.print("  右="); Serial.println(right);
+  drive(left, right);
+  delay(ms);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+}
+
+void loop() {
+  step("前進",     180,  180, 2000);
+  step("停止",       0,    0, 1000);
+  step("後退",    -180, -180, 2000);
+  step("停止",       0,    0, 1000);
+  step("原地左轉", -160,  160, 1500);
+  step("原地右轉",  160, -160, 1500);
+  step("向左畫弧",  100,  200, 2000);
+  step("停止",       0,    0, 2000);
+}</pre>
+  <div class="prose">
+    <p><b>看不到該怎麼辦</b>：</p>
+    <ul>
+      <li>兩顆馬達都不轉：先檢查 VCC2（8 號腳）有沒有接 Power Supply、Power Supply 有沒有打開；再檢查 VCC1（16 號腳）有沒有接 5V。</li>
+      <li>只有一顆會轉：檢查不轉那一側的 EN 腳（1 號或 9 號）有沒有接到 D5 或 D6。EN 沒接，那一半的 H 橋就不會動作。</li>
+      <li>方向和預期相反：模擬裡馬達沒有「裝在車子左右兩側」的問題，轉向只取決於 OUT 兩條線的接法。對調那顆馬達的兩條線即可。</li>
+    </ul>
+    <h3>練習 2：用示波器看 PWM，對照轉速</h3>
+    <p><b>這支程式在做什麼</b>：讓左馬達的 <code>analogWrite()</code> 數值依序變成 0、64、128、191、255，每個停 3 秒。把 Oscilloscope 的探棒接在 L293D 的 1 號腳（EN1,2，也就是 D5），另一端接 GND，就能看到 PWM 波形的「高電位佔比」一格一格變寬。</p>
+    <p><b>應該看到</b>：數值 64 時高電位約佔 25%，128 約 50%，191 約 75%，255 時整條都是高電位。馬達轉速跟著變快。這就是 <a href="dc-motor-b01.html#drive">直流馬達講義</a>說的「PWM 用開關的快慢比例調整平均電壓」。</p>
+  </div>
+<pre class="code">// Tinkercad 練習 2：PWM 數值與轉速
+const int ENA = 5, IN1 = 7, IN2 = 8;
+const int LEVELS[] = {0, 64, 128, 191, 255};
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  digitalWrite(IN1, HIGH);   // 方向固定為正轉
+  digitalWrite(IN2, LOW);
+}
+
+void loop() {
+  for (int i = 0; i &lt; 5; i++) {
+    analogWrite(ENA, LEVELS[i]);
+    Serial.print("analogWrite = "); Serial.print(LEVELS[i]);
+    Serial.print("  佔空比約 "); Serial.print(LEVELS[i] * 100L / 255); Serial.println("%");
+    delay(3000);
+  }
+}</pre>
+  <div class="prose">
+    <p>示波器的時間刻度如果太大，波形會擠成一團。Uno 的 D5 PWM 頻率約 980 Hz（典型值），一個週期約 1 毫秒，把示波器的時間刻度調到每格約 1 毫秒附近比較好看。</p>
+  </div>
+  <div class="recap"><p><b>重點回顧</b></p><ul>
+    <li>Tinkercad 沒有 L298N，用 L293D 晶片代替，控制邏輯和程式都一樣。</li>
+    <li>VCC1（16 號腳）接 Arduino 5V，VCC2（8 號腳）接馬達電源，四支 GND 都要接。</li>
+    <li>示波器接在 EN 腳，可以親眼看到 <code>analogWrite()</code> 的數值如何改變 PWM 波形。</li>
+  </ul></div>
+</section>
+
+<section id="encoder">
+  <h2>編碼器馬達：練習測轉速</h2>
+  <p class="intro"><b>這一節回答</b>：TT 講義程式 5 要用測速碼盤讓兩輪同速，Tinkercad 沒有碼盤模組，要怎麼練習「讀脈波、算轉速」？</p>
+  <div class="prose">
+    <p>改用 <b>DC Motor with Encoder</b>。它是一顆直流馬達加上編碼器，轉動時編碼器會輸出脈波，馬達轉得越快，每秒的脈波越多。程式用 <code>attachInterrupt()</code> 數脈波，就能算出轉速。</p>
+    <p>接法：馬達的兩條電源線接 L293D 的 OUT1、OUT2（取代左輪）；編碼器的電源接 5V、接地接 GND；編碼器的 A 相輸出接 Arduino <b>D2</b>。把滑鼠移到元件接腳上可以看到各腳的名稱。Uno 只有 D2、D3 能用 <code>attachInterrupt()</code>，所以一定要接這兩支其中一支。</p>
+    <h3>練習 3：數脈波，算出每圈幾個脈波</h3>
+    <p><b>這支程式在做什麼</b>：馬達以固定速度轉，程式每秒印出這一秒數到幾個脈波。</p>
+    <p>不同編碼器每轉一圈的脈波數不同，這個數字要自己量。方法是：模擬執行時，Tinkercad 會在馬達旁顯示轉速（rpm），用下面的公式換算：</p>
+    <p class="key">每圈脈波數 ＝ 每秒脈波數 ÷（rpm ÷ 60）</p>
+    <p>例如序列埠印出每秒 400 個脈波，馬達旁顯示 120 rpm（每秒 2 圈），每圈就是 400 ÷ 2 ＝ 200 個脈波。量到之後，就能反過來用脈波數算轉速，這正是 TT 講義程式 5 的做法。</p>
+  </div>
+<pre class="code">// Tinkercad 練習 3：數編碼器脈波
+const int ENA = 5, IN1 = 7, IN2 = 8;
+const int ENC_A = 2;                 // 編碼器 A 相，必須接 D2 或 D3
+
+volatile long pulses = 0;            // 在中斷裡改變的變數要加 volatile
+void onPulse() { pulses++; }         // 每個上升緣執行一次
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(ENC_A, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_A), onPulse, RISING);
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  analogWrite(ENA, 180);             // 固定速度
+}
+
+void loop() {
+  noInterrupts();                    // 讀取與歸零時暫停中斷，避免讀到一半被改
+  long n = pulses;
+  pulses = 0;
+  interrupts();
+  Serial.print("每秒脈波數 = ");
+  Serial.println(n);
+  delay(1000);
+}</pre>
+  <div class="prose">
+    <p><b>看不到該怎麼辦</b>：一直印出 0，先確認 A 相接的是 D2，再確認編碼器的電源與接地有接。數字跳動很大，是因為模擬速度跟不上真實時間，見<a href="#debug">排錯</a>。</p>
+  </div>
+</section>
+
+<section id="servo">
+  <h2>舵機：用 Micro Servo 代替 MG996R</h2>
+  <p class="intro"><b>這一節回答</b>：MG996R 講義的程式能不能在 Tinkercad 跑？接法要注意什麼？</p>
+  <p class="key">Micro Servo 的三條線和 MG996R 一樣是棕（接地）、紅（電源）、橘（訊號），<code>Servo</code> 程式庫也能直接用，所以 MG996R 講義的程式 1 到 5 都能照跑。</p>
+  <div class="prose">
+    <p>要特別注意的是供電。在 Tinkercad 裡，就算把舵機的紅線接到 Arduino 的 5V，舵機也會正常轉動，因為模擬不會計算 Arduino 5V 腳位能供應多少電流。但實體的 MG996R 這樣接，Arduino 會被拖到重開機（原因見 <a href="mg996r-servo-b01.html#power">MG996R 講義的供電一節</a>）。</p>
+    <p>所以建議在模擬裡也照實體的接法：舵機紅線接 Power Supply，負極和 Arduino 共地。這樣模擬時養成的習慣，換到實體就不會出錯。</p>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 900 370" role="img" aria-label="Tinkercad 舵機接線圖：Power Supply 5 V 接 Micro Servo 紅線，Arduino 的 ~9 接橘線，電位器兩端接 5V 與 GND、中間腳接 A0，全部共地">
+      <rect class="box" x="40" y="30" width="170" height="80"/>
+      <text class="t" x="125" y="62" text-anchor="middle">Power Supply</text><text class="s" x="125" y="82" text-anchor="middle">設 5 V</text>
+      <text class="p" x="202" y="74" text-anchor="end">＋</text><text class="p" x="90" y="104" text-anchor="middle">−</text>
+      <rect class="box" x="640" y="40" width="220" height="110"/>
+      <text class="t" x="790" y="92" text-anchor="middle">Micro Servo</text><text class="s" x="790" y="112" text-anchor="middle">代替 MG996R</text>
+      <text class="p" x="648" y="74">紅</text><text class="p" x="648" y="104">棕</text><text class="p" x="648" y="134">橘</text>
+      <rect class="box" x="40" y="200" width="300" height="110"/>
+      <text class="t" x="170" y="262" text-anchor="middle">Arduino Uno</text>
+      <text class="p" x="90" y="218" text-anchor="middle">GND</text><text class="p" x="200" y="218" text-anchor="middle">~9</text><text class="p" x="300" y="218" text-anchor="middle">5V</text>
+      <text class="p" x="332" y="284" text-anchor="end">A0</text><text class="p" x="90" y="302" text-anchor="middle">GND</text>
+      <rect class="box" x="420" y="230" width="140" height="70"/>
+      <text class="t" x="500" y="268" text-anchor="middle">電位器</text><text class="s" x="500" y="288" text-anchor="middle">Potentiometer</text>
+      <!-- 電源與接地 -->
+      <path class="w red" d="M210 70H640"/>
+      <path class="w blk" d="M90 110V200"/>
+      <path class="w brn" d="M90 310V340H600V100H640"/>
+      <path class="w blk" d="M540 230V215H600"/><circle class="dot" cx="600" cy="215" r="4.5"/>
+      <!-- 訊號 -->
+      <path class="w org" d="M200 200V130H640"/>
+      <path class="w v5" d="M300 200V190H450V230"/>
+      <path class="w sig" d="M340 280H420"/>
+      <text class="s" x="230" y="62">電源 ＋ → 舵機紅線</text>
+      <text class="s" x="215" y="122">~9 → 舵機橘線，程式寫 servo.attach(9)</text>
+      <text class="s" x="100" y="150">電源 − 接</text><text class="s" x="100" y="166">Arduino GND</text>
+      <text class="s" x="310" y="183">5V → 電位器一端</text>
+      <text class="s" x="350" y="274">A0</text>
+      <text class="s" x="596" y="205" text-anchor="end">另一端</text>
+      <text class="s" x="320" y="360">Arduino 另一個 GND → 舵機棕線、電位器另一端</text>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--north)"></i>舵機電源（紅線）</span>
+      <span><i style="background:#7a5230"></i>舵機接地（棕線）</span>
+      <span><i style="background:#e08a2c"></i>舵機訊號（橘線）</span>
+      <span><i style="background:var(--copper)"></i>Arduino 5V（只給電位器）</span>
+      <span><i style="background:var(--south)"></i>電位器中間腳</span>
+    </div>
+    <p class="cap"><b>怎麼看這張圖</b>：先看舵機左邊的三條線，顏色就是舵機引線的顏色：紅線來自 Power Supply，橘線來自 Arduino 的 ~9，棕線接地。Arduino 的 5V 只接電位器，不接舵機。電位器的中間腳接 A0，轉動旋鈕就改變 A0 讀到的電壓。</p>
+  </div>
+  <div class="prose">
+    <h3>練習 4：用旋鈕控制舵機角度</h3>
+    <p><b>這支程式在做什麼</b>：讀電位器（0–1023），換算成角度（0–180），送給舵機，並印出數值。這是 MG996R 講義程式 3 的簡化版，沒有校正與濾波，因為模擬裡的舵機範圍是理想的，讀值也沒有雜訊。</p>
+    <p><b>應該看到</b>：模擬執行中，點電位器並拖曳旋鈕，舵機擺臂跟著轉，序列埠印出讀值和角度。</p>
+  </div>
+<pre class="code">// Tinkercad 練習 4：電位器控制舵機
+#include &lt;Servo.h&gt;
+
+const int SERVO_PIN = 9;
+const int POT_PIN = A0;
+Servo servo;
+
+void setup() {
+  Serial.begin(9600);
+  servo.attach(SERVO_PIN);
+}
+
+void loop() {
+  int raw = analogRead(POT_PIN);           // 0–1023
+  int angle = map(raw, 0, 1023, 0, 180);   // 換算成 0–180 度
+  servo.write(angle);
+  Serial.print("讀值 = "); Serial.print(raw);
+  Serial.print("  角度 = "); Serial.println(angle);
+  delay(50);
+}</pre>
+  <div class="prose">
+    <p>MG996R 講義的程式 4（速度控制）、程式 5（平滑運動）也可以直接貼上，用來觀察「拆成小步」和「緩動曲線」的效果。程式 2（校正）在模擬裡意義不大，模擬舵機不會撞到機械擋塊。程式 6 需要 PCA9685，程式 7 需要連續旋轉舵機，這兩支無法模擬。</p>
+  </div>
+  <div class="recap myth"><p><b>常見誤會</b></p><ul>
+    <li>「模擬裡舵機接 Arduino 5V 也能動，所以實體也可以」：不行。模擬不計算電流能力，MG996R 啟動瞬間超過 2 A，Arduino 5V 供應不了。</li>
+    <li>「模擬裡角度很準，實體應該也一樣」：實體舵機每顆範圍都不同，要用 MG996R 講義的程式 2 校正。</li>
+  </ul></div>
+</section>
+
+<section id="limits">
+  <h2>模擬不到的事</h2>
+  <p class="intro"><b>這一節回答</b>：模擬完全正常，換到實體卻出問題，通常是哪些地方？</p>
+  <div class="tbl"><table>
+    <thead><tr><th>項目</th><th>Tinkercad 裡</th><th>實體電路</th><th>對應講義</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">電源能力</th><td>電池、Arduino 5V 不會沒力</td><td>舵機、馬達啟動時抽大電流，電壓被拉低，Arduino 重開機</td><td><a href="mg996r-servo-b01.html#power">MG996R 供電</a></td></tr>
+      <tr><th scope="row">驅動器壓降</th><td>L293D 的壓降不一定和實體相同</td><td>L298N 吃掉約 2 V，所以要用 7.4 V 電池</td><td><a href="tt-motor-b01.html#power">TT 電源</a></td></tr>
+      <tr><th scope="row">死區</th><td>給一點 PWM 馬達就轉</td><td>PWM 太小時馬達只會嗡嗡叫不轉，要補償</td><td><a href="tt-motor-b01.html#code">TT 程式 3</a></td></tr>
+      <tr><th scope="row">左右輪差異</th><td>兩顆馬達一模一樣</td><td>同樣 PWM，兩輪轉速不同，車子會偏</td><td><a href="tt-motor-b01.html#code">TT 程式 3、5</a></td></tr>
+      <tr><th scope="row">舵機範圍</th><td>理想的 0–180°</td><td>每顆不同，超出範圍會頂住擋塊發熱</td><td><a href="mg996r-servo-b01.html#code">MG996R 程式 2</a></td></tr>
+      <tr><th scope="row">時間</th><td>電路複雜時模擬比真實時間慢</td><td>依真實時間執行</td><td>—</td></tr>
+      <tr><th scope="row">損壞</th><td>部分元件超出規格會顯示警告</td><td>接反、短路會真的燒掉零件</td><td>—</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="to-real">
+  <h2>從模擬換到實體</h2>
+  <p class="intro"><b>這一節回答</b>：模擬做完了，要接實體電路時，哪些東西可以直接沿用、哪些要改？</p>
+  <div class="tbl"><table>
+    <thead><tr><th>項目</th><th>沿用或修改</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">程式</th><td>直接沿用。腳位和 TT、MG996R 講義相同</td></tr>
+      <tr><th scope="row">L293D → L298N</th><td>L293D 的 1、2、7、9、10、15 號腳，換成 L298N 的 ENA、IN1、IN2、ENB、IN3、IN4，接到同樣的 Arduino 腳位。L298N 的 ENA、ENB 要拔掉跳線帽才接得上 D5、D6</td></tr>
+      <tr><th scope="row">電源</th><td>Power Supply 換成 2 節 18650 串聯（7.4 V），接 L298N 的 12V 端子；舵機改用 5–6 V、至少 3 A 的電源</td></tr>
+      <tr><th scope="row">Micro Servo → MG996R</th><td>接線相同，加上 470–1000 µF 電容；用程式 2 校正範圍</td></tr>
+      <tr><th scope="row">要新增的步驟</th><td>量死區並補償、校正左右輪、確認共地、通電前用電表檢查電壓與極性</td></tr>
+    </tbody></table></div>
+  <div class="recap"><p><b>重點回顧</b></p><ul>
+    <li>先在 Tinkercad 練接線和程式邏輯：H 橋轉向、PWM 調速、舵機角度、編碼器計數。</li>
+    <li>用示波器和電表觀察訊號，把講義裡的波形圖「看到」。</li>
+    <li>換到實體時，重點放在模擬不到的部分：供電、共地、電容、死區、校正。</li>
+  </ul></div>
+</section>
+
+<section id="debug">
+  <h2>排錯</h2>
+  <p class="intro"><b>這一節回答</b>：Tinkercad 裡常見的問題和解法。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>狀況</th><th>可能原因</th><th>怎麼處理</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">按下開始模擬，什麼都沒動</th><td>程式編譯錯誤；程式碼面板還在積木模式</td><td>看程式碼面板下方有沒有錯誤訊息；確認已切到 Text 模式</td></tr>
+      <tr><th scope="row">程式編譯錯誤：找不到程式庫</th><td>Tinkercad 只支援內建的少數程式庫，不能自己安裝</td><td><code>Servo</code> 可以用；PCA9685 用的 Adafruit 程式庫不支援</td></tr>
+      <tr><th scope="row">L293D 接的馬達都不轉</th><td>VCC1 或 VCC2 沒接；Power Supply 沒打開；GND 沒接</td><td>用 Multimeter 量 8 號腳和 16 號腳對 GND 的電壓</td></tr>
+      <tr><th scope="row">只有一顆馬達會轉</th><td>不轉那一側的 EN 腳沒接</td><td>檢查 1 號腳接 D5、9 號腳接 D6</td></tr>
+      <tr><th scope="row">接線看起來有接，其實沒連上</th><td>導線端點落在接腳旁邊，沒有接到接腳上</td><td>點導線端點，確認接腳有亮起；或把滑鼠移到接腳上看名稱</td></tr>
+      <tr><th scope="row">模擬很慢、時間不準</th><td>電路或程式太複雜，模擬跑不上真實時間</td><td>減少 <code>Serial.print()</code> 次數；移除用不到的元件</td></tr>
+      <tr><th scope="row">編碼器每秒脈波數一直是 0</th><td>A 相沒接 D2 或 D3；編碼器沒供電</td><td>確認接腳名稱；編碼器的電源接 5V、接地接 GND</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="terms">
+  <h2>名詞</h2>
+  <div class="prose">
+    <dl class="gloss">
+      <dt>Tinkercad Circuits</dt><dd>在瀏覽器裡用的電路模擬工具，可以放 Arduino、馬達、感測器並執行 Arduino 程式。</dd>
+      <dt>L293D</dt><dd>一顆 16 支腳的雙 H 橋晶片，一顆可控制兩顆小型直流馬達。控制方法和 L298N 相同。</dd>
+      <dt>VCC1、VCC2</dt><dd>L293D 的兩支電源腳。VCC1 給晶片邏輯電路（接 5V），VCC2 給馬達（接外接電源）。</dd>
+      <dt>Hobby Gearmotor</dt><dd>Tinkercad 裡的黃色減速馬達，相當於 TT 馬達。</dd>
+      <dt>Power Supply</dt><dd>Tinkercad 裡可以調整電壓與電流上限的電源供應器。</dd>
+      <dt>Oscilloscope（示波器）</dt><dd>把電壓隨時間的變化畫成波形的儀器，用來看 PWM 最直接。</dd>
+      <dt>Multimeter（三用電表）</dt><dd>量電壓、電流、電阻的儀器。</dd>
+      <dt>序列埠監控視窗</dt><dd>顯示 Arduino 用 <code>Serial.print()</code> 送出的文字，用來除錯。</dd>
+      <dt>中斷</dt><dd>某支腳位的電位一變化，Arduino 就暫停手上的工作去執行指定的函式。用來數編碼器的脈波，不會漏掉。</dd>
+      <dt>每圈脈波數</dt><dd>編碼器每轉一圈輸出幾個脈波，用來把脈波數換算成轉速。</dd>
+    </dl>
+  </div>
+</section>
+
+<footer>本頁的程式尚未在 Tinkercad 實際執行測試。Tinkercad 的元件名稱、介面文字與功能可能隨版本更新而改變，請以實際畫面為準；文中的電壓、頻率為典型值。<br>本頁為 b01 版，是新增的講義，沒有對應的原版。</footer>
+</div>
+</body>
+</html>
