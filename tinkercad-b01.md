@@ -262,7 +262,7 @@ void loop() {
 
 所以建議在模擬裡也照實體的接法：舵機紅線接 Power Supply，負極和 Arduino 共地。這樣模擬時養成的習慣，換到實體就不會出錯。
 
-> **圖**：Tinkercad 舵機接線圖：Power Supply 5 V 接 Micro Servo 紅線，Arduino 的 ~9 接橘線，電位器兩端接 5V 與 GND、中間腳接 A0，全部共地。請開啟 [tinkercad-b01.html](tinkercad-b01.html) 觀看。**怎麼看這張圖**：先看舵機左邊的三條線，顏色就是舵機引線的顏色：紅線來自 Power Supply，橘線來自 Arduino 的 ~9，棕線接地。Arduino 的 5V 只接電位器，不接舵機。電位器的中間腳接 A0，轉動旋鈕就改變 A0 讀到的電壓。
+> **圖**：Tinkercad 舵機與電位器的擬真接線圖：Power Supply 設 5 V，＋、− 接麵包板上方的＋軌與−軌；Micro Servo 的紅線接＋軌、棕線接−軌、橘線接 Arduino 上排的 ~9；Arduino 下排 POWER 區的 GND 接−軌（共地）；電位器插在麵包板第 12、14、16 直排，左腳接 Arduino 5V、中腳接 ANALOG IN 區的 A0、右腳接−軌。請開啟 [tinkercad-b01.html](tinkercad-b01.html) 觀看。**怎麼看這張圖**：先找麵包板最上面的兩條橫排：紅線那排是 ＋ 軌，藍線那排是 − 軌，整排是通的。Power Supply 的 ＋、− 和舵機的紅、棕線都接在這兩排，Arduino 的 GND 也接到 − 軌，所以全部共地。再看 Arduino：上排是數位腳，橘線插在印著 `~9` 的孔；下排左邊是 POWER 區，右邊是 ANALOG IN 區，黃圈是要插的孔。電位器的三支腳插在第 12、14、16 直排，同一直排的 a–e 五個孔是通的，所以從 a 排拉線就接到那支腳。Arduino 的 5V 只接電位器，不接舵機。零件外觀依 Tinkercad 元件略為簡化；把滑鼠移到 Tinkercad 零件的腳上會顯示腳的名稱，以畫面上的名稱為準。
 
 ### 練習 4：用旋鈕控制舵機角度
 
