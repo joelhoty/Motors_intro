@@ -133,6 +133,14 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 .fig svg .bdg text{fill:#17212b;font-size:13px;font-weight:700}
 .fig svg .ph text{fill:#fff;font-size:12px;font-weight:700}
 .fig svg .bxk{fill:var(--plot);stroke:var(--ink);stroke-width:1.5}
+/* 回上層：頁首麵包屑、頁尾連結、左下角固定按鈕 */
+.crumb{font-size:14px;display:flex;gap:6px;align-items:center}
+.crumb a{text-decoration:none}
+.crumb a:hover{text-decoration:underline}
+.backbar{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.backbar a{padding:4px 10px;border-radius:999px;text-decoration:none;color:var(--ink)}
+.backbar a:hover{background:var(--plot);color:var(--copper)}
+@media print{.backbar{display:none}}
 </style>
 
 <!-- 共用箭頭（各張 SVG 圖都引用這裡的 marker） -->
@@ -165,6 +173,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 
 <div class="wrap">
 <header>
+  <nav class="crumb" aria-label="位置"><a href="index.html">← 回教材索引</a></nav>
   <div class="eyebrow">馬達的類型與驅動 · 直流馬達 · b01 版</div>
   <h1>直流馬達：有刷與無刷</h1>
   <p class="lead">直流馬達分成有刷與無刷兩大類。本頁以有刷直流馬達為主軸，因為它通電就轉、最適合入門，TT 馬達與舵機裡面裝的也是它；無刷馬達在「有刷與無刷」一節說明。從剖面看它為什麼會轉，用模型模擬它怎麼加速，再看 H 橋與 PWM 怎麼驅動、編碼器與 PID 怎麼把轉速控制住。每張圖下面都有「怎麼看這張圖」，原理圖都對應到 L298N 上的腳位與 Arduino 的程式。</p>
@@ -1766,10 +1775,12 @@ PWM = 限制在 −255 ~ 255 的 u（正負號決定轉向）</div>
   </div>
 </section>
 
+<nav class="crumb" aria-label="回上層"><a href="index.html">← 回教材索引</a>　<a href="#">↑ 回頁首</a></nav>
 <footer>
   <p>模擬採用集總參數模型，未包含磁飽和、電樞反應與溫升。數值用於理解趨勢，實際馬達請以規格書與量測為準。</p>
   <p>本頁為 b01 版，改寫自 dc-motor.html。</p>
 </footer>
+<nav class="backbar" aria-label="快速移動"><a href="#">↑ 頂端</a><a href="index.html">索引</a></nav>
 </div>
 
 <script>

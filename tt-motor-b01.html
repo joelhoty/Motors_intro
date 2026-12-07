@@ -120,10 +120,19 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .gloss dd{margin:0}
 @media (max-width:560px){ .gloss{grid-template-columns:minmax(0,1fr);gap:2px} .gloss dt{max-width:none;margin-top:10px} }
 footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+/* 回上層：頁首麵包屑、頁尾連結、左下角固定按鈕 */
+.crumb{font-size:14px;display:flex;gap:6px;align-items:center}
+.crumb a{text-decoration:none}
+.crumb a:hover{text-decoration:underline}
+.backbar{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.backbar a{padding:4px 10px;border-radius:999px;text-decoration:none;color:var(--ink)}
+.backbar a:hover{background:var(--plot);color:var(--copper)}
+@media print{.backbar{display:none}}
 </style>
 
 <div class="wrap">
 <header>
+  <nav class="crumb" aria-label="位置"><a href="index.html">← 回教材索引</a></nav>
   <div class="eyebrow">馬達的類型與驅動 · TT 馬達實作 · b01 版</div>
   <h1>TT 馬達的 Arduino 實作：兩輪車底盤</h1>
   <p class="lead">用一塊 Arduino Uno 和一片 L298N 驅動兩顆 TT 馬達。從材料清單、完整接線，到五支逐步加功能的程式：先讓一顆馬達轉起來，最後讓車子走直線。</p>
@@ -1157,5 +1166,7 @@ void loop() {
   </div>
 </section>
 
+<nav class="crumb" aria-label="回上層"><a href="index.html">← 回教材索引</a>　<a href="#">↑ 回頁首</a></nav>
 <footer>本頁的程式尚未在實體電路上測試。馬達的死區、電流與轉速為常見 TT 馬達的典型值，實際請以你手上的零件為準。<br>本頁為 b01 版，改寫自 tt-motor.html。</footer>
+<nav class="backbar" aria-label="快速移動"><a href="#">↑ 頂端</a><a href="index.html">索引</a></nav>
 </div>

@@ -181,10 +181,19 @@ table.pc td{width:33%}
 .fig marker.n path{fill:var(--north)}
 .fig marker.s path{fill:var(--south)}
 .b01tag{display:inline-block;margin-left:8px;padding:0 8px;border:1px solid var(--good);border-radius:3px;color:var(--good);font-weight:700;letter-spacing:.04em}
+/* 回上層：頁首麵包屑、頁尾連結、左下角固定按鈕 */
+.crumb{font-size:14px;display:flex;gap:6px;align-items:center}
+.crumb a{text-decoration:none}
+.crumb a:hover{text-decoration:underline}
+.backbar{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.backbar a{padding:4px 10px;border-radius:999px;text-decoration:none;color:var(--ink)}
+.backbar a:hover{background:var(--plot);color:var(--copper)}
+@media print{.backbar{display:none}}
 </style>
 <div class="playbar" role="group" aria-label="動畫播放控制"><button id="pb-play" aria-pressed="true">播放中</button><button id="pb-slow" aria-pressed="false">慢動作 ¼</button></div>
 <div class="wrap">
 <header>
+  <nav class="crumb" aria-label="位置"><a href="index.html">← 回教材索引</a></nav>
   <div class="eyebrow">馬達的類型與驅動<span class="b01tag">b01 版</span></div>
   <h1>馬達的類型、差異與控制方法</h1>
   <p class="lead">直流馬達、TT 馬達、步進馬達、RC 舵機、工業伺服馬達。每一種都用同樣的順序介紹：它裡面有什麼、為什麼會轉、要送什麼訊號控制它，並附上可以動手操作的動態模擬。</p>
@@ -1906,7 +1915,9 @@ PWM = 限制在 −255 ~ 255 的 u</div>
   </div>
 </section>
 
+<nav class="crumb" aria-label="回上層"><a href="index.html">← 回教材索引</a>　<a href="#">↑ 回頁首</a></nav>
 <footer>各面板為說明原理用的簡化模型，轉動皆為慢動作。數值為常見規格的典型值，實際請以所用馬達的規格書為準。模擬採用集總參數模型，未包含磁飽和、電樞反應與溫升。本頁為 b01 版，改寫自 motor-types.html。</footer>
+<nav class="backbar" aria-label="快速移動"><a href="#">↑ 頂端</a><a href="index.html">索引</a></nav>
 </div>
 <script>
 (()=>{

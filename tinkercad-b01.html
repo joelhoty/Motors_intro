@@ -82,11 +82,20 @@ td.m{font-family:var(--font-mono);font-size:13px;white-space:nowrap}
 .gloss dd{margin:0}
 @media (max-width:560px){ .gloss{grid-template-columns:minmax(0,1fr);gap:2px} .gloss dt{max-width:none;margin-top:10px} }
 footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+/* 回上層：頁首麵包屑、頁尾連結、左下角固定按鈕 */
+.crumb{font-size:14px;display:flex;gap:6px;align-items:center}
+.crumb a{text-decoration:none}
+.crumb a:hover{text-decoration:underline}
+.backbar{position:fixed;z-index:20;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.backbar a{padding:4px 10px;border-radius:999px;text-decoration:none;color:var(--ink)}
+.backbar a:hover{background:var(--plot);color:var(--copper)}
+@media print{.backbar{display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
+  <nav class="crumb" aria-label="位置"><a href="index.html">← 回教材索引</a></nav>
   <div class="eyebrow">馬達的類型與驅動 · Tinkercad 線上模擬 · b01 版</div>
   <h1>用 Tinkercad 模擬直流馬達、TT 馬達與舵機</h1>
   <p class="lead">還沒拿到零件，或想先確認接線和程式沒問題，可以先在瀏覽器裡用 Tinkercad Circuits 模擬。本頁說明教材裡的零件在 Tinkercad 要換成什麼、怎麼接，並附上可以直接貼上執行的程式。</p>
@@ -562,7 +571,9 @@ void loop() {
   </div>
 </section>
 
+<nav class="crumb" aria-label="回上層"><a href="index.html">← 回教材索引</a>　<a href="#">↑ 回頁首</a></nav>
 <footer>本頁的程式尚未在 Tinkercad 實際執行測試。Tinkercad 的元件名稱、介面文字與功能可能隨版本更新而改變，請以實際畫面為準；文中的電壓、頻率為典型值。<br>本頁為 b01 版，是新增的講義，沒有對應的原版。</footer>
+<nav class="backbar" aria-label="快速移動"><a href="#">↑ 頂端</a><a href="index.html">索引</a></nav>
 </div>
 </body>
 </html>
