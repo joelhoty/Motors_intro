@@ -1,8 +1,6 @@
 # 把 motor-controllers-b01.html 的三張接線圖換成擬真圖：L298N 接線、PCA9685 接線、兩塊一起用。
 # 用法：python -I gen_mcwire.py motor-controllers-b01.html
 import sys
-p = sys.argv[1]
-s = open(p, encoding='utf-8', newline='').read()
 NL = '\r\n'
 RED, BLK, ORG, PUR, GRN, BLU, BRN, YEL, GRY = '#d13b30', '#1b1b1d', '#e07b00', '#8a4fc7', '#2e9b4f', '#2f6fd0', '#9a5b2a', '#d9a400', '#7d8790'
 GLOW = '#ffd34d'
@@ -232,31 +230,34 @@ def fig3():
     v.a(f'<text x="{Q["V+"][0]+40}" y="{Q["V+"][1]+4}" style="fill:#ffffff;font-size:9px">（這裡不接舵機，V+ 不用接）</text>')
     return fig_frame(v.out(), '0 0 900 985', 'PCA9685 發訊號、L298N 出力的擬真接線圖：電池 7.4 V 接 L298N 的 12V 與 GND 端子，兩顆 TT 馬達接 OUT1 到 OUT4；PCA9685 通道 0 到 5 的 PWM 腳依序接 L298N 的 ENA、IN1、IN2、IN3、IN4、ENB；Arduino 下排的 A4、A5、5V、GND 接 PCA9685 左側排針的 SDA、SCL、VCC、GND；Arduino 另一支 GND 接 L298N 的 GND 端子，全部共地')
 
-def replace_svg(key, new_svg):
-    global s
-    k = s.index(key)
-    a = s.rindex('<svg', 0, k); e = s.index('</svg>', k) + 6
-    s = s[:a] + new_svg + s[e:]
+if __name__ == '__main__':
+    p = sys.argv[1]
+    s = open(p, encoding='utf-8', newline='').read()
+    def replace_svg(key, new_svg):
+        global s
+        k = s.index(key)
+        a = s.rindex('<svg', 0, k); e = s.index('</svg>', k) + 6
+        s = s[:a] + new_svg + s[e:]
 
-replace_svg('aria-label="L298N 接兩顆 TT 馬達與 Arduino Uno 的實體接線圖', fig1())
-replace_svg('aria-label="PCA9685 接線圖：Arduino 以四條線連接控制排針', fig2())
-# 圖 3：連同圖例、說明一起換掉，並改成 .fig real
-k = s.index('aria-label="兩塊一起用的訊號流向')
-a = s.rindex('  <div class="fig">', 0, k)
-endmark = '</p>' + NL + '  </div>' + NL
-e = s.index(endmark, s.index('<p class="cap">', k)) + len(endmark)
-fig3html = ('  <div class="fig real">' + NL + '    ' + fig3() + NL +
-            '    <div class="legend">' + NL +
-            f'      <span><i style="background:{PUR}"></i><i style="background:{GRN}"></i><i style="background:{BLU}"></i><i style="background:{YEL}"></i><i style="background:{GRY}"></i><i style="background:{BRN}"></i>控制訊號：PCA9685 通道 0–5 → ENA、IN1、IN2、IN3、IN4、ENB</span>' + NL +
-            '      <span><i style="background:#1aa3a3"></i>A4 → SDA</span><span><i style="background:#c2185b"></i>A5 → SCL</span>' + NL +
-            f'      <span><i style="background:{ORG}"></i>Arduino 5V → VCC（晶片電源）</span><span><i style="background:{RED}"></i>大電流（電池 → L298N → 馬達）</span><span><i style="background:{BLK}"></i>GND（全部共地）</span>' + NL +
-            '    </div>' + NL +
-            '    <p class="cap"><b>怎麼看這張圖：</b>由下往上讀：Arduino 只用下排的四支腳（A4、A5、5V、GND）接到 PCA9685 左側的排針，透過 I²C 告訴它「幾號通道設成多少」。PCA9685 把命令變成通道 0–5 上的 6 條真正的訊號線，從上緣的黃色 PWM 腳接到 L298N 的控制排針。L298N 再依訊號把電池的大電流送給兩顆馬達。為了讓排針朝向 L298N，PCA9685 畫成轉了 180°，文字仍保持正向。Arduino 另一支 GND 接到 L298N 的 GND 端子，和電池負極鎖在一起，所有零件就共地了。</p>' + NL +
-            '  </div>' + NL)
-s = s[:a] + fig3html + s[e:]
-if '.fig.real text.lb' not in s:
-    o = '.fig.real .lead{'
-    assert s.count(o) == 1
-    s = s.replace(o, '.fig.real text.lb{font-size:11.5px;font-weight:700;stroke:#eef0f2;stroke-width:4;paint-order:stroke;stroke-linejoin:round}' + NL + o)
-open(p, 'w', encoding='utf-8', newline='').write(s)
-print('ok')
+    replace_svg('aria-label="L298N 接兩顆 TT 馬達與 Arduino Uno 的實體接線圖', fig1())
+    replace_svg('aria-label="PCA9685 接線圖：Arduino 以四條線連接控制排針', fig2())
+    # 圖 3：連同圖例、說明一起換掉，並改成 .fig real
+    k = s.index('aria-label="兩塊一起用的訊號流向')
+    a = s.rindex('  <div class="fig">', 0, k)
+    endmark = '</p>' + NL + '  </div>' + NL
+    e = s.index(endmark, s.index('<p class="cap">', k)) + len(endmark)
+    fig3html = ('  <div class="fig real">' + NL + '    ' + fig3() + NL +
+                '    <div class="legend">' + NL +
+                f'      <span><i style="background:{PUR}"></i><i style="background:{GRN}"></i><i style="background:{BLU}"></i><i style="background:{YEL}"></i><i style="background:{GRY}"></i><i style="background:{BRN}"></i>控制訊號：PCA9685 通道 0–5 → ENA、IN1、IN2、IN3、IN4、ENB</span>' + NL +
+                '      <span><i style="background:#1aa3a3"></i>A4 → SDA</span><span><i style="background:#c2185b"></i>A5 → SCL</span>' + NL +
+                f'      <span><i style="background:{ORG}"></i>Arduino 5V → VCC（晶片電源）</span><span><i style="background:{RED}"></i>大電流（電池 → L298N → 馬達）</span><span><i style="background:{BLK}"></i>GND（全部共地）</span>' + NL +
+                '    </div>' + NL +
+                '    <p class="cap"><b>怎麼看這張圖：</b>由下往上讀：Arduino 只用下排的四支腳（A4、A5、5V、GND）接到 PCA9685 左側的排針，透過 I²C 告訴它「幾號通道設成多少」。PCA9685 把命令變成通道 0–5 上的 6 條真正的訊號線，從上緣的黃色 PWM 腳接到 L298N 的控制排針。L298N 再依訊號把電池的大電流送給兩顆馬達。為了讓排針朝向 L298N，PCA9685 畫成轉了 180°，文字仍保持正向。Arduino 另一支 GND 接到 L298N 的 GND 端子，和電池負極鎖在一起，所有零件就共地了。</p>' + NL +
+                '  </div>' + NL)
+    s = s[:a] + fig3html + s[e:]
+    if '.fig.real text.lb' not in s:
+        o = '.fig.real .lead{'
+        assert s.count(o) == 1
+        s = s.replace(o, '.fig.real text.lb{font-size:11.5px;font-weight:700;stroke:#eef0f2;stroke-width:4;paint-order:stroke;stroke-linejoin:round}' + NL + o)
+    open(p, 'w', encoding='utf-8', newline='').write(s)
+    print('ok')
